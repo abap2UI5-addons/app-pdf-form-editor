@@ -234,6 +234,14 @@ CLASS z2ui5_cl_pdf_context DEFINITION
       RETURNING
         VALUE(result)  TYPE string.
 
+    "! The GS1 check digit (modulo 10, weights 3-1 from the right) for the
+    "! digits of a GTIN-8/12/13/14, GLN, SSCC etc. without the check digit.
+    CLASS-METHODS barcode_gs1_calc_check_digit
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
     CLASS-METHODS check_abap_cloud
       RETURNING
         VALUE(result) TYPE abap_bool.
@@ -2883,6 +2891,32 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
       result = result && ls_gs1-ai && ls_gs1-value.
       lv_need_sep = ls_rule-var.
     ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD barcode_gs1_calc_check_digit.
+
+    DATA lv_sum TYPE i.
+
+    DATA(lv_val) = c_trim( CONV string( val ) ).
+    IF lv_val IS INITIAL OR lv_val CN `0123456789`.
+      RAISE EXCEPTION TYPE z2ui5_cx_pdf_error
+        EXPORTING
+          val = |GS1: check digit needs digits only: { lv_val }|.
+    ENDIF.
+
+    " weights 3, 1, 3, 1, ... starting with the rightmost digit
+    DATA(lv_weight) = 3.
+    DATA(lv_pos) = strlen( lv_val ) - 1.
+    WHILE lv_pos >= 0.
+      lv_sum = lv_sum + CONV i( substring( val = lv_val
+                                           off = lv_pos
+                                           len = 1 ) ) * lv_weight.
+      lv_weight = 4 - lv_weight.
+      lv_pos = lv_pos - 1.
+    ENDWHILE.
+
+    result = |{ ( 10 - lv_sum MOD 10 ) MOD 10 }|.
 
   ENDMETHOD.
 

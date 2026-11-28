@@ -26,28 +26,44 @@ Forms, no spool, no external service.
   the elements are moved, resized, added and removed with the mouse. A table is as high as its
   rows make it, and what stands below it follows where it ends.
 - **Placeholders**: a text names components of the data in braces, `Dear {NAME}`,
-  `{ADDRESS-CITY}`. A table names the table component its rows come from and one component per
-  column. A name the class does not declare is marked - in the list of elements, at the
-  element and in `Export` - and printed as it is written.
+  `{ADDRESS-CITY}` - and in a format for the user who prints: `{FKDAT:date}`, `{TIME:time}`,
+  `{MENGE:number:2}`, `{NETWR:amount:WAERK}` (`Fields`, *Insert as*). A table names the table
+  component its rows come from and one component per column. What the class does not declare
+  - a placeholder, a table, a column, a condition, a block - is marked in the list of
+  elements, at the element and in `Export` (`z2ui5_cl_pdf_form=>check( )`), and printed as it
+  is written.
 - **Barcodes and images**: an element `BARCODE` prints Code 128 of its text - a delivery, a
-  storage bin - and GS1-128 for data in the notation `(00){SSCC}` or
-  `(02){GTIN}(37){COUNT}(10){BATCH}`, with the text below the bars. An `IMAGE` is a PNG or JPEG
-  the user picks, which the form then carries as bytes (a logo), or the bytes of a field of the
-  class.
+  storage bin -, GS1-128 for data in the notation `(00){SSCC}` or
+  `(02){GTIN}(37){COUNT}(10){BATCH}`, EAN-13, a QR code or a Data Matrix (*Symbology*). An
+  `IMAGE` is a PNG or JPEG the user picks, which the form then carries as bytes (a logo), or
+  the bytes of a field of the class.
+- **What else a form does**: an element printed only when a field is filled (*Printed if*,
+  `!FIELD` when empty); a *Block* printed once per row of a table, with the elements that name
+  it; sums, subtotals per group, carry-over at a page break, stripes and lines of a table;
+  bold, italic, underlined and coloured words (*Markup*), justified paragraphs, bookmarks; an
+  angle, an opacity (a watermark) and rounded corners at a fixed position; header and footer
+  areas of three parts, a first page of its own, paragraph spacing, lines kept together; a
+  PDF as the paper of every or of the first page (*Background*), a TrueType font for what
+  the standard fonts lack, PDF/A - and `Export` shows how a ZUGFeRD / Factur-X invoice is
+  attached to it.
 - **A form is one class**: it implements `z2ui5_if_pdf_data`, its public attributes are the data
   the form prints, and its method `get( )` returns the form. What is declared in the code editor
   is what the form can name: an attribute typed there is a field at once - a click puts it
   into the selected text, makes a table the source of a table element or adds a column - and
   the preview prints with sample values for it. The class need not exist anywhere.
-- **Fourteen samples** to start from (`Samples`), in four groups. Sales (SD): a delivery note
+- **Eighteen samples** to start from (`Samples`), in four groups. Sales (SD): a delivery note
   that flows and the same one drawn, a quotation, an order confirmation (sold-to and ship-to,
-  the barcode of the order), an invoice. Finance (FI): a dunning letter (overdue items, days in
+  the barcode of the order), an invoice, an invoice with subtotals per order, header and
+  footer areas and formatted amounts. Finance (FI): a dunning letter (overdue items, days in
   arrears, charges, the amount due), a statement of account (the postings between an opening and
   a closing balance), a payment advice (the invoices a payment settles, cash discount, the
   barcode of the payment). Logistics: a pick list (storage bins in the order of the way, the
   barcodes of the list and of the delivery), a goods receipt with its put-away (a barcode in
-  the flow, handling units and destination bins), a pallet label (SSCC and GS1-128, A5) and a
-  storage bin label (A5 landscape). Office: a business letter, a certificate. The documents
+  the flow, handling units and destination bins), a pallet label (SSCC and GS1-128, A5), a
+  storage bin label (A5 landscape), a parcel label (QR code, Data Matrix, EAN-13, a FRAGILE
+  that is there only when it applies) and a packing list (a block per package). Office: a
+  business letter, a certificate, a letter on letterhead (a PDF as the paper, markup, a COPY
+  stamp). The documents
   carry the logo of abap2UI5; their fields have the names SAP gives them (`VBELN`, `KUNNR`,
   `BELNR`, `NETWR`).
 - **A check of the definition** above the code: no class, no `ENDCLASS`, no interface of a form,
@@ -155,16 +171,17 @@ The canvas is the control `PdfDesigner` of
 draws: the form stays the ABAP structure it is, and the PDF is written by the ABAP engine,
 never by the browser.
 
-- Eight of the samples are drawn; `Layout` in the form properties switches a form over.
+- Nine of the samples are drawn; `Layout` in the form properties switches a form over.
   `Printout` shows the PDF instead of the canvas.
 - The editor hands the canvas the elements as flat rows (`mt_design`, of the type
   `z2ui5_cl_cci_pdf_designer=>ty_t_element`). The control writes the rows the user changed
   into the bound table before it raises `DESIGN`. What the canvas cannot draw - a line that is
   not horizontal, an element of every page it only shows - comes back as it went.
 - An image is drawn from the bytes the form carries, or as a grey square when it takes them
-  from the data; a picture put on it on the canvas goes into the form. A barcode is drawn as
-  Code 128 of its text with the sample values in it - GS1 data as its digits; the printout
-  encodes GS1-128.
+  from the data; a picture put on it on the canvas goes into the form. A barcode is drawn in
+  its symbology with the sample values in it - GS1 data of Code 128 as its digits; the
+  printout encodes GS1-128. A block is a tinted box with its elements inside; an element
+  turned or see-through is drawn so.
 - **The barcodes of the PDF are not the control's**: the engine
   (`z2ui5_cl_pdf_barcode`) writes them as bars of the PDF, in ABAP - on a system as in the
   browser. The canvas only shows where they are.
@@ -199,7 +216,7 @@ from `main` with GitHub Pages - once Pages is switched on in the repository sett
 |---|---|
 | `z2ui5_cl_pdf_editor` | the editor app |
 | `z2ui5_cl_pdf_source` | the class of a form as source code: its name, its fields, its form and sample data read from it, a form written back into it, the call that prints it |
-| `z2ui5_cl_pdf_samples` | the fourteen forms to start from, each with the definition of its class, and the logo of abap2UI5 they print |
+| `z2ui5_cl_pdf_samples` | the eighteen forms to start from, each with the definition of its class, and the logo of abap2UI5 they print |
 | `z2ui5_cl_pdf_form` | the form as data, its printout, and what it names that its class does not declare |
 | `z2ui5_if_pdf_data`, `z2ui5_cl_pdf_data_demo` | what makes a class a form, and one by example |
 | `z2ui5_cl_pdf`, `_page`, `_layout`, `_font_std`, `_font_ttf`, `_image`, `_barcode`, `_writer`, `_reader`, `_crypt`, `z2ui5_if_pdf_font` | the PDF engine: document, drawing, flowing text and tables, fonts, images, barcodes (Code 128, GS1-128, EAN-13, QR, Data Matrix), file format, reading an existing PDF for a background, encryption |
@@ -296,13 +313,18 @@ What the editor is built on, what it is checked with, and the specifications it 
 - **The draft is the browser's**: it is kept in the storage of the browser the editor runs in
   - not on the system, not for another browser, and not when the storage is cleared.
 - **The canvas is not the printout**: it draws every text in one font (the printout has the
-  font of the element), a table with three rows of placeholders, and a barcode in GS1 data as
-  the plain Code 128 of its digits. A flow form switched to the canvas has the elements of
-  later pages on the first one - an absolute form has one page to draw on.
-- **Barcodes**: Code 128 and GS1-128 only - no QR code, no DataMatrix. A barcode cannot be a
-  column of a table; one per document goes as an element. The quiet zone (ten modules left and
-  right) is the form's to leave free. A GS1 check digit is not computed.
+  font of the element) and without its markup, a table with three rows of placeholders and
+  without its sums, a block once, and a barcode in GS1 data as the plain Code 128 of its
+  digits. Header and footer areas and the background are not on it. A flow form switched to
+  the canvas has the elements of later pages on the first one - an absolute form has one page
+  to draw on.
+- **Barcodes**: a barcode cannot be a column of a table - a block per row can hold one. The
+  quiet zone (ten modules left and right) is the form's to leave free. A GS1 check digit is
+  not computed.
+- **PDF/A and e-invoices are not validated**: the engine writes PDF/A-3b and the Factur-X
+  metadata; veraPDF and a Factur-X validator have not been run on them. The XML of an
+  e-invoice is the program's.
 - **abap2UI5 from `main`**: until the framework releases what serves custom-controls, the
   editor runs on its `main` (CI and the static site at the commit `.github/upstream.json` pins).
-- The engine: one font per text, standard fonts in the editor (an embedded TrueType font is
-  there in the engine, not in the editor), no font subsetting.
+- The engine: one font per text; a TrueType font is the form's fallback (for what the
+  standard fonts lack, and for PDF/A), not the font of an element.

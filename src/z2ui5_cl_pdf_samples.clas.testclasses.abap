@@ -3,7 +3,8 @@ CLASS ltcl_samples DEFINITION FINAL
 
   PRIVATE SECTION.
 
-    METHODS fourteen_samples        FOR TESTING.
+    METHODS eighteen_samples        FOR TESTING.
+    METHODS what_a_form_can_do      FOR TESTING.
     METHODS sales_and_finance       FOR TESTING.
     METHODS logistics_scan          FOR TESTING.
     METHODS every_sample_is_a_class FOR TESTING.
@@ -15,9 +16,9 @@ ENDCLASS.
 
 CLASS ltcl_samples IMPLEMENTATION.
 
-  METHOD fourteen_samples.
+  METHOD eighteen_samples.
     DATA(lt_sample) = z2ui5_cl_pdf_samples=>list( ).
-    cl_abap_unit_assert=>assert_equals( exp = 14 act = lines( lt_sample ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 18 act = lines( lt_sample ) ).
     LOOP AT lt_sample INTO DATA(ls_sample).
       cl_abap_unit_assert=>assert_not_initial( ls_sample-id ).
       cl_abap_unit_assert=>assert_not_initial( ls_sample-title ).
@@ -64,8 +65,10 @@ CLASS ltcl_samples IMPLEMENTATION.
       IF ls_sample-id CP `DELIVERY*`.
         CONTINUE.
       ENDIF.
+      " as an element, or in the header of the first page
       DATA(ls_form) = z2ui5_cl_pdf_samples=>form( ls_sample-id ).
-      cl_abap_unit_assert=>assert_true( act = xsdbool( line_exists( ls_form-t_element[ name = `Logo` ] ) )
+      cl_abap_unit_assert=>assert_true( act = xsdbool( line_exists( ls_form-t_element[ name = `Logo` ] )
+                                                       OR ls_form-header_first-image IS NOT INITIAL )
                                         msg = ls_sample-id ).
     ENDLOOP.
   ENDMETHOD.
@@ -151,6 +154,10 @@ CLASS ltcl_samples IMPLEMENTATION.
 
       DATA(lt_text) = VALUE string_table( ( ls_form-header ) ( ls_form-footer ) ).
       LOOP AT ls_form-t_element ASSIGNING FIELD-SYMBOL(<element>).
+        " a block names the components of a row: check( ) judges it
+        IF <element>-block IS NOT INITIAL.
+          CONTINUE.
+        ENDIF.
         INSERT <element>-text INTO TABLE lt_text.
         IF <element>-type <> z2ui5_cl_pdf_form=>cs_type-table.
           CONTINUE.
@@ -207,6 +214,47 @@ CLASS ltcl_samples IMPLEMENTATION.
           act = z2ui5_cl_pdf_form=>parse( z2ui5_cl_pdf_form=>stringify( ls_form ) )
           msg = ls_sample-id ).
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD what_a_form_can_do.
+    " an invoice adds up per order and in total, over a page break, with
+    " areas of three parts on every page and a first page of its own
+    DATA(ls_invoice) = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-invoice_totals ).
+    DATA(ls_items) = ls_invoice-t_element[ name = `Items` ].
+    cl_abap_unit_assert=>assert_equals( exp = VALUE string_table( ( `NETWR` ) ) act = ls_items-options-t_sum ).
+    cl_abap_unit_assert=>assert_equals( exp = `AUBEL` act = ls_items-options-group ).
+    cl_abap_unit_assert=>assert_true( ls_items-options-carry ).
+    cl_abap_unit_assert=>assert_true( ls_invoice-first_page ).
+    cl_abap_unit_assert=>assert_true( xsdbool( ls_invoice-footer_area-right CS `{pages}` ) ).
+    DATA(ls_discount) = ls_invoice-t_element[ name = `Discount` ].
+    cl_abap_unit_assert=>assert_equals( exp = `DISCOUNT` act = ls_discount-condition ).
+
+    " a parcel: the three symbologies besides Code 128, and a turned
+    " warning that is there only when it applies
+    DATA(ls_parcel) = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-shipping_label ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( ls_parcel-t_element[ symbology = `QR` ] ) ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( ls_parcel-t_element[ symbology = `DATAMATRIX` ] ) ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( ls_parcel-t_element[ symbology = `EAN13` ] ) ) ).
+    DATA(ls_fragile) = ls_parcel-t_element[ name = `Fragile` ].
+    cl_abap_unit_assert=>assert_equals( exp = 90 act = ls_fragile-angle ).
+    cl_abap_unit_assert=>assert_equals( exp = `FRAGILE` act = ls_fragile-condition ).
+
+    " a packing list: a block per package
+    DATA(ls_packing) = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-packing_list ).
+    DATA(ls_repeat) = ls_packing-t_element[ type = z2ui5_cl_pdf_form=>cs_type-repeat ].
+    cl_abap_unit_assert=>assert_equals( exp = `T_PACKAGES` act = ls_repeat-source ).
+    DATA(lv_in_block) = 0.
+    LOOP AT ls_packing-t_element TRANSPORTING NO FIELDS WHERE block = ls_repeat-name.
+      lv_in_block = lv_in_block + 1.
+    ENDLOOP.
+    cl_abap_unit_assert=>assert_equals( exp = 4 act = lv_in_block ).
+
+    " a letter on its paper - a PDF -, with markup and justified paragraphs
+    DATA(ls_letter) = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-letterhead ).
+    cl_abap_unit_assert=>assert_equals( exp = `255044462D` act = |{ ls_letter-background(5) }| ).
+    DATA(ls_body) = ls_letter-t_element[ name = `Body` ].
+    cl_abap_unit_assert=>assert_true( ls_body-markup ).
+    cl_abap_unit_assert=>assert_equals( exp = `J` act = ls_body-align ).
   ENDMETHOD.
 
   METHOD unknown_is_the_first.

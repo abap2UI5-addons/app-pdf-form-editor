@@ -14,9 +14,12 @@ CLASS z2ui5_cl_pdf_samples DEFINITION
     " delivery note, a quotation, an order confirmation, an invoice;
     " finance (FI): a dunning letter, a statement of account, a payment
     " advice; the warehouse: a pick list, a goods receipt, the label of a
-    " pallet and that of a storage bin; and two of an office. With barcodes
-    " to scan (Code 128, GS1-128 for the SSCC) and the logo of abap2UI5,
-    " which the form carries as bytes. The names of the fields are those of
+    " pallet and that of a storage bin, a parcel, a packing list; and three
+    " of an office. With barcodes to scan (Code 128, GS1-128 for the SSCC,
+    " EAN-13, QR, Data Matrix) and the logo of abap2UI5, which the form
+    " carries as bytes - and what a form can do besides: sums and subtotals
+    " of a table, header and footer areas, a block per row, conditions,
+    " formats, markup, a background page, a turned watermark. The names of the fields are those of
     " SAP where a reader knows them: VBELN, KUNNR, BELNR, NETWR.
 
     CONSTANTS:
@@ -35,6 +38,10 @@ CLASS z2ui5_cl_pdf_samples DEFINITION
         goods_receipt   TYPE string VALUE `GOODS_RECEIPT`,
         pallet_label    TYPE string VALUE `PALLET_LABEL`,
         bin_label       TYPE string VALUE `BIN_LABEL`,
+        invoice_totals  TYPE string VALUE `INVOICE_TOTALS`,
+        shipping_label  TYPE string VALUE `SHIPPING_LABEL`,
+        packing_list    TYPE string VALUE `PACKING_LIST`,
+        letterhead      TYPE string VALUE `LETTERHEAD`,
       END OF cs_id.
 
     CONSTANTS:
@@ -134,6 +141,22 @@ CLASS z2ui5_cl_pdf_samples DEFINITION
     CLASS-METHODS form_bin_label
       RETURNING
         VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
+    CLASS-METHODS form_invoice_totals
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
+    CLASS-METHODS form_shipping_label
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
+    CLASS-METHODS form_packing_list
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
+    CLASS-METHODS form_letterhead
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
+    "! The paper a letter is printed on: a PDF of one page, made here
+    CLASS-METHODS letterhead_paper
+      RETURNING
+        VALUE(result) TYPE xstring.
 
 ENDCLASS.
 
@@ -153,6 +176,8 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
           info = `Canvas: sold-to and ship-to, the dates of delivery, totals below the table` )
         ( id = cs_id-invoice         title = `Invoice`                      group = cs_group-sales
           info = `Canvas: a logo, a table of amounts, and totals that follow where it ends` )
+        ( id = cs_id-invoice_totals  title = `Invoice with totals`          group = cs_group-sales
+          info = `Flow: subtotals per order, a total, header and footer areas, formats - e-invoice ready` )
         ( id = cs_id-dunning         title = `Dunning letter`               group = cs_group-finance
           info = `Flow: the overdue items with their days in arrears, fees and the amount due` )
         ( id = cs_id-statement       title = `Statement of account`         group = cs_group-finance
@@ -167,10 +192,16 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
           info = `Canvas: A5, sender and ship-to, GS1-128 barcodes of the SSCC and the content` )
         ( id = cs_id-bin_label       title = `Storage bin label`            group = cs_group-logistics
           info = `Canvas: A5 landscape, the bin large and as a barcode to scan` )
+        ( id = cs_id-shipping_label  title = `Parcel label`                 group = cs_group-logistics
+          info = `Canvas: QR code to track, Data Matrix to route, EAN-13, FRAGILE only when it is` )
+        ( id = cs_id-packing_list    title = `Packing list`                 group = cs_group-logistics
+          info = `Flow: a block per package with its barcode, then all packages with the total weight` )
         ( id = cs_id-letter          title = `Business letter`              group = cs_group-office
           info = `Flow: an address window and paragraphs, no table` )
         ( id = cs_id-certificate     title = `Certificate`                  group = cs_group-office
-          info = `Canvas: A4 landscape, a frame, centred texts in several sizes` ) ).
+          info = `Canvas: A4 landscape, a frame, centred texts in several sizes` )
+        ( id = cs_id-letterhead      title = `Letter on letterhead`         group = cs_group-office
+          info = `Flow: a PDF as the paper, bold and italic words, justified paragraphs, a COPY stamp` ) ).
 
   ENDMETHOD.
 
@@ -535,6 +566,107 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
               |    DATA bin_type     TYPE string.\n| &&
               |    DATA max_weight   TYPE i.\n| ).
 
+      WHEN cs_id-invoice_totals.
+        result = class_of(
+            name         = `zcl_invoice_totals`
+            declarations =
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_partner,\n| &&
+              |        name     TYPE string,\n| &&
+              |        street   TYPE string,\n| &&
+              |        postcode TYPE string,\n| &&
+              |        city     TYPE string,\n| &&
+              |      END OF ty_s_partner.\n| &&
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_item,\n| &&
+              |        aubel TYPE string,\n| &&
+              |        posnr TYPE i,\n| &&
+              |        arktx TYPE string,\n| &&
+              |        fkimg TYPE p LENGTH 8 DECIMALS 2,\n| &&
+              |        vrkme TYPE string,\n| &&
+              |        netwr TYPE p LENGTH 8 DECIMALS 2,\n| &&
+              |      END OF ty_s_item.\n| &&
+              |    TYPES ty_t_item TYPE STANDARD TABLE OF ty_s_item WITH DEFAULT KEY.\n\n| &&
+              |    " billing document VBELN of FKDAT; the items grouped by order\n| &&
+              |    DATA vbeln    TYPE string.\n| &&
+              |    DATA fkdat    TYPE d.\n| &&
+              |    DATA zfbdt    TYPE d.\n| &&
+              |    DATA kunrg    TYPE string.\n| &&
+              |    DATA payer    TYPE ty_s_partner.\n| &&
+              |    DATA t_items  TYPE ty_t_item.\n| &&
+              |    DATA netwr    TYPE p LENGTH 8 DECIMALS 2.\n| &&
+              |    DATA mwsbk    TYPE p LENGTH 8 DECIMALS 2.\n| &&
+              |    DATA gross    TYPE p LENGTH 8 DECIMALS 2.\n| &&
+              |    DATA waerk    TYPE string.\n| &&
+              |    " printed only when the customer has a discount\n| &&
+              |    DATA discount TYPE string.\n| ).
+
+      WHEN cs_id-shipping_label.
+        result = class_of(
+            name         = `zcl_parcel_label`
+            declarations =
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_party,\n| &&
+              |        name     TYPE string,\n| &&
+              |        street   TYPE string,\n| &&
+              |        postcode TYPE string,\n| &&
+              |        city     TYPE string,\n| &&
+              |        country  TYPE string,\n| &&
+              |      END OF ty_s_party.\n\n| &&
+              |    DATA tracking_no  TYPE string.\n| &&
+              |    DATA tracking_url TYPE string.\n| &&
+              |    " the sort code of the parcel centre, as its Data Matrix\n| &&
+              |    DATA routing      TYPE string.\n| &&
+              |    DATA sender       TYPE ty_s_party.\n| &&
+              |    DATA ship_to      TYPE ty_s_party.\n| &&
+              |    DATA weight       TYPE p LENGTH 8 DECIMALS 2.\n| &&
+              |    DATA parcel_no    TYPE i.\n| &&
+              |    DATA parcels      TYPE i.\n| &&
+              |    DATA delivery     TYPE string.\n| &&
+              |    " the EAN of the article, without its check digit\n| &&
+              |    DATA ean          TYPE n LENGTH 12.\n| &&
+              |    " filled when the content breaks\n| &&
+              |    DATA fragile      TYPE string.\n| ).
+
+      WHEN cs_id-packing_list.
+        result = class_of(
+            name         = `zcl_packing_list`
+            declarations =
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_package,\n| &&
+              |        exidv   TYPE string,\n| &&
+              |        vhilm   TYPE string,\n| &&
+              |        content TYPE string,\n| &&
+              |        brgew   TYPE p LENGTH 8 DECIMALS 2,\n| &&
+              |        dimensions TYPE string,\n| &&
+              |      END OF ty_s_package.\n| &&
+              |    TYPES ty_t_package TYPE STANDARD TABLE OF ty_s_package WITH DEFAULT KEY.\n\n| &&
+              |    " the packages of delivery VBELN, each a handling unit EXIDV\n| &&
+              |    DATA vbeln      TYPE string.\n| &&
+              |    DATA lfdat      TYPE d.\n| &&
+              |    DATA ship_to    TYPE string.\n| &&
+              |    DATA t_packages TYPE ty_t_package.\n| ).
+
+      WHEN cs_id-letterhead.
+        result = class_of(
+            name         = `zcl_letter_on_paper`
+            declarations =
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_recipient,\n| &&
+              |        name     TYPE string,\n| &&
+              |        street   TYPE string,\n| &&
+              |        postcode TYPE string,\n| &&
+              |        city     TYPE string,\n| &&
+              |      END OF ty_s_recipient.\n\n| &&
+              |    DATA recipient   TYPE ty_s_recipient.\n| &&
+              |    DATA letter_date TYPE d.\n| &&
+              |    DATA subject     TYPE string.\n| &&
+              |    DATA salutation  TYPE string.\n| &&
+              |    DATA contract    TYPE string.\n| &&
+              |    DATA signature   TYPE string.\n| &&
+              |    " filled for the copy that stays in the file\n| &&
+              |    DATA copy        TYPE string.\n| ).
+
       WHEN OTHERS.
         result = class_of( name         = `zcl_delivery_note`
                            declarations = lv_delivery ).
@@ -572,6 +704,14 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
         result = form_pallet_label( ).
       WHEN cs_id-bin_label.
         result = form_bin_label( ).
+      WHEN cs_id-invoice_totals.
+        result = form_invoice_totals( ).
+      WHEN cs_id-shipping_label.
+        result = form_shipping_label( ).
+      WHEN cs_id-packing_list.
+        result = form_packing_list( ).
+      WHEN cs_id-letterhead.
+        result = form_letterhead( ).
       WHEN OTHERS.
         result = form_delivery( ).
     ENDCASE.
@@ -1392,6 +1532,231 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
                 `+LUYoH4gTsvFfY2giy0i/k9xLxZ5qn+8uDpui56nKu8PKCvKzRFxtxN5z9QqK/Q6qurKORN1i5fiI+BSDSjst2gH+H8AAAD//1BL` &&
                 `V+4AAAAGSURBVAMAXMr4Mr8z8tcAAAAASUVORK5CYII=`.
     result = z2ui5_cl_pdf_context=>conv_decode_x_base64( lv_base64 ).
+
+  ENDMETHOD.
+
+  METHOD form_invoice_totals.
+
+    result = z2ui5_cl_pdf_form=>new_form( ).
+    result-title = `Invoice`.
+    result-margin_top = 30.
+    result-margin_bottom = 25.
+
+    " the header and footer areas of every page, the first one with the
+    " logo and without the number it already shows in large
+    result-header_area = VALUE #( left   = `ACME Trading GmbH`
+                                  center = `Invoice {VBELN}`
+                                  right  = `{FKDAT:date}` ).
+    result-footer_area = VALUE #( left   = |ACME Trading GmbH\nWalldorf|
+                                  center = |IBAN DE02 1203 0000 0000 2020 51\nBIC MARKDEF1120|
+                                  right  = `Page {page} of {pages}` ).
+    result-first_page = abap_true.
+    result-header_first = VALUE #( image = logo( ) image_align = `R` image_h = 14 ).
+    result-footer_first = result-footer_area.
+
+    result-t_element = VALUE #(
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Payer`
+          font = `Helvetica` size = 10 align = `L`
+          text = |\{PAYER-NAME\}\n\{PAYER-STREET\}\n\{PAYER-POSTCODE\} \{PAYER-CITY\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 10 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Headline` bookmark = 1
+          font = `Helvetica-Bold` size = 16 align = `L` text = `Invoice {VBELN}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Dates`
+          font = `Helvetica` size = 9 align = `L`
+          text = `Billing date {FKDAT:date} - payer {KUNRG} - due {ZFBDT:date}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 4 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-table name = `Items` source = `T_ITEMS`
+          font = `Helvetica` size = 9
+          t_column = VALUE #( ( name = `AUBEL` title = `Order`       width = 25 align = `L` )
+                              ( name = `POSNR` title = `Item`        width = 12 align = `R` )
+                              ( name = `ARKTX` title = `Description` width = 0  align = `L` )
+                              ( name = `FKIMG` title = `Quantity`    width = 20 align = `R` )
+                              ( name = `VRKME` title = `Unit`        width = 18 align = `L` )
+                              ( name = `NETWR` title = `Net value`   width = 28 align = `R` ) )
+          " a subtotal per order, the total, carried over a page break
+          options = VALUE #( t_sum         = VALUE #( ( `NETWR` ) )
+                             group         = `AUBEL`
+                             subtotal_text = `Order total`
+                             total_text    = `Net total`
+                             carry         = abap_true
+                             zebra         = `F4F7FB`
+                             border        = `ROWS` ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 4 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Totals`
+          font = `Helvetica` size = 10 align = `R`
+          " an amount in the format of its currency, which it names
+          text = |Net \{NETWR:amount:WAERK\}\nVAT \{MWSBK:amount:WAERK\}\n| &&
+                 |<b>Total \{GROSS:amount:WAERK\}</b>| markup = abap_true )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Discount` condition = `DISCOUNT`
+          font = `Helvetica-Oblique` size = 9 align = `R` text = `{DISCOUNT}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 6 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Terms`
+          font = `Helvetica` size = 9 align = `J`
+          text = |Payable without deduction by \{ZFBDT:date\}. For an electronic invoice (ZUGFeRD / | &&
+                 |Factur-X) switch the form to PDF/A, give it a font - and attach the XML of the | &&
+                 |invoice as the export of the editor shows.| ) ).
+
+  ENDMETHOD.
+
+  METHOD form_shipping_label.
+
+    result = z2ui5_cl_pdf_form=>new_form( ).
+    result-title = `Parcel label`.
+    result-format = `A5`.
+    result-margin_left = 8.
+    result-margin_top = 8.
+    result-margin_right = 8.
+    result-margin_bottom = 8.
+    result-absolute = abap_true.
+
+    " A5 is 148 x 210 mm: the parties, the routing large and as Data Matrix,
+    " the tracking number as Code 128 and as a QR code to open in a phone
+    result-t_element = VALUE #(
+        ( type = z2ui5_cl_pdf_form=>cs_type-rect name = `Frame`
+          x = 6 y = 6 w = 136 h = 198 size = 1 radius = 4 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-image name = `Logo`
+          x = 10 y = 10 w = 14 h = 14 image = logo( ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Sender`
+          x = 28 y = 10 w = 70 h = 16 font = `Helvetica` size = 7 align = `L`
+          text = |\{SENDER-NAME\}\n\{SENDER-STREET\}\n\{SENDER-POSTCODE\} \{SENDER-CITY\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Parcel`
+          x = 100 y = 10 w = 38 h = 14 font = `Helvetica-Bold` size = 12 align = `R`
+          text = |\{PARCEL_NO\} / \{PARCELS\}\n\{WEIGHT:number:1\} kg| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-line name = `Below the sender`
+          x = 6 y = 30 w = 136 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Ship-to`
+          x = 12 y = 36 w = 86 h = 34 font = `Helvetica-Bold` size = 13 align = `L`
+          text = |\{SHIP_TO-NAME\}\n\{SHIP_TO-STREET\}\n\{SHIP_TO-POSTCODE\} \{SHIP_TO-CITY\}\n\{SHIP_TO-COUNTRY\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-barcode name = `Routing` symbology = `DATAMATRIX`
+          x = 104 y = 36 w = 32 h = 32 text = `{ROUTING}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Routing code`
+          x = 12 y = 74 w = 124 h = 12 font = `Helvetica-Bold` size = 22 align = `L`
+          text = `{ROUTING}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-line name = `Above the tracking`
+          x = 6 y = 90 w = 136 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-barcode name = `Tracking barcode`
+          x = 14 y = 96 w = 120 h = 30 font = `Helvetica` size = 9 text = `{TRACKING_NO}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-barcode name = `Tracking QR code` symbology = `QR`
+          x = 14 y = 136 w = 34 h = 34 text = `{TRACKING_URL}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Tracking`
+          x = 54 y = 138 w = 84 h = 22 font = `Helvetica` size = 8 align = `L`
+          text = |Track the parcel:\n\{TRACKING_URL\}\nDelivery \{DELIVERY\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-barcode name = `Article` symbology = `EAN13`
+          x = 54 y = 162 w = 50 h = 20 font = `Helvetica` size = 8 text = `{EAN}` )
+        " turned across the label, and only when the content breaks
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Fragile` condition = `FRAGILE`
+          x = 112 y = 196 w = 60 h = 10 font = `Helvetica-Bold` size = 16 align = `L`
+          color = `C00000` angle = 90 opacity = `0.8` text = `FRAGILE` ) ).
+
+  ENDMETHOD.
+
+  METHOD form_packing_list.
+
+    result = z2ui5_cl_pdf_form=>new_form( ).
+    result-title = `Packing list`.
+    result-footer_area = VALUE #( left  = `Packing list {VBELN}`
+                                  right = `Page {page} of {pages}` ).
+    result-space_after = 1.
+
+    " a block per package: its number, what is in it and its barcode -
+    " then all packages in a table with the total weight
+    result-t_element = VALUE #(
+        ( type = z2ui5_cl_pdf_form=>cs_type-image name = `Logo`
+          fixed = abap_true x = 170 y = 12 w = 20 h = 20 image = logo( ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Headline` bookmark = 1
+          font = `Helvetica-Bold` size = 16 align = `L` text = `Packing list {VBELN}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Delivery`
+          font = `Helvetica` size = 9 align = `L`
+          text = `Delivery date {LFDAT:date} - ship to {SHIP_TO}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 4 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-repeat name = `Package` source = `T_PACKAGES` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Package number` block = `Package`
+          font = `Helvetica-Bold` size = 11 align = `L`
+          text = `Package {EXIDV} - {VHILM}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Package content` block = `Package`
+          font = `Helvetica` size = 9 align = `L`
+          text = `{CONTENT}, {BRGEW:number:1} kg, {DIMENSIONS}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-barcode name = `Package barcode` block = `Package`
+          w = 60 h = 10 font = `Helvetica` size = 7 text = `{EXIDV}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space name = `Between packages` block = `Package` h = 3 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Overview`
+          font = `Helvetica-Bold` size = 11 align = `L` text = `All packages` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-table name = `Packages` source = `T_PACKAGES`
+          font = `Helvetica` size = 9
+          t_column = VALUE #( ( name = `EXIDV`   title = `Package`  width = 40 align = `L` )
+                              ( name = `VHILM`   title = `Packaging` width = 30 align = `L` )
+                              ( name = `CONTENT` title = `Content`  width = 0  align = `L` )
+                              ( name = `BRGEW`   title = `Weight kg` width = 25 align = `R` ) )
+          options = VALUE #( t_sum      = VALUE #( ( `BRGEW` ) )
+                             total_text = `Total weight`
+                             border     = `ROWS`
+                             zebra      = `F2F2F2` ) ) ).
+
+  ENDMETHOD.
+
+  METHOD form_letterhead.
+
+    result = z2ui5_cl_pdf_form=>new_form( ).
+    result-title = `Letter`.
+    result-margin_top = 45.
+    result-margin_bottom = 30.
+    result-margin_left = 25.
+    " the paper: a PDF under every page - here one made of a form, on a
+    " system the letterhead the company prints on
+    result-background = letterhead_paper( ).
+    result-space_after = 2.
+    result-keep_lines = 2.
+
+    result-t_element = VALUE #(
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Recipient`
+          font = `Helvetica` size = 10 align = `L`
+          text = |\{RECIPIENT-NAME\}\n\{RECIPIENT-STREET\}\n\{RECIPIENT-POSTCODE\} \{RECIPIENT-CITY\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 12 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Date`
+          font = `Helvetica` size = 10 align = `R` text = `Walldorf, {LETTER_DATE:date}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Subject` bookmark = 1
+          font = `Helvetica-Bold` size = 11 align = `L` text = `{SUBJECT}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Salutation`
+          font = `Helvetica` size = 10 align = `L` text = `{SALUTATION},` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Body` markup = abap_true
+          font = `Helvetica` size = 10 align = `J`
+          text = |thank you for renewing contract <b>\{CONTRACT\}</b>. The new terms apply from the | &&
+                 |first day of the coming month; everything else stays as agreed. Please find the | &&
+                 |conditions attached and send us a signed copy within <i>fourteen days</i>.| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Note` markup = abap_true
+          font = `Helvetica` size = 10 align = `J`
+          text = |Should anything be unclear, <color=0A6ED1>our service team</color> is there for | &&
+                 |you on weekdays from eight to six. We look forward to working with you.| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Closing`
+          font = `Helvetica` size = 10 align = `L` text = |Kind regards\n\n\{SIGNATURE\}| )
+        " the copy for the file says so, across the page
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Copy stamp` condition = `COPY`
+          fixed = abap_true x = 60 y = 200 w = 120 h = 30 font = `Helvetica-Bold` size = 60
+          color = `C8C8C8` angle = 35 opacity = `0.5` align = `L` text = `COPY` ) ).
+
+  ENDMETHOD.
+
+  METHOD letterhead_paper.
+
+    DATA ls_paper TYPE z2ui5_cl_pdf_form=>ty_s_form.
+
+    ls_paper = z2ui5_cl_pdf_form=>new_form( ).
+    ls_paper-absolute = abap_true.
+    ls_paper-t_element = VALUE #(
+        ( type = z2ui5_cl_pdf_form=>cs_type-image name = `Logo`
+          x = 170 y = 12 w = 22 h = 22 image = logo( ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Company`
+          x = 25 y = 14 w = 120 h = 8 font = `Helvetica-Bold` size = 14 color = `0A6ED1`
+          text = `ACME Trading GmbH` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Address`
+          x = 25 y = 23 w = 140 h = 5 font = `Helvetica` size = 8 color = `666666`
+          text = `Hauptstrasse 1 - 69190 Walldorf - +49 6227 000000 - www.example.com` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-line name = `Rule`
+          x = 25 y = 32 w = 140 size = 1 color = `0A6ED1` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Bank`
+          x = 25 y = 280 w = 160 h = 5 font = `Helvetica` size = 7 color = `666666`
+          text = `Managing director: A. Example - Register court Mannheim HRB 000000 - IBAN DE02 1203 0000 0000 2020 51` ) ).
+    result = z2ui5_cl_pdf_form=>render( ls_paper ).
 
   ENDMETHOD.
 
