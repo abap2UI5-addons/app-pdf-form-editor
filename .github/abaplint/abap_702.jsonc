@@ -5,10 +5,7 @@
 // `abaplint --fix` with it on the tree you commit: it rewrites every file.
 {
   "global": {
-    "files": "/../../src/**/*.*",
-    // the generated BSP Z2UI5_CCC (JavaScript, padded to 255 characters a
-    // line): not ABAP, checked by `npm run check:js` and the bsp job of CI
-    "exclude": ["/src/01/"]
+    "files": "/../../src/**/*.*"
   },
   "dependencies": [
     {
@@ -17,13 +14,21 @@
       "files": "/src/**/*.*"
     },
     {
-      // the framework's downported release - abap2UI5 publishes every release
-      // twice, `<n>` and `<n>-702`; keep it on the release abaplint.jsonc
-      // pins
+      // the framework's downported main - abap2UI5 keeps it on the branch
+      // `702`, as it publishes every release as `<n>-702`; abaplint.jsonc
+      // is on main
       "url": "https://github.com/abap2UI5/abap2UI5",
-      "branch": "1.151.0-702",
+      "branch": "702",
       "folder": "/abap2UI5",
       "files": "/src/**/*.*"
+    },
+    {
+      // custom-controls, downported the same way: z2ui5_cl_cci and the
+      // builder of PdfDesigner
+      "url": "https://github.com/abap2UI5-addons/custom-controls",
+      "branch": "702",
+      "folder": "/custom-controls",
+      "files": "/src/z2ui5_cl_cci*.clas.abap"
     }
   ],
   "syntax": {

@@ -1,9 +1,6 @@
 {
   "global": {
-    "files": "/../../src/**/*.*",
-    // the generated BSP Z2UI5_CCC (JavaScript, padded to 255 characters a
-    // line): not ABAP, checked by `npm run check:js` and the bsp job of CI
-    "exclude": ["/src/01/"]
+    "files": "/../../src/**/*.*"
   },
   "dependencies": [
     {
@@ -17,14 +14,21 @@
       // the abap2UI5 framework the editor runs on - cloned by abaplint for
       // dependency resolution (z2ui5_if_app, z2ui5_if_client, z2ui5_cl_ui5_view_builder)
       "url": "https://github.com/abap2UI5/abap2UI5",
-      // Pinned to a release tag, so this lint decides the same thing today and
-      // in six months. The key is "branch": abaplint hands the value to
-      // `git clone --branch`, which takes a tag as well - there is no "tag" key.
-      // 1.151.0 is the first release with the app test harness
-      // (z2ui5_cl_ui5_test) the unit tests of the editor use.
-      "branch": "1.151.0",
+      // main: the editor draws its canvas with PdfDesigner of custom-controls,
+      // which the framework serves as ?z2ui5-bundle=cci - on main, in no
+      // release yet. The key is "branch": abaplint hands the value to
+      // `git clone --branch`.
+      "branch": "main",
       "folder": "/abap2UI5",
       "files": "/src/0[0-2]/**/*.*"
+    },
+    {
+      // abap2UI5-addons/custom-controls: z2ui5_cl_cci and the builder of
+      // PdfDesigner, the canvas of an absolute form - the classes of the
+      // controls, not the generated ones of src/01
+      "url": "https://github.com/abap2UI5-addons/custom-controls",
+      "folder": "/custom-controls",
+      "files": "/src/z2ui5_cl_cci*.clas.abap"
     }
   ],
   "syntax": {

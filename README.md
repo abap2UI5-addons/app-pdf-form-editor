@@ -131,47 +131,41 @@ print - `z2ui5_cl_pdf_form` and the classes under it have no dependency on abap2
 
 ## Installation
 
-Install [abap2UI5](https://github.com/abap2UI5/abap2UI5) (1.151.0 or newer), then this repository
-with [abapGit](https://abapgit.org), and start the editor with `?app_start=z2ui5_cl_pdf_editor`.
+Install with [abapGit](https://abapgit.org), in this order:
+
+1. [abap2UI5](https://github.com/abap2UI5/abap2UI5) **from `main`** - the editor needs the
+   framework that serves the controls of custom-controls (`?z2ui5-bundle=cci`), which no
+   release has yet; on 7.02 the branch `702`
+2. [custom-controls](https://github.com/abap2UI5-addons/custom-controls) - the canvas of an
+   absolute form is its control `PdfDesigner`
+3. this repository
+
+Start the editor with `?app_start=z2ui5_cl_pdf_editor`. Without custom-controls the editor
+still edits and prints every form; only the canvas of an absolute form stays empty.
 
 ## The designer
 
-The canvas is the Designer of [pdfme](https://pdfme.com) (MIT), wrapped in the UI5 control
-`z2ui5_ccc.pdf.Designer`. It only draws: the form stays the ABAP structure it is, and the PDF
-is written by the ABAP engine, never by the browser.
+The canvas is the control `PdfDesigner` of
+[custom-controls](https://github.com/abap2UI5-addons/custom-controls) - the Designer of
+[pdfme](https://pdfme.com) (MIT) between a bound table of elements and the user. It only
+draws: the form stays the ABAP structure it is, and the PDF is written by the ABAP engine,
+never by the browser.
 
-- Three of the samples are drawn (`Samples`: the drawn delivery note, the invoice, the
-  certificate); `Layout` in the form properties switches a form over. `Printout` shows the
-  PDF instead of the canvas.
-- The editor hands the canvas the elements as flat rows (`mt_design`). The control turns them
-  into a pdfme template and back, and writes the rows the user changed into the bound table
-  before it raises `DESIGN`. What the canvas cannot draw - a line that is not horizontal, an
-  element of every page it only shows - comes back as it went.
+- Seven of the samples are drawn; `Layout` in the form properties switches a form over.
+  `Printout` shows the PDF instead of the canvas.
+- The editor hands the canvas the elements as flat rows (`mt_design`, of the type
+  `z2ui5_cl_cci_pdf_designer=>ty_t_element`). The control writes the rows the user changed
+  into the bound table before it raises `DESIGN`. What the canvas cannot draw - a line that is
+  not horizontal, an element of every page it only shows - comes back as it went.
 - An image is drawn from the bytes the form carries, or as a grey square when it takes them
   from the data; a picture put on it on the canvas goes into the form. A barcode is drawn as
   Code 128 of its text with the sample values in it - GS1 data as its digits; the printout
   encodes GS1-128.
-- The control and the library are served by the BSP `Z2UI5_CCC` (`src/01`), which the abap2UI5
-  frontend finds through its reserved resource root `z2ui5_ccc`. `z2ui5_cl_pdf_designer` adds
-  the control to a view.
-
-Three things to know before installing it on a system:
-
-- **`Z2UI5_CCC` is the slot abap2UI5 reserves for a customer's own controls.** A system that
-  already has a BSP of that name (from abap2UI5/customer-frontend-extension) cannot take this
-  one beside it - the control would have to move into that BSP, or abap2UI5 would have to
-  reserve a root for this addon.
-- **A BSP needs Standard ABAP.** On ABAP Cloud, leave `src/01` out of the pull: forms with the
-  flow layout are edited and printed as before, and an absolute form still prints - but a view
-  with the canvas does not load without the BSP, so the absolute layout cannot be edited there.
-- **The library is one BSP page of 8.6 MB** (pdfme with React and its other dependencies, 33,000
-  lines of 255 characters). Whether every release imports and serves a page of that size has
-  not been tried.
-
-```bash
-npm run build:bsp    # bundle pdfme (tools/build-pdfme.mjs), then generate src/01 (tools/app2bsp.mjs)
-npm run check:js     # the control's syntax and the tests of its conversions
-```
+- **The barcodes of the PDF are not the control's**: the engine
+  (`z2ui5_cl_pdf_barcode`) writes them as bars of the PDF, in ABAP - on a system as in the
+  browser. The canvas only shows where they are.
+- The control and pdfme are classes of custom-controls, served by the framework through its
+  one endpoint: no BSP, no ICF node, and it runs on ABAP Cloud.
 
 ## The editor without a system
 
@@ -202,13 +196,12 @@ from `main` with GitHub Pages - once Pages is switched on in the repository sett
 | `z2ui5_cl_pdf_editor` | the editor app |
 | `z2ui5_cl_pdf_source` | the class of a form as source code: its name, its fields, its form and sample data read from it, a form written back into it, the call that prints it |
 | `z2ui5_cl_pdf_samples` | the nine forms to start from, each with the definition of its class, and the logo of abap2UI5 they print |
-| `z2ui5_cl_pdf_designer` | adds the canvas control to a view |
 | `z2ui5_cl_pdf_form` | the form as data, and its printout |
 | `z2ui5_if_pdf_data`, `z2ui5_cl_pdf_data_demo` | what makes a class a form, and one by example |
 | `z2ui5_cl_pdf`, `_page`, `_layout`, `_font_std`, `_font_ttf`, `_image`, `_barcode`, `_writer`, `z2ui5_if_pdf_font` | the PDF engine: document, drawing, flowing text and tables, fonts, images, Code 128 and GS1-128, file format |
 | `z2ui5_cl_pdf_context`, `z2ui5_cx_pdf_error` | the system calls behind one class, and the exception |
 
-Everything except the editor, the source class, the samples and the designer is a renamed copy of a class of
+Everything except the editor, the source class and the samples is a renamed copy of a class of
 [abap-util](https://github.com/abap-util/abap-util) - see [AGENTS.md](AGENTS.md).
 
 ## What is missing
@@ -230,6 +223,7 @@ Everything except the editor, the source class, the samples and the designer is 
 - **Barcodes**: Code 128 and GS1-128 only - no QR code, no DataMatrix. A barcode cannot be a
   column of a table; one per document goes as an element. The quiet zone (ten modules left and
   right) is the form's to leave free. A GS1 check digit is not computed.
-- **The BSP of the designer** has the three open points named [above](#the-designer).
+- **abap2UI5 from `main`**: until the framework releases what serves custom-controls, the
+  editor runs on its `main` (CI and the static site at the commit `.github/upstream.json` pins).
 - The engine: one font per text, standard fonts in the editor (an embedded TrueType font is
   there in the engine, not in the editor), no font subsetting.

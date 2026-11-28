@@ -34,6 +34,15 @@ jobs:
           cache: 'npm'
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      # abap2UI5 main and custom-controls at the commits
+      # .github/upstream.json pins: the framework built and packed as
+      # node-runtime once per commit
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .deps
+          key: upstream-${{ hashFiles('.github/upstream.json') }}
+      - name: The framework of abap2UI5 main, as node-runtime
+        run: node scripts/runtime.mjs
       - name: Transpile the framework and the addon, bundle the site
         run: npm run build
       - name: Install Chromium

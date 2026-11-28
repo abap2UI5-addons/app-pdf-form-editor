@@ -1,0 +1,10 @@
+{
+  "abap2UI5": {
+    "url": "https://github.com/abap2UI5/abap2UI5",
+    "commit": "40cbf3c579e4ad7acddecd17ff949967aee313d0"
+  },
+  "custom-controls": {
+    "url": "https://github.com/abap2UI5-addons/custom-controls",
+    "commit": "6407ba03351889c67ff1b8a37ec116745f1d8e33"
+  }
+}

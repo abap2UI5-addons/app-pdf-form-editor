@@ -529,22 +529,22 @@ CLASS ltcl_editor IMPLEMENTATION.
 
   METHOD absolute_shows_the_canvas.
     " the sample has a flow: its third pane is the printout
-    cl_abap_unit_assert=>assert_false( xsdbool( mo_test->view_xml( ) CS `<pdf:Designer` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( mo_test->view_xml( ) CS `<z2ui5_cci:PdfDesigner` ) ).
 
     mo_test->event( val   = `SAMPLE`
                     t_arg = VALUE #( ( `DELIVERY_CANVAS` ) ) ).
     DATA(ls_absolute) = form( ).
     cl_abap_unit_assert=>assert_true( ls_absolute-absolute ).
     DATA(lv_view) = mo_test->view_xml( ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `xmlns:pdf="z2ui5_ccc.pdf"` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<pdf:Designer` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `xmlns:z2ui5_cci="z2ui5_cci.cc"` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<z2ui5_cci:PdfDesigner` ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( lv_view CS `<core:HTML` ) ).
 
     " and back
     mo_test->event( `SAMPLE` ).
     DATA(ls_flow) = form( ).
     cl_abap_unit_assert=>assert_false( ls_flow-absolute ).
-    cl_abap_unit_assert=>assert_false( xsdbool( mo_test->view_xml( ) CS `<pdf:Designer` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( mo_test->view_xml( ) CS `<z2ui5_cci:PdfDesigner` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `[]` act = mo_test->model( `/MT_DESIGN` ) ).
   ENDMETHOD.
 
@@ -701,7 +701,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->event( `SHOW_PDF` ).
     DATA(lv_view) = mo_test->view_xml( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<core:HTML` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_view CS `<pdf:Designer` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_view CS `<z2ui5_cci:PdfDesigner` ) ).
     cl_abap_unit_assert=>assert_true(
         xsdbool( CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_preview CS `data:application/pdf;base64,` ) ).
 
@@ -713,7 +713,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 85 act = ls_form-t_element[ 2 ]-w ).
 
     mo_test->event( `SHOW_CANVAS` ).
-    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<pdf:Designer` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<z2ui5_cci:PdfDesigner` ) ).
   ENDMETHOD.
 
   METHOD layout_is_a_form_property.
@@ -722,7 +722,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->event( `LAYOUT` ).
     DATA(ls_form) = form( ).
     cl_abap_unit_assert=>assert_true( ls_form-absolute ).
-    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<pdf:Designer` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<z2ui5_cci:PdfDesigner` ) ).
     cl_abap_unit_assert=>assert_equals( exp = lines( ls_form-t_element )
                                         act = lines( CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mt_design ) ).
     " a new form keeps the layout
@@ -849,7 +849,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     " a method alone: the class in the editor is still the class of the form
     cl_abap_unit_assert=>assert_equals( exp = `ZCL_DELIVERY_NOTE` act = ls_form-data_class ).
     " an absolute form: the canvas
-    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<pdf:Designer` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<z2ui5_cci:PdfDesigner` ) ).
     cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
   ENDMETHOD.
 
@@ -1017,7 +1017,7 @@ CLASS ltcl_editor IMPLEMENTATION.
       " a drawn form is on the canvas, one that flows shows its printout
       DATA(lv_view) = mo_test->view_xml( ).
       cl_abap_unit_assert=>assert_equals( exp = ls_sample_form-absolute
-                                          act = xsdbool( lv_view CS `<pdf:Designer` )
+                                          act = xsdbool( lv_view CS `<z2ui5_cci:PdfDesigner` )
                                           msg = ls_sample-id ).
       DATA(ls_read) = z2ui5_cl_pdf_form=>parse( z2ui5_cl_pdf_source=>form_text( lo_app->code( ) ) ).
       cl_abap_unit_assert=>assert_equals( exp = ls_form-t_element
