@@ -120,6 +120,38 @@ CLASS z2ui5_cl_pdf_context DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    " ========== Barcodes (GS1) ==========
+
+    TYPES:
+      "! one element string of a GS1 barcode (GS1-128, GS1 DataMatrix, GS1 QR)
+      BEGIN OF ty_s_gs1,
+        "! application identifier, e.g. `01`, `10`, `3103`
+        ai       TYPE string,
+        "! GS1 data title, e.g. `GTIN`, `BATCH/LOT`, `NET WEIGHT (kg)`
+        title    TYPE string,
+        "! the data field as scanned, without AI and separator
+        value    TYPE string,
+        "! implied decimal places of a measure or amount AI (31nn-36nn, 39nn)
+        decimals TYPE i,
+        "! the value as a date for the date AIs (11, 12, 13, 15, 16, 17, 7006)
+        date     TYPE d,
+      END OF ty_s_gs1.
+
+    TYPES ty_t_gs1 TYPE STANDARD TABLE OF ty_s_gs1 WITH EMPTY KEY.
+
+    "! Builds a GS1 element string from AI/value pairs - the inverse of
+    "! barcode_gs1_parse. A group separator is inserted after every
+    "! variable-length field that is followed by another field.
+    "! @parameter separator      | separator instead of GS (ASCII 29)
+    "! @parameter human_readable | abap_true: `(01)...(10)...` for the label text
+    CLASS-METHODS barcode_gs1_build
+      IMPORTING
+        t_gs1          TYPE ty_t_gs1
+        separator      TYPE clike     OPTIONAL
+        human_readable TYPE abap_bool DEFAULT abap_false
+      RETURNING
+        VALUE(result)  TYPE string.
+
     " the system fields sy_get hands out, in the types SYST gives them
     TYPES:
       BEGIN OF ty_s_sy,
@@ -411,6 +443,39 @@ CLASS z2ui5_cl_pdf_context DEFINITION
         VALUE(result) TYPE i.
 
   PRIVATE SECTION.
+
+    " barcode_gs1_*: one row per application identifier (or per three-digit
+    " prefix of the four-digit measure/amount AIs)
+    TYPES:
+      BEGIN OF ty_s_gs1_rule,
+        prefix   TYPE string,
+        ai_len   TYPE i,
+        " fixed length of the data field, or its maximum when var = abap_true
+        len      TYPE i,
+        var      TYPE abap_bool,
+        numeric  TYPE abap_bool,
+        title    TYPE string,
+        is_date  TYPE abap_bool,
+        " the fourth AI digit is the number of implied decimal places
+        decimals TYPE abap_bool,
+        " the data field is a GS1 key ending with a check digit
+        check    TYPE abap_bool,
+      END OF ty_s_gs1_rule.
+
+    TYPES ty_t_gs1_rule TYPE STANDARD TABLE OF ty_s_gs1_rule WITH EMPTY KEY.
+
+    CLASS-DATA gt_gs1_rule TYPE ty_t_gs1_rule.
+
+    CLASS-METHODS barcode_gs1_get_rules
+      RETURNING
+        VALUE(result) TYPE ty_t_gs1_rule.
+
+    " the rule of the AI val starts with, initial if there is none
+    CLASS-METHODS barcode_gs1_find_rule
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE ty_s_gs1_rule.
 
     " rtti_check_class_impl_intf, cached per class and interface the way
     " the existence check is: it is asked on every app start, and each
@@ -1902,6 +1967,207 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
             val      = `RTTI_NOT_AN_OBJECT_REFERENCE`
             previous = lx.
     ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD barcode_gs1_build.
+
+    DATA lv_need_sep TYPE abap_bool.
+
+    DATA(lv_sep) = CONV string( separator ).
+    IF lv_sep IS INITIAL.
+      lv_sep = conv_get_string_by_xstring( CONV xstring( `1D` ) ).
+    ENDIF.
+
+    LOOP AT t_gs1 INTO DATA(ls_gs1).
+      IF human_readable = abap_true.
+        result = |{ result }({ ls_gs1-ai }){ ls_gs1-value }|.
+        CONTINUE.
+      ENDIF.
+      DATA(ls_rule) = barcode_gs1_find_rule( ls_gs1-ai ).
+      IF ls_rule IS INITIAL OR ls_rule-ai_len <> strlen( ls_gs1-ai ).
+        RAISE EXCEPTION TYPE z2ui5_cx_pdf_error
+          EXPORTING
+            val = |GS1: unknown application identifier ({ ls_gs1-ai })|.
+      ENDIF.
+      IF lv_need_sep = abap_true.
+        result = result && lv_sep.
+      ENDIF.
+      result = result && ls_gs1-ai && ls_gs1-value.
+      lv_need_sep = ls_rule-var.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD barcode_gs1_find_rule.
+
+    IF gt_gs1_rule IS INITIAL.
+      gt_gs1_rule = barcode_gs1_get_rules( ).
+    ENDIF.
+
+    " the longest prefix first: 4-digit AIs (7003), then the 3-digit ones and
+    " the 3-digit prefixes of the measure AIs (310n), then the 2-digit AIs
+    DATA(lv_len) = 4.
+    WHILE lv_len >= 2.
+      IF strlen( val ) >= lv_len.
+        DATA(lv_prefix) = substring( val = val
+                                     len = lv_len ).
+        LOOP AT gt_gs1_rule INTO result WHERE prefix = lv_prefix.
+          RETURN.
+        ENDLOOP.
+      ENDIF.
+      lv_len = lv_len - 1.
+    ENDWHILE.
+    CLEAR result.
+
+  ENDMETHOD.
+
+  METHOD barcode_gs1_get_rules.
+
+    " GS1 General Specifications, section 3 (application identifiers):
+    " len = fixed length, or the maximum length with var = abap_true
+    result = VALUE #(
+      ( prefix = `00`   ai_len = 2 len = 18 numeric = abap_true check = abap_true title = `SSCC` )
+      ( prefix = `01`   ai_len = 2 len = 14 numeric = abap_true check = abap_true title = `GTIN` )
+      ( prefix = `02`   ai_len = 2 len = 14 numeric = abap_true check = abap_true title = `CONTENT` )
+      ( prefix = `03`   ai_len = 2 len = 14 numeric = abap_true check = abap_true title = `MTO GTIN` )
+      ( prefix = `10`   ai_len = 2 len = 20 var = abap_true title = `BATCH/LOT` )
+      ( prefix = `11`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `PROD DATE` )
+      ( prefix = `12`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `DUE DATE` )
+      ( prefix = `13`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `PACK DATE` )
+      ( prefix = `15`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `BEST BEFORE or BEST BY` )
+      ( prefix = `16`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `SELL BY` )
+      ( prefix = `17`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `USE BY or EXPIRY` )
+      ( prefix = `20`   ai_len = 2 len = 2 numeric = abap_true title = `VARIANT` )
+      ( prefix = `21`   ai_len = 2 len = 20 var = abap_true title = `SERIAL` )
+      ( prefix = `22`   ai_len = 2 len = 20 var = abap_true title = `CPV` )
+      ( prefix = `235`  ai_len = 3 len = 28 var = abap_true title = `TPX` )
+      ( prefix = `240`  ai_len = 3 len = 30 var = abap_true title = `ADDITIONAL ID` )
+      ( prefix = `241`  ai_len = 3 len = 30 var = abap_true title = `CUST. PART No.` )
+      ( prefix = `242`  ai_len = 3 len = 6 var = abap_true numeric = abap_true title = `MTO VARIANT` )
+      ( prefix = `243`  ai_len = 3 len = 20 var = abap_true title = `PCN` )
+      ( prefix = `250`  ai_len = 3 len = 30 var = abap_true title = `SECONDARY SERIAL` )
+      ( prefix = `251`  ai_len = 3 len = 30 var = abap_true title = `REF. TO SOURCE` )
+      ( prefix = `253`  ai_len = 3 len = 30 var = abap_true title = `GDTI` )
+      ( prefix = `254`  ai_len = 3 len = 20 var = abap_true title = `GLN EXTENSION COMPONENT` )
+      ( prefix = `255`  ai_len = 3 len = 25 var = abap_true numeric = abap_true title = `GCN` )
+      ( prefix = `30`   ai_len = 2 len = 8 var = abap_true numeric = abap_true title = `VAR. COUNT` )
+      ( prefix = `310`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET WEIGHT (kg)` )
+      ( prefix = `311`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (m)` )
+      ( prefix = `312`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (m)` )
+      ( prefix = `313`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (m)` )
+      ( prefix = `314`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (m2)` )
+      ( prefix = `315`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET VOLUME (l)` )
+      ( prefix = `316`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET VOLUME (m3)` )
+      ( prefix = `320`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET WEIGHT (lb)` )
+      ( prefix = `321`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (in)` )
+      ( prefix = `322`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (ft)` )
+      ( prefix = `323`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (yd)` )
+      ( prefix = `324`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (in)` )
+      ( prefix = `325`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (ft)` )
+      ( prefix = `326`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (yd)` )
+      ( prefix = `327`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (in)` )
+      ( prefix = `328`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (ft)` )
+      ( prefix = `329`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (yd)` )
+      ( prefix = `330`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `GROSS WEIGHT (kg)` )
+      ( prefix = `331`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (m), log` )
+      ( prefix = `332`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (m), log` )
+      ( prefix = `333`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (m), log` )
+      ( prefix = `334`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (m2), log` )
+      ( prefix = `335`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (l), log` )
+      ( prefix = `336`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (m3), log` )
+      ( prefix = `337`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `KG PER m2` )
+      ( prefix = `340`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `GROSS WEIGHT (lb)` )
+      ( prefix = `341`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (in), log` )
+      ( prefix = `342`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (ft), log` )
+      ( prefix = `343`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (yd), log` )
+      ( prefix = `344`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (in), log` )
+      ( prefix = `345`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (ft), log` )
+      ( prefix = `346`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (yd), log` )
+      ( prefix = `347`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (in), log` )
+      ( prefix = `348`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (ft), log` )
+      ( prefix = `349`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (yd), log` )
+      ( prefix = `350`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (in2)` )
+      ( prefix = `351`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (ft2)` )
+      ( prefix = `352`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (yd2)` )
+      ( prefix = `353`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (in2), log` )
+      ( prefix = `354`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (ft2), log` )
+      ( prefix = `355`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (yd2), log` )
+      ( prefix = `356`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET WEIGHT (t oz)` )
+      ( prefix = `357`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET VOLUME (oz)` )
+      ( prefix = `360`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET VOLUME (qt)` )
+      ( prefix = `361`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET VOLUME (g)` )
+      ( prefix = `362`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (qt), log` )
+      ( prefix = `363`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (g), log` )
+      ( prefix = `364`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (in3)` )
+      ( prefix = `365`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (ft3)` )
+      ( prefix = `366`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (yd3)` )
+      ( prefix = `367`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (in3), log` )
+      ( prefix = `368`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (ft3), log` )
+      ( prefix = `369`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (yd3), log` )
+      ( prefix = `37`   ai_len = 2 len = 8 var = abap_true numeric = abap_true title = `COUNT` )
+      ( prefix = `390`  ai_len = 4 len = 15 var = abap_true numeric = abap_true decimals = abap_true title = `AMOUNT` )
+      ( prefix = `391`  ai_len = 4 len = 18 var = abap_true numeric = abap_true decimals = abap_true title = `AMOUNT` )
+      ( prefix = `392`  ai_len = 4 len = 15 var = abap_true numeric = abap_true decimals = abap_true title = `PRICE` )
+      ( prefix = `393`  ai_len = 4 len = 18 var = abap_true numeric = abap_true decimals = abap_true title = `PRICE` )
+      ( prefix = `394`  ai_len = 4 len = 4 numeric = abap_true decimals = abap_true title = `PRCNT OFF` )
+      ( prefix = `395`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `PRICE/UoM` )
+      ( prefix = `400`  ai_len = 3 len = 30 var = abap_true title = `ORDER NUMBER` )
+      ( prefix = `401`  ai_len = 3 len = 30 var = abap_true title = `GINC` )
+      ( prefix = `402`  ai_len = 3 len = 17 numeric = abap_true title = `GSIN` )
+      ( prefix = `403`  ai_len = 3 len = 30 var = abap_true title = `ROUTE` )
+      ( prefix = `410`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `SHIP TO LOC` )
+      ( prefix = `411`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `BILL TO` )
+      ( prefix = `412`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `PURCHASE FROM` )
+      ( prefix = `413`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `SHIP FOR LOC` )
+      ( prefix = `414`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `LOC No.` )
+      ( prefix = `415`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `PAY TO` )
+      ( prefix = `416`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `PROD/SERV LOC` )
+      ( prefix = `417`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `PARTY` )
+      ( prefix = `420`  ai_len = 3 len = 20 var = abap_true title = `SHIP TO POST` )
+      ( prefix = `421`  ai_len = 3 len = 12 var = abap_true title = `SHIP TO POST` )
+      ( prefix = `422`  ai_len = 3 len = 3 numeric = abap_true title = `ORIGIN` )
+      ( prefix = `423`  ai_len = 3 len = 15 var = abap_true numeric = abap_true title = `COUNTRY - INITIAL PROCESS.` )
+      ( prefix = `424`  ai_len = 3 len = 3 numeric = abap_true title = `COUNTRY - PROCESS.` )
+      ( prefix = `425`  ai_len = 3 len = 15 var = abap_true numeric = abap_true title = `COUNTRY - DISASSEMBLY` )
+      ( prefix = `426`  ai_len = 3 len = 3 numeric = abap_true title = `COUNTRY - FULL PROCESS` )
+      ( prefix = `7001` ai_len = 4 len = 13 numeric = abap_true title = `NSN` )
+      ( prefix = `7002` ai_len = 4 len = 30 var = abap_true title = `MEAT CUT` )
+      ( prefix = `7003` ai_len = 4 len = 10 numeric = abap_true title = `EXPIRY TIME` )
+      ( prefix = `7004` ai_len = 4 len = 4 var = abap_true numeric = abap_true title = `ACTIVE POTENCY` )
+      ( prefix = `7005` ai_len = 4 len = 12 var = abap_true title = `CATCH AREA` )
+      ( prefix = `7006` ai_len = 4 len = 6 numeric = abap_true is_date = abap_true title = `FIRST FREEZE DATE` )
+      ( prefix = `7007` ai_len = 4 len = 12 var = abap_true numeric = abap_true title = `HARVEST DATE` )
+      ( prefix = `7008` ai_len = 4 len = 3 var = abap_true title = `AQUATIC SPECIES` )
+      ( prefix = `7009` ai_len = 4 len = 10 var = abap_true title = `FISHING GEAR TYPE` )
+      ( prefix = `7010` ai_len = 4 len = 2 var = abap_true title = `PROD METHOD` )
+      ( prefix = `8001` ai_len = 4 len = 14 numeric = abap_true title = `DIMENSIONS` )
+      ( prefix = `8002` ai_len = 4 len = 20 var = abap_true title = `CMT No.` )
+      ( prefix = `8003` ai_len = 4 len = 30 var = abap_true title = `GRAI` )
+      ( prefix = `8004` ai_len = 4 len = 30 var = abap_true title = `GIAI` )
+      ( prefix = `8005` ai_len = 4 len = 6 numeric = abap_true title = `PRICE PER UNIT` )
+      ( prefix = `8006` ai_len = 4 len = 18 numeric = abap_true title = `ITIP` )
+      ( prefix = `8007` ai_len = 4 len = 34 var = abap_true title = `IBAN` )
+      ( prefix = `8008` ai_len = 4 len = 12 var = abap_true numeric = abap_true title = `PROD TIME` )
+      ( prefix = `8010` ai_len = 4 len = 30 var = abap_true title = `CPID` )
+      ( prefix = `8011` ai_len = 4 len = 12 var = abap_true numeric = abap_true title = `CPID SERIAL` )
+      ( prefix = `8012` ai_len = 4 len = 20 var = abap_true title = `VERSION` )
+      ( prefix = `8013` ai_len = 4 len = 25 var = abap_true title = `GMN` )
+      ( prefix = `8017` ai_len = 4 len = 18 numeric = abap_true check = abap_true title = `GSRN - PROVIDER` )
+      ( prefix = `8018` ai_len = 4 len = 18 numeric = abap_true check = abap_true title = `GSRN - RECIPIENT` )
+      ( prefix = `8019` ai_len = 4 len = 10 var = abap_true numeric = abap_true title = `SRIN` )
+      ( prefix = `8020` ai_len = 4 len = 25 var = abap_true title = `REF No.` )
+      ( prefix = `8200` ai_len = 4 len = 70 var = abap_true title = `PRODUCT URL` )
+      ( prefix = `90`   ai_len = 2 len = 30 var = abap_true title = `INTERNAL` )
+      ( prefix = `91`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
+      ( prefix = `92`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
+      ( prefix = `93`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
+      ( prefix = `94`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
+      ( prefix = `95`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
+      ( prefix = `96`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
+      ( prefix = `97`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
+      ( prefix = `98`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
+      ( prefix = `99`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` ) ).
 
   ENDMETHOD.
 

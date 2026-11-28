@@ -14,10 +14,8 @@ Everything is in English: code, comments, commit messages, documentation.
 | `src/z2ui5_cl_pdf_context`, `src/z2ui5_cx_pdf_error` | The utility context, trimmed, and its exception - copies |
 | `src/z2ui5_cl_pdf_source` | The class of a form as source code - written here, no copy, with its ABAP Unit tests |
 | `src/z2ui5_cl_pdf_samples` | The forms the editor starts from, each with the definition of its class - written here, with tests |
-| `src/z2ui5_cl_pdf_designer` | Adds the canvas control to a view - written here, no copy |
-| `app/webapp/pdf/Designer.js` | **The canvas control**, `z2ui5_ccc.pdf.Designer`: pdfme's Designer between the rows of a form and the user |
-| `src/01/` | **Generated**: the BSP `Z2UI5_CCC` with the control and the pdfme bundle, and its ICF nodes |
-| `tools/` | `build-pdfme.mjs` (pdfme as one UI5 module), `app2bsp.mjs` and `wrap-lines.mjs` (both from abap2UI5-addons/custom-controls), `designer.test.mjs` |
+| `scripts/upstream.mjs`, `.github/upstream.json` | abap2UI5 main and custom-controls at pinned commits, checked out and built under `.deps/` - for the unit tests and the static site |
+| `scripts/unit.mjs` | The unit tests against them |
 | `web/` | The editor as a static site, a project of its own |
 | `scripts/vendor-abap-util.py` | Writes all the copies from an abap-util checkout |
 | `.github/abap-util.json` | Names every copy and its master for abap-util's `sync-check` |
@@ -47,53 +45,36 @@ methods the other classes here call**, with the private helpers, types and attri
 ```bash
 npm ci
 npm run check        # abaplint: Standard ABAP, ABAP Cloud, the 7.02 downport - and the abap2UI5 linter
-npm run test:unit    # the ABAP Unit tests in the transpiled abap2UI5 backend
+npm run test:unit    # the ABAP Unit tests in the transpiled backend of abap2UI5 main
 npm run fix          # the linter's mechanical corrections (the layout of a view chain)
-npm run build:bsp    # regenerate src/01 after a change under app/webapp or of the pdfme version
 ```
 
-All of it runs without an SAP system; abaplint clones the framework at the release tag
-`abaplint.jsonc` pins. A green run proves that the code parses, lints, downports and runs under
+All of it runs without an SAP system. **The editor runs on abap2UI5 `main`**: its canvas is
+`PdfDesigner` of abap2UI5-addons/custom-controls, which the framework serves as
+`?z2ui5-bundle=cci` - in no release yet. abaplint clones `main` of both (the 7.02 lint their
+branches `702`, only the classes `z2ui5_cl_cci*` of custom-controls); the unit tests and the
+static site take the commits `.github/upstream.json` pins (`scripts/upstream.mjs` checks them
+out and builds the framework under `.deps/`, once per commit). Bump those commits to move on;
+once abap2UI5 releases, pin the release again. A green run proves that the code parses, lints, downports and runs under
 the transpiler - not that a system activates it. Say which checks ran.
 
-## The designer control
+## The canvas
 
-`app/webapp/pdf/Designer.js` is the only JavaScript written here. It knows two descriptions of
-a page - the rows of `z2ui5_cl_pdf_editor=>ty_s_design` and the template of pdfme - and its
-two plain functions `toTemplate( )` and `toRows( )` are everything that is decided in it.
+The canvas is `z2ui5_cci.cc.PdfDesigner` of abap2UI5-addons/custom-controls
+(`z2ui5_cl_cci_pdf_designer=>render( )`, `z2ui5_cl_cci=>xmlns( )`). Its JavaScript, its tests
+and pdfme live there - **a change to the canvas belongs in custom-controls**. The editor's rows
+are the control's type (`ty_s_design` is `z2ui5_cl_cci_pdf_designer=>ty_s_element`).
 
-- **`src/01` is generated - change `app/webapp` or the pinned versions, then `npm run
-  build:bsp`, and commit what it writes.** The job `bsp` of CI regenerates it and fails on a
-  diff. `app/webapp/pdf/pdfme.js` is the intermediate file and ignored.
-- **A row keeps what the user did not change.** `toRows( )` compares what an element says now
-  with what it said when it was made of the row, field by field (and column by column), and
-  takes over the differences only: a size left to the default, a column that shares the rest
-  of the width, a name the row does not have stay as ABAP wrote them. Without this every drag
-  would rewrite the whole form with the canvas's defaults.
 - **`ID` is the position of the element in `mt_element`** when the rows were built
-  (`design_load`); `design_store` finds the element by it and keeps what a row does not carry
-  (the bytes of an image). A row drawn on the canvas has no id. The canvas keeps its own key
-  (`zkey`, the position of the row) in the template for the same purpose.
+  (`design_load`); `design_store` finds the element by it and keeps what a row does not carry.
+  A row drawn on the canvas has none.
 - **The editor takes the canvas's rows over before every event**, not only on `DESIGN`: a
   button pressed in the 300 ms before the control raises its event must not lose a drag. For
   the same reason `edit_store` writes only the properties that differ from what was put on
   screen (`ms_edit_sent`) - otherwise the stale position in the property pane would put a
   dragged element back.
-- **A BSP page gives back its lines without the blanks at their end.** `build-pdfme.mjs`
-  refuses a bundle with a line that ends in one, rewrites the three template literals that had
-  one, turns regular expressions longer than a line into `new RegExp( )`, and proves with the
-  token stream that the wrapped file reads as the bundle does. `web/` serves the committed
-  pages with the padding removed, as a system would.
-- **The abap2UI5 linter does not see the canvas**: its render gate cannot load a control from a
-  BSP, and `z2ui5_cl_pdf_designer=>render( )` is a call it does not follow. The canvas is
-  checked by `npm run check:js` and by the browser smoke of `web/`.
-- **An image travels as a data URI** (`IMAGE` of the row); the grey square of an image that
-  takes its bytes from the data is no picture and never comes back as one. A barcode shows its
-  text with the sample values (`values`) in it, and its text goes back only when the user typed
-  another one on the canvas - the placeholders stay.
-- The same control lives on as `z2ui5_cci.cc.PdfDesigner` in abap2UI5-addons/custom-controls,
-  served out of ABAP classes instead of a BSP: a change here belongs there as well.
-- The licence notices of the bundle are written to `THIRD_PARTY_LICENSES.txt` by the build.
+- **The abap2UI5 linter does not see the canvas**: `render( )` is a call into another class,
+  which it does not follow. The canvas is checked by the browser smoke of `web/`.
 
 ## The draft in the browser
 
@@ -108,9 +89,11 @@ and differs from what is on screen.
 
 `web/` is a project of its own (its own `package.json` and lockfile) that builds the editor
 for GitHub Pages - the recipe of `abap2UI5/browser-demo` with this repository in the place of
-the samples. `scripts/transpile.mjs` copies `src/` to `web/src` and transpiles it together with
-the framework of `@abap2ui5/node-runtime`; webpack bundles the result with `app/web.mjs`, which
-boots the backend in the browser and routes the page's requests into it.
+the samples. `scripts/runtime.mjs` packs `@abap2ui5/node-runtime` from abap2UI5 main at its
+pin and installs it over the release `package.json` names (`--no-save`);
+`scripts/transpile.mjs` copies `src/` to `web/src` and transpiles it together with that
+framework; webpack bundles the result with `app/web.mjs`, which boots the backend in the
+browser and routes the page's requests into it.
 
 - The runtime, the transpiler and Playwright are pinned exactly in `web/package.json`; the
   runtime names the transpiler version it needs, and `transpile.mjs` refuses another one.
@@ -120,11 +103,13 @@ boots the backend in the browser and routes the page's requests into it.
   (`?z2ui5-bundle=...`); `web.mjs` answers those from the backend through the `src` property.
   A framework release that changes how the page loads its frontend shows up in
   `npm test` (`scripts/smoke.mjs`), which is why the workflow runs it before it publishes.
-- The designer control is copied from the committed BSP pages (`src/01`) to
-  `build/z2ui5_ccc/pdf/`, and `web.mjs` rewrites the resource root the frontend bundle names
-  (`/sap/bc/ui5_ui5/sap/z2ui5_ccc`) to that folder. The custom controls bundle the frontend
-  asks for next to its own (`?z2ui5-bundle=cc`, by the blob URL of the running script) is
-  answered from the backend like the frontend bundle.
+- **custom-controls in the browser**: `transpile.mjs` takes `z2ui5_cl_cci`, the builder of
+  PdfDesigner, the facade `z2ui5_cl_cci_bundle` and the control modules into the transpile, so
+  the backend answers `?z2ui5-bundle=cci&z2ui5-name=PdfDesigner` as a system does. Its library
+  classes (14 MB of literals) go in as empty ones; the one the canvas needs, `lib/pdfme.js`, is
+  read back from its classes into `web/cci/` and copied next to the page, and `web.mjs` sends a
+  request for a library file there. The bundles the frontend asks for by the blob URL of the
+  running script are put on the page's URL again.
 - `web/src`, `web/output`, `web/deps` and `web/build` are written by the build and ignored.
 
 ## The editor

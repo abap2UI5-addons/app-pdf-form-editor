@@ -11,7 +11,8 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "
     " A form with the absolute layout (z2ui5_cl_pdf_form=>ty_s_form-absolute)
     " is drawn instead: the third pane is then a canvas, the control
-    " z2ui5_ccc.pdf.Designer, on which the elements are moved and resized
+    " z2ui5_cci.cc.PdfDesigner of abap2UI5-addons/custom-controls, on which
+    " the elements are moved and resized
     " with the mouse. The canvas works on mt_design, the elements as flat
     " rows; whatever it changed is taken over before an event is handled.
     "
@@ -122,37 +123,11 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     TYPES ty_t_field TYPE STANDARD TABLE OF ty_s_field WITH EMPTY KEY.
 
     " an element as the canvas has it: one flat row, the columns of a table
-    " as name|title|width|align, a line each
-    TYPES:
-      BEGIN OF ty_s_design,
-        id         TYPE string,
-        type       TYPE string,
-        name       TYPE string,
-        every_page TYPE abap_bool,
-        x          TYPE p LENGTH 8 DECIMALS 2,
-        y          TYPE p LENGTH 8 DECIMALS 2,
-        w          TYPE p LENGTH 8 DECIMALS 2,
-        h          TYPE p LENGTH 8 DECIMALS 2,
-        text       TYPE string,
-        font       TYPE string,
-        size       TYPE p LENGTH 8 DECIMALS 2,
-        color      TYPE string,
-        align      TYPE string,
-        fill       TYPE string,
-        source     TYPE string,
-        columns    TYPE string,
-        "! the bytes of an image as a data URI, for the canvas to draw
-        image      TYPE string,
-      END OF ty_s_design.
-    TYPES ty_t_design TYPE STANDARD TABLE OF ty_s_design WITH EMPTY KEY.
-
-    " what a placeholder shows on the canvas
-    TYPES:
-      BEGIN OF ty_s_value,
-        path  TYPE string,
-        value TYPE string,
-      END OF ty_s_value.
-    TYPES ty_t_value TYPE STANDARD TABLE OF ty_s_value WITH EMPTY KEY.
+    " as name|title|width|align, a line each - and what a placeholder shows
+    " there. The types of the control, PdfDesigner of custom-controls
+    TYPES ty_s_design TYPE z2ui5_cl_cci_pdf_designer=>ty_s_element.
+    TYPES ty_t_design TYPE z2ui5_cl_cci_pdf_designer=>ty_t_element.
+    TYPES ty_t_value TYPE z2ui5_cl_cci_pdf_designer=>ty_t_value.
 
     " the draft in the storage of the browser, as the control z2ui5.cc.Storage
     " reads it and the frontend action STORE_DATA writes it
@@ -399,9 +374,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " the canvas of an absolute form, unless its printout is asked for
     DATA(lv_canvas) = xsdbool( ms_head-absolute = abap_true AND mv_show_pdf = abap_false ).
     IF lv_canvas = abap_true.
-      " the namespace of the designer control - only on a view that has one,
-      " so that a system without its BSP still shows every other form
-      z2ui5_cl_pdf_designer=>xmlns( view ).
+      " the namespace of the controls of custom-controls - only on a view
+      " that has the canvas, so that a system without them still shows every
+      " other form
+      z2ui5_cl_cci=>xmlns( view ).
     ENDIF.
 
     DATA(page) = view->ele( `Page`
@@ -523,11 +499,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     IF lv_canvas = abap_true.
       " the canvas draws mt_design and writes what the user made of it back
       " into it before it raises its event
-      z2ui5_cl_pdf_designer=>render( view     = splitter
-                                     form     = client->_bind( ms_head )
-                                     elements = client->_bind( mt_design )
-                                     values   = client->_bind( mt_value )
-                                     change   = client->_event( `DESIGN` ) ).
+      z2ui5_cl_cci_pdf_designer=>render( view     = splitter
+                                         page     = client->_bind( ms_head )
+                                         elements = client->_bind( mt_design )
+                                         values   = client->_bind( mt_value )
+                                         change   = client->_event( `DESIGN` ) ).
     ELSE.
       " the browser's own PDF viewer in an iframe. Not sap.m.PDFViewer: from
       " UI5 1.154 on at the latest it takes no data URI (its URL check refuses

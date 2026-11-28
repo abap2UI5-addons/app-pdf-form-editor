@@ -5,3 +5,4 @@ node_modules/
 /deps/
 /build/
 /abap_transpile.run.json
+/cci/

@@ -9,7 +9,10 @@
  * it was built against, and the transpile itself). This file
  *
  *   1. copies ../src to ./src - the transpiler reads every folder relative
- *      to the project, and the project is this folder
+ *      to the project, and the project is this folder - and the classes of
+ *      custom-controls that serve PdfDesigner to ./src/cci
+ *
+ * The package is the one scripts/runtime.mjs packed from abap2UI5 main.
  *   2. checks out the two libraries at the commits the package records,
  *      once, under ./deps
  *   3. runs the transpiler the package names on the package's own config
@@ -19,7 +22,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import {createRequire} from "node:module";
-import {fileURLToPath} from "node:url";
+import {fileURLToPath, pathToFileURL} from "node:url";
+import {checkout, CONTROL_CLASSES, PINS} from "../../scripts/upstream.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const RUNTIME = "@abap2ui5/node-runtime";
@@ -43,6 +47,55 @@ if (!fs.existsSync(SOURCE)) fail(`${SOURCE} does not exist`);
 fs.rmSync(ABAP, {recursive: true, force: true});
 fs.cpSync(SOURCE, ABAP, {recursive: true});
 fs.rmSync(OUTPUT, {recursive: true, force: true});
+
+// The canvas of an absolute form is PdfDesigner of custom-controls, which
+// the framework serves as ?z2ui5-bundle=cci by calling z2ui5_cl_cci_bundle.
+// Its classes go into the transpile: the two the editor names, the facade
+// and the control modules. The library classes behind them are 14 MB of
+// literals - in the bundle they would be twice that - so each goes in as an
+// empty one, and the one library the canvas needs, lib/pdfme.js, is written
+// next to the page from the literals of its classes (cci/lib/pdfme.js);
+// app/web.mjs sends the browser there.
+const CCI = path.join(ABAP, "cci");
+const CCI_STATIC = path.join(ROOT, "cci");
+{
+  const controls = path.join(checkout("custom-controls"), "src");
+  fs.mkdirSync(CCI, {recursive: true});
+  for (const name of CONTROL_CLASSES) {
+    for (const ext of ["clas.abap", "clas.xml"]) fs.copyFileSync(path.join(controls, `${name}.${ext}`), path.join(CCI, `${name}.${ext}`));
+  }
+  const generated = path.join(controls, "01");
+  for (const name of ["z2ui5_cl_cci_bundle", "z2ui5_cl_cci_bundle_cc"]) {
+    for (const ext of ["clas.abap", "clas.xml"]) fs.copyFileSync(path.join(generated, `${name}.${ext}`), path.join(CCI, `${name}.${ext}`));
+  }
+  const libraries = fs.readdirSync(generated).filter((f) => /^z2ui5_cl_cci_lib_\w+\.clas\.abap$/.test(f)).sort();
+  for (const file of libraries) {
+    const name = file.replace(".clas.abap", "");
+    fs.writeFileSync(path.join(CCI, file), [
+      `CLASS ${name} DEFINITION PUBLIC FINAL CREATE PUBLIC.`,
+      "  PUBLIC SECTION.",
+      "    CLASS-METHODS get RETURNING VALUE(result) TYPE string.",
+      "ENDCLASS.",
+      `CLASS ${name} IMPLEMENTATION.`,
+      "  METHOD get.",
+      "  ENDMETHOD.",
+      "ENDCLASS.",
+      "",
+    ].join("\n"));
+    fs.copyFileSync(path.join(generated, `${name}.clas.xml`), path.join(CCI, `${name}.clas.xml`));
+  }
+
+  // lib/pdfme.js: the classes of the file in the order the facade joins them
+  const {abapMethodResult} = await import(pathToFileURL(path.join(controls, "..", "tools", "abap-text.mjs")).href);
+  const part = (file) => Number(/_(\d+)\.clas\.abap$/.exec(file)?.[1] ?? 1);
+  const pdfme = libraries.filter((f) => /^z2ui5_cl_cci_lib_pdfme(_\d+)?\.clas\.abap$/.test(f)).sort((a, b) => part(a) - part(b));
+  const text = pdfme.map((f) => abapMethodResult(fs.readFileSync(path.join(generated, f), "utf8"), "get")).join("");
+  fs.rmSync(CCI_STATIC, {recursive: true, force: true});
+  fs.mkdirSync(path.join(CCI_STATIC, "lib"), {recursive: true});
+  fs.writeFileSync(path.join(CCI_STATIC, "lib", "pdfme.js"), text);
+  console.log(`transpile: custom-controls @ ${PINS["custom-controls"].commit}: ${CONTROL_CLASSES.length + 2} classes, ` +
+    `${libraries.length} library classes as empty ones, lib/pdfme.js ${(text.length / 1e6).toFixed(1)} MB next to the page`);
+}
 
 const require = createRequire(path.join(ROOT, "package.json"));
 let manifest;

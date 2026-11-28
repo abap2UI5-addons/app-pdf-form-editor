@@ -167,14 +167,16 @@ globalThis.fetch = (input, options) =>
 // transpiled backend, handed to the element as a blob URL. Every other
 // script (UI5 from its CDN) is left alone.
 //
-// The frontend bundle also names where the designer control lives: the BSP
-// Z2UI5_CCC, an absolute path on a system. Here the control is a folder next
-// to the page (webpack.config.js copies it), so the path is rewritten on the
-// way. A bundle that spells it differently leaves the canvas of an absolute
-// form empty - which the smoke test sees.
-const CCC_SYSTEM_ROOT = 'cccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_ccc"';
-const CCC_PAGE_ROOT =
-  "cccResourceRoot:" + JSON.stringify(new URL("z2ui5_ccc", new URL("./", window.location.href)).pathname);
+// The controls of custom-controls (?z2ui5-bundle=cci) come from the
+// backend like the others - all but a library file one of them loads
+// (z2ui5-name=lib/...): the backend has its class empty, and the file is
+// next to the page (cci/lib/..., written by scripts/transpile.mjs).
+function libraryFile(target) {
+  if (target.searchParams.get("z2ui5-bundle") !== "cci") return null;
+  const name = target.searchParams.get("z2ui5-name") || "";
+  if (!/^lib\/[A-Za-z0-9_.]+$/.test(name)) return null;
+  return new URL(`cci/${name}`, new URL("./", window.location.href)).href;
+}
 
 // The URL of a bundle, as the backend is asked for it - or null for every
 // other script. The custom controls bundle is asked for next to the frontend
@@ -197,13 +199,18 @@ Object.defineProperty(HTMLScriptElement.prototype, "src", {
       scriptSrc.set.call(this, value);
       return;
     }
+    const file = libraryFile(target);
+    if (file !== null) {
+      scriptSrc.set.call(this, file);
+      return;
+    }
     backendFetch(target.href, {method: "GET"})
       .then((response) => {
         if (!response.ok) throw new Error("status " + response.status);
         return response.text();
       })
       .then((text) => {
-        const blob = new Blob([text.replace(CCC_SYSTEM_ROOT, CCC_PAGE_ROOT)], {type: "text/javascript"});
+        const blob = new Blob([text], {type: "text/javascript"});
         scriptSrc.set.call(this, URL.createObjectURL(blob));
       })
       .catch((error) => {

@@ -4,47 +4,23 @@
   "version": "0.1.0",
   "description": "A form editor for PDF documents written in plain ABAP - an abap2UI5 addon.",
   "scripts": {
-    "check": "npm run check:abap && npm run check:cloud && npm run check:702 && npm run check:abap2ui5 && npm run check:js",
+    "check": "npm run check:abap && npm run check:cloud && npm run check:702 && npm run check:abap2ui5",
     "check:abap": "abaplint abaplint.jsonc",
     "check:cloud": "abaplint .github/abaplint/abap_cloud.jsonc",
     "check:702": "node scripts/check-702.mjs",
     "check:abap2ui5": "abap2ui5lint",
     "check:abap2ui5:fast": "abap2ui5lint --no-render",
     "fix": "abap2ui5lint --fix",
-    "test:unit": "npx --yes -p @abap2ui5/mcp-server abap2ui5-unit src",
-    "test": "npm run check && npm run test:unit",
-    "build:pdfme": "node tools/build-pdfme.mjs",
-    "app2bsp": "node tools/app2bsp.mjs",
-    "build:bsp": "npm run build:pdfme && npm run app2bsp",
-    "check:js": "node --check app/webapp/pdf/Designer.js && node --test tools/designer.test.mjs"
+    "test:unit": "node scripts/unit.mjs",
+    "test": "npm run check && npm run test:unit"
   },
   "license": "MIT",
   "devDependencies": {
     "@abap2ui5/linter": "^0.13.0",
     "@abap2ui5/linter-render": "^0.13.0",
-    "@abaplint/cli": "^2.120.120",
-    "@pdfme/schemas": "6.2.8",
-    "@pdfme/ui": "6.2.8",
-    "acorn": "8.19.0",
-    "esbuild": "0.28.2"
+    "@abaplint/cli": "^2.120.120"
   },
   "engines": {
     "node": ">=22"
-  },
-  "config": {
-    "bsp": {
-      "name": "Z2UI5_CCC",
-      "text": "abap2UI5 PDF form designer",
-      "icfParents": [
-        {
-          "guid": "001108d002800838e37bde4c3",
-          "url": "/sap/bc/ui5_ui5/sap/"
-        },
-        {
-          "guid": "e9d59e6d81becbc8dfd57aeb7",
-          "url": "/sap/bc/bsp/sap/"
-        }
-      ]
-    }
   }
 }

@@ -3,7 +3,8 @@ CLASS ltcl_samples DEFINITION FINAL
 
   PRIVATE SECTION.
 
-    METHODS nine_samples            FOR TESTING.
+    METHODS fourteen_samples        FOR TESTING.
+    METHODS sales_and_finance       FOR TESTING.
     METHODS logistics_scan          FOR TESTING.
     METHODS every_sample_is_a_class FOR TESTING.
     METHODS every_form_fits_its_class FOR TESTING.
@@ -14,20 +15,59 @@ ENDCLASS.
 
 CLASS ltcl_samples IMPLEMENTATION.
 
-  METHOD nine_samples.
+  METHOD fourteen_samples.
     DATA(lt_sample) = z2ui5_cl_pdf_samples=>list( ).
-    cl_abap_unit_assert=>assert_equals( exp = 9 act = lines( lt_sample ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 14 act = lines( lt_sample ) ).
     LOOP AT lt_sample INTO DATA(ls_sample).
       cl_abap_unit_assert=>assert_not_initial( ls_sample-id ).
       cl_abap_unit_assert=>assert_not_initial( ls_sample-title ).
       cl_abap_unit_assert=>assert_not_initial( ls_sample-info ).
-      cl_abap_unit_assert=>assert_true( xsdbool( ls_sample-group = `Office` OR ls_sample-group = `Logistics` ) ).
+      cl_abap_unit_assert=>assert_true( act = xsdbool( `,Sales,Finance,Logistics,Office,` CS |,{ ls_sample-group },| )
+                                        msg = ls_sample-group ).
     ENDLOOP.
     " two layouts: forms that flow and forms that are drawn
     DATA(ls_flow) = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-delivery ).
     DATA(ls_drawn) = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-invoice ).
     cl_abap_unit_assert=>assert_false( ls_flow-absolute ).
     cl_abap_unit_assert=>assert_true( ls_drawn-absolute ).
+  ENDMETHOD.
+
+  METHOD sales_and_finance.
+    " the groups follow each other in the menu, each sample once
+    DATA lt_group TYPE string_table.
+    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO DATA(ls_sample).
+      IF lt_group IS INITIAL OR lt_group[ lines( lt_group ) ] <> ls_sample-group.
+        cl_abap_unit_assert=>assert_false( act = xsdbool( line_exists( lt_group[ table_line = ls_sample-group ] ) )
+                                           msg = ls_sample-group ).
+        INSERT ls_sample-group INTO TABLE lt_group.
+      ENDIF.
+    ENDLOOP.
+    cl_abap_unit_assert=>assert_equals(
+        exp = VALUE string_table( ( `Sales` ) ( `Finance` ) ( `Logistics` ) ( `Office` ) )
+        act = lt_group ).
+
+    " a dunning letter lists the overdue items and says what is due; the
+    " order confirmation carries the barcode of the order
+    DATA(ls_dunning) = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-dunning ).
+    DATA(ls_items) = ls_dunning-t_element[ name = `Overdue items` ].
+    DATA(ls_due) = ls_dunning-t_element[ name = `Total due` ].
+    cl_abap_unit_assert=>assert_equals( exp = `T_ITEMS`
+                                        act = ls_items-source ).
+    cl_abap_unit_assert=>assert_true( xsdbool( ls_due-text CS `{TOTAL_DUE}` ) ).
+    DATA(ls_order) = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-order_confirm ).
+    DATA(ls_barcode) = ls_order-t_element[ type = z2ui5_cl_pdf_form=>cs_type-barcode ].
+    cl_abap_unit_assert=>assert_equals( exp = `{VBELN}`
+                                        act = ls_barcode-text ).
+    " every sample of sales and finance carries the logo
+    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO ls_sample
+         WHERE group = z2ui5_cl_pdf_samples=>cs_group-sales OR group = z2ui5_cl_pdf_samples=>cs_group-finance.
+      IF ls_sample-id CP `DELIVERY*`.
+        CONTINUE.
+      ENDIF.
+      DATA(ls_form) = z2ui5_cl_pdf_samples=>form( ls_sample-id ).
+      cl_abap_unit_assert=>assert_true( act = xsdbool( line_exists( ls_form-t_element[ name = `Logo` ] ) )
+                                        msg = ls_sample-id ).
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD logistics_scan.
