@@ -6,7 +6,7 @@ Forms, no spool, no external service.
 
 ![The editor: the class of the form as source, the properties of an element, the printout](docs/editor.png)
 
-![The designer: an absolute form drawn on a canvas](docs/designer.png)
+![The designer: a pallet label with its barcodes and a logo, drawn on a canvas](docs/designer.png)
 
 > **Status: a first version.** Nothing here has run on an SAP system yet - it is checked by the
 > lints for Standard ABAP, ABAP Cloud and the 7.02 downport, by unit tests in the transpiled
@@ -27,15 +27,32 @@ Forms, no spool, no external service.
   rows make it, and what stands below it follows where it ends.
 - **Placeholders**: a text names components of the data in braces, `Dear {NAME}`,
   `{ADDRESS-CITY}`. A table names the table component its rows come from and one component per
-  column.
+  column. A name the class does not declare is marked - in the list of elements, at the
+  element and in `Export` - and printed as it is written.
+- **Barcodes and images**: an element `BARCODE` prints Code 128 of its text - a delivery, a
+  storage bin - and GS1-128 for data in the notation `(00){SSCC}` or
+  `(02){GTIN}(37){COUNT}(10){BATCH}`, with the text below the bars. An `IMAGE` is a PNG or JPEG
+  the user picks, which the form then carries as bytes (a logo), or the bytes of a field of the
+  class.
 - **A form is one class**: it implements `z2ui5_if_pdf_data`, its public attributes are the data
   the form prints, and its method `get( )` returns the form. What is declared in the code editor
   is what the form can name: an attribute typed there is a field at once - a click puts it
   into the selected text, makes a table the source of a table element or adds a column - and
   the preview prints with sample values for it. The class need not exist anywhere.
-- **Five samples** to start from (`Samples`): a delivery note that flows and the same one
-  drawn, an invoice with totals that follow its table, a business letter, a certificate in
-  landscape.
+- **Nine samples** to start from (`Samples`). Office: a delivery note that flows and the same
+  one drawn, an invoice with a logo and totals that follow its table, a business letter, a
+  certificate in landscape. Logistics: a pick list (storage bins in the order of the way, the
+  barcodes of the list and of the delivery), a goods receipt with its put-away (a barcode in
+  the flow, handling units and destination bins), a pallet label (SSCC and GS1-128, A5) and a
+  storage bin label (A5 landscape). The logistics documents and the invoice carry the logo of
+  abap2UI5.
+- **A check of the definition** above the code: no class, no `ENDCLASS`, no interface of a form,
+  a structure that is not closed, an attribute declared twice - and a type that is neither the
+  class's nor the system's.
+- **A flow form switched to the canvas** keeps its look: every element is put where the flow
+  printed it (`z2ui5_cl_pdf_form=>to_absolute( )`).
+- **A draft in the browser**: the class as `Export` would show it is kept in the storage of the
+  browser after every change, and the editor opens on it the next time.
 - **No table, no repository of its own**: `Export` shows the whole class - the definition and an
   implementation with the form - and the statements that print it, and `Import` takes the
   source of a class back. A form is then transported, versioned and compared
@@ -75,12 +92,14 @@ complete one, and the sample of the editor is its form.
    implementation or the definition alone. Its definition part goes into the code editor; an
    implementation is kept aside, so that its other methods come back with the export.
 2. **Maintain the model** in the code editor: `DATA` and `TYPES` of the public section, with
-   `BEGIN OF` and `TABLE OF`. A type the source does not declare itself - a data element, a
-   dictionary table type, a type of another class - is taken as a single value.
+   `BEGIN OF` and `TABLE OF`. A type the source does not declare itself is looked up in the
+   dictionary of the system - a data element, a structure, a table type, with their fields; in
+   the editor without a system, and for a type of another class, it is a single value.
 3. **Build** the form: its elements in the list or on the canvas, the fields of the class a
    click away.
-4. **`Export`** shows two sources, each with a copy button: the class to create or replace, and
-   how a program prints it.
+4. **`Export`** shows three sources, each with a copy button: the class to create or replace,
+   how a program prints it, and the same for a release before 7.40 (`CREATE OBJECT`, a work
+   area per table, no inline declarations).
 
 ![Export: the whole class, and how to print it](docs/code.png)
 
@@ -126,8 +145,12 @@ is written by the ABAP engine, never by the browser.
   PDF instead of the canvas.
 - The editor hands the canvas the elements as flat rows (`mt_design`). The control turns them
   into a pdfme template and back, and writes the rows the user changed into the bound table
-  before it raises `DESIGN`. What the canvas cannot draw - an image, a line that is not
-  horizontal, an element of every page it only shows - comes back as it went.
+  before it raises `DESIGN`. What the canvas cannot draw - a line that is not horizontal, an
+  element of every page it only shows - comes back as it went.
+- An image is drawn from the bytes the form carries, or as a grey square when it takes them
+  from the data; a picture put on it on the canvas goes into the form. A barcode is drawn as
+  Code 128 of its text with the sample values in it - GS1 data as its digits; the printout
+  encodes GS1-128.
 - The control and the library are served by the BSP `Z2UI5_CCC` (`src/01`), which the abap2UI5
   frontend finds through its reserved resource root `z2ui5_ccc`. `z2ui5_cl_pdf_designer` adds
   the control to a view.
@@ -178,11 +201,11 @@ from `main` with GitHub Pages - once Pages is switched on in the repository sett
 |---|---|
 | `z2ui5_cl_pdf_editor` | the editor app |
 | `z2ui5_cl_pdf_source` | the class of a form as source code: its name, its fields, its form and sample data read from it, a form written back into it, the call that prints it |
-| `z2ui5_cl_pdf_samples` | the five forms to start from, each with the definition of its class |
+| `z2ui5_cl_pdf_samples` | the nine forms to start from, each with the definition of its class, and the logo of abap2UI5 they print |
 | `z2ui5_cl_pdf_designer` | adds the canvas control to a view |
 | `z2ui5_cl_pdf_form` | the form as data, and its printout |
 | `z2ui5_if_pdf_data`, `z2ui5_cl_pdf_data_demo` | what makes a class a form, and one by example |
-| `z2ui5_cl_pdf`, `_page`, `_layout`, `_font_std`, `_font_ttf`, `_image`, `_writer`, `z2ui5_if_pdf_font` | the PDF engine: document, drawing, flowing text and tables, fonts, images, file format |
+| `z2ui5_cl_pdf`, `_page`, `_layout`, `_font_std`, `_font_ttf`, `_image`, `_barcode`, `_writer`, `z2ui5_if_pdf_font` | the PDF engine: document, drawing, flowing text and tables, fonts, images, Code 128 and GS1-128, file format |
 | `z2ui5_cl_pdf_context`, `z2ui5_cx_pdf_error` | the system calls behind one class, and the exception |
 
 Everything except the editor, the source class, the samples and the designer is a renamed copy of a class of
@@ -195,18 +218,18 @@ Everything except the editor, the source class, the samples and the designer is 
 - **No authorization check**: whoever can start an abap2UI5 app can open the editor. It reads
   and writes nothing of the system - no class is created, no table touched - but add the
   check your system needs at the top of `main` before it leaves a sandbox.
-- **The model is read, not compiled**: the code editor has no syntax check. A definition that
-  does not compile is found when the exported class is activated.
-- **Nothing is kept between sessions**: a form that was not copied out with `Export` is gone
-  when the editor is closed.
-- **A name the data class does not have is not marked**: a placeholder that is typed wrong
-  prints as it is written.
-- **No image upload** in the editor (the engine prints JPEG and PNG, an element of the type
-  `IMAGE` takes the bytes from the data or from the form).
+- **The model is read, not compiled**: the check above the code finds what keeps a definition
+  from being the model of a form, not every syntax error. A definition that does not compile
+  is found when the exported class is activated.
+- **The draft is the browser's**: it is kept in the storage of the browser the editor runs in
+  - not on the system, not for another browser, and not when the storage is cleared.
 - **The canvas is not the printout**: it draws every text in one font (the printout has the
-  font of the element), shows a table with three rows of placeholders, and knows nothing of
-  images. A flow form switched to the absolute layout has its elements at the top left - they
-  have no positions yet.
+  font of the element), a table with three rows of placeholders, and a barcode in GS1 data as
+  the plain Code 128 of its digits. A flow form switched to the canvas has the elements of
+  later pages on the first one - an absolute form has one page to draw on.
+- **Barcodes**: Code 128 and GS1-128 only - no QR code, no DataMatrix. A barcode cannot be a
+  column of a table; one per document goes as an element. The quiet zone (ten modules left and
+  right) is the form's to leave free. A GS1 check digit is not computed.
 - **The BSP of the designer** has the three open points named [above](#the-designer).
 - The engine: one font per text, standard fonts in the editor (an embedded TrueType font is
-  there in the engine, not in the editor), no font subsetting, no barcodes.
+  there in the engine, not in the editor), no font subsetting.

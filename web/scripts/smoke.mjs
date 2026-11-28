@@ -3,7 +3,9 @@
  * editor opens on the class of a sample, a roundtrip answers, the preview
  * holds a PDF, an attribute typed into the definition becomes a field, the
  * canvas of a drawn sample takes a drag, Export shows the whole class and a
- * call, and an imported class comes back out with its form.
+ * call, a pallet label has its barcodes and its logo on the canvas, a file
+ * picked for an image goes into the form, an imported class comes back out
+ * with its form - and is there again after a reload.
  *
  *   node scripts/smoke.mjs
  *
@@ -39,7 +41,7 @@ try {
   if (!(await source(false))[0].startsWith("CLASS zcl_delivery_note DEFINITION")) {
     problems.push("the editor does not open on the definition of the sample's class");
   }
-  const pdf = () => page.evaluate(() => document.querySelector("iframe")?.src || "");
+  const pdf = () => page.evaluate(() => document.querySelector("iframe[title=Preview]")?.src || "");
   const first = await pdf();
   if (!first.startsWith("data:application/pdf;base64,JVBERi0")) {
     problems.push("the preview holds no PDF after the start");
@@ -61,7 +63,7 @@ try {
   await page.fill("textarea", "Smoke {VBELN}");
   await page.keyboard.press("Tab");
   await page.waitForFunction((before) => {
-    const now = document.querySelector("iframe")?.src || "";
+    const now = document.querySelector("iframe[title=Preview]")?.src || "";
     return now !== "" && now !== before;
   }, first, {timeout: 30000}).catch(() => problems.push("the preview did not change after an edit"));
 
@@ -128,6 +130,29 @@ try {
     problems.push("the printout of the absolute form is no PDF");
   }
 
+  // a document of the warehouse: its barcodes and its logo on the canvas
+  await page.click('button:has-text("Canvas")');
+  await sample("Pallet label (SSCC)");
+  await page.waitForSelector('.selectable[title="SSCC barcode"]', {timeout: 60000})
+    .catch(() => problems.push("the pallet label shows no barcode on the canvas"));
+  if (!(await page.locator('.selectable[title="Logo"] img').count())) {
+    problems.push("the pallet label shows no logo on the canvas");
+  }
+
+  // an image of the user's: picked as a file, carried by the form
+  await page.click('button:has-text("New")');
+  await page.waitForTimeout(1500);
+  await tab("Elements");
+  await page.click('button:has-text("Image")');
+  await page.waitForTimeout(1500);
+  await page.setInputFiles('input[type="file"]', {
+    name: "grey.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAAAAADhZOFXAAAADklEQVR4nGO4CwUMlDEAxbE3QUfnw0sAAAAASUVORK5CYII=", "base64"),
+  });
+  await page.waitForSelector("text=PNG, 8 x 8 pixels", {timeout: 30000})
+    .catch(() => problems.push("an image picked as a file did not go into the form"));
+
   // a class goes in, a class comes out: the source of a class the page does
   // not have is imported, and Export hands it back with a form in its get( )
   const imported = [
@@ -158,6 +183,13 @@ try {
   if (!code.startsWith("CLASS zcl_smoke DEFINITION PUBLIC.") || !code.includes('result = `<form version="1">')) {
     problems.push("Export did not hand back the imported class with a form in its get( )");
   }
+  await page.click('.sapMDialog button:has-text("Close")');
+  await page.waitForTimeout(800);
+
+  // the browser keeps the form: a page loaded again opens on it
+  await page.reload({waitUntil: "load"});
+  await page.waitForSelector("text=PDF Form Editor: zcl_smoke", {timeout: 120000})
+    .catch(() => problems.push("the form of the last session did not come back after a reload"));
 } catch (error) {
   problems.push(error.message);
 } finally {
@@ -170,4 +202,4 @@ if (problems.length > 0) {
   for (const problem of problems) console.error(`  ${problem}`);
   process.exit(1);
 }
-console.log("smoke: the editor boots, prints, reads its model from source, draws on the canvas and exports a class");
+console.log("smoke: the editor boots, prints, reads its model from source, draws on the canvas, takes an image, exports a class and keeps it over a reload");
