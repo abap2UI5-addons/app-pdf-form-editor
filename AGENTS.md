@@ -165,10 +165,17 @@ browser and routes the page's requests into it.
   dictionary it looks up through the context; everything else - a type of another class,
   `INCLUDE TYPE` - is a value or is skipped. It is a copy: widen it in abap-util
   (`zabaputil_cl_pdf_source`), with a test there, not with a parser.
-- **What a form names that its class does not declare** is `z2ui5_cl_pdf_form=>unknown( )`
-  (the whole form, for the message strip) and `unknown_of( )` (one element, for its row and
-  its properties) against the fields of the definition; the editor adds only `no table` for
-  a table element without one.
+- **What a form names that its class does not declare** is `z2ui5_cl_pdf_form=>check( )` of
+  the form with the sample data of the definition (`refresh`, kept in `mt_unknown`): it knows
+  conditions, blocks and the components of a row in a block as the printout does. The row and
+  the properties of an element show its part of it, the message strip all of it.
+- **What is not on screen of the form** - the size and the images of the header and footer
+  areas, the fallback font, the background pages - is kept in `ms_form_rest`; `form( )` starts
+  from it, `form_set( )` fills it. The files come in through `form_upload( )`, which refuses
+  what the engine cannot read before it is in the form.
+- **The canvas's rows carry symbology, angle, opacity, radius and block** - the type of
+  custom-controls at the commit `.github/upstream.json` pins. abaplint reads custom-controls
+  from `main`: a component added there has to be merged before the editor names it.
 - **The text of a form is written and read by `z2ui5_cl_pdf_form`, not here** - and there with
   string handling of its own, because the identity transformation behaves differently on a
   system and in the transpiled runtime. The editor only wraps it into ABAP source.

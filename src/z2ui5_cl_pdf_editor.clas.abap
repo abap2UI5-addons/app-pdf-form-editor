@@ -54,6 +54,32 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         footer        TYPE string,
         data_class    TYPE string,
         absolute      TYPE abap_bool,
+        "! the three parts of the header and footer areas, and of those of the
+        "! first page (first_page)
+        header_left   TYPE string,
+        header_center TYPE string,
+        header_right  TYPE string,
+        footer_left   TYPE string,
+        footer_center TYPE string,
+        footer_right  TYPE string,
+        first_page    TYPE abap_bool,
+        first_header_left   TYPE string,
+        first_header_center TYPE string,
+        first_header_right  TYPE string,
+        first_footer_left   TYPE string,
+        first_footer_center TYPE string,
+        first_footer_right  TYPE string,
+        "! the space around a paragraph of the flow, in mm, and the lines of
+        "! a paragraph kept together at a page break
+        space_before  TYPE p LENGTH 8 DECIMALS 2,
+        space_after   TYPE p LENGTH 8 DECIMALS 2,
+        keep_lines    TYPE i,
+        pdfa          TYPE abap_bool,
+        "! what the form carries besides its elements, as the editor says it
+        font_info       TYPE string,
+        background_info TYPE string,
+        has_font        TYPE abap_bool,
+        has_background  TYPE abap_bool,
       END OF ty_s_head.
 
     TYPES:
@@ -88,6 +114,22 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         source     TYPE string,
         "! of an image: what the form carries, as the editor says it
         image_info TYPE string,
+        condition  TYPE string,
+        block      TYPE string,
+        markup     TYPE abap_bool,
+        angle      TYPE p LENGTH 8 DECIMALS 2,
+        opacity    TYPE p LENGTH 8 DECIMALS 2,
+        radius     TYPE p LENGTH 8 DECIMALS 2,
+        bookmark   TYPE i,
+        symbology  TYPE string,
+        "! of a table: the components added up, comma separated
+        sum        TYPE string,
+        total_text TYPE string,
+        group      TYPE string,
+        carry      TYPE abap_bool,
+        zebra      TYPE string,
+        border     TYPE string,
+        header_fill TYPE string,
       END OF ty_s_edit.
 
     " which properties the selected element has
@@ -109,6 +151,16 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         barcode  TYPE abap_bool,
         "! the element names what the class does not have
         unknown  TYPE abap_bool,
+        "! the table a table or a REPEAT element takes its rows from
+        rows     TYPE abap_bool,
+        "! printed only when a field is filled; part of a repeated block
+        condition TYPE abap_bool,
+        block    TYPE abap_bool,
+        markup   TYPE abap_bool,
+        bookmark TYPE abap_bool,
+        "! turned and transparent, at a fixed position
+        rotate   TYPE abap_bool,
+        radius   TYPE abap_bool,
       END OF ty_s_show.
 
     " a field of the data class, as the list offers it
@@ -169,6 +221,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     DATA mv_unknown TYPE string.
     "! of the whole form, as the Export dialog says it
     DATA mv_unknown_all TYPE string.
+    "! how a field is put into a text: empty for the value as it is, date,
+    "! time, number, number:2
+    DATA mv_field_format TYPE string.
     "! a file the user picked, as a data URI, and its name
     DATA mv_upload      TYPE string.
     DATA mv_upload_name TYPE string.
@@ -220,11 +275,14 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "! above the code is drawn with the view
     DATA mt_check       TYPE z2ui5_cl_pdf_source=>ty_t_message.
     DATA mv_check_count TYPE i.
-    "! the fields the definition declares, as the form classes take them -
-    "! mt_field is the list on screen
-    DATA mt_known       TYPE z2ui5_cl_pdf_form=>ty_t_field.
+    "! what the form names and the class does not declare: check( ) of the
+    "! form with the sample data of the definition
+    DATA mt_unknown     TYPE z2ui5_cl_pdf_form=>ty_t_unknown.
     "! the first view, which reads the draft, is drawn
     DATA mv_draft_read  TYPE abap_bool.
+    "! what of the form is not on screen: the size and images of the header
+    "! and footer areas, the fallback font, the background pages
+    DATA ms_form_rest   TYPE z2ui5_cl_pdf_form=>ty_s_form.
     " where the draft is kept: the storage of this browser, for good
     CONSTANTS:
       BEGIN OF cs_draft,
@@ -286,15 +344,34 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         offset TYPE i.
     "! The file the user picked, as the image of the selected element
     METHODS image_upload.
+    "! The file the user picked as a file of the form: the fallback font
+    "! (FONT), the background of every page (BACKGROUND) or of the first one
+    "! (BACKGROUND_FIRST)
+    METHODS form_upload
+      IMPORTING
+        kind TYPE string.
+    "! A list of names - T_SUM of a table - as one text and back
+    METHODS names_text
+      IMPORTING
+        val           TYPE string_table
+      RETURNING
+        VALUE(result) TYPE string.
+    METHODS text_names
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE string_table.
     "! The other layout: the elements of the flow where the flow puts them,
     "! or the drawn ones in the order they stand on the page
     METHODS layout_switch.
-    "! What of an element is no field of the class: its placeholders, its
-    "! table and columns, the component of its image - and a table element
-    "! without a table
+    "! What of an element the class does not declare, as check( ) of the
+    "! form found it: a placeholder, a table or a column, the component of an
+    "! image, a condition, a block no REPEAT element has - and a table
+    "! element without a table
+    "! @parameter index | the element in mt_element; 0 for the header and the footer
     METHODS unknown_of
       IMPORTING
-        element       TYPE z2ui5_cl_pdf_form=>ty_s_element
+        index         TYPE i
       RETURNING
         VALUE(result) TYPE string_table.
     "! The class as it is now into the storage of the browser
@@ -616,7 +693,12 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         )->tag( `Button`
             )->a( n = `text`  v = `Barcode`
             )->a( n = `icon`  v = `sap-icon://add`
-            )->a( n = `press` v = client->_event( `ADD_BARCODE` ) ).
+            )->a( n = `press` v = client->_event( `ADD_BARCODE` )
+        )->tag( `Button`
+            )->a( n = `text`    v = `Block`
+            )->a( n = `icon`    v = `sap-icon://add`
+            )->a( n = `tooltip` v = `Elements printed once per row of a table`
+            )->a( n = `press`   v = client->_event( `ADD_REPEAT` ) ).
 
     area->ele( `Toolbar`
         )->a( n = `visible` b = xsdbool( ms_head-absolute = abap_false )
@@ -655,25 +737,49 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     " what the class declares: a click puts a value into the selected text,
     " makes a table the source of the selected table or adds a column
-    parent->ele( `ScrollContainer`
+    DATA(area) = parent->ele( `ScrollContainer`
         )->a( n = `height`     v = `100%`
         )->a( n = `vertical`   v = `true`
-        )->a( n = `horizontal` v = `false`
+        )->a( n = `horizontal` v = `false` ).
 
-        )->ele( `List`
-            )->a( n = `items`      v = client->_bind( mt_field )
-            )->a( n = `noDataText` v = `The class declares no public attribute`
+    " the format a value is printed in, for the user who prints
+    area->ele( `Toolbar`
+        )->tag( `Label`
+            )->a( n = `text` v = `Insert as`
+        )->ele( `Select`
+            )->a( n = `selectedKey` v = client->_bind( mv_field_format )
+            )->a( n = `tooltip`     v = `\{NAME:amount:WAERS\} and \{NAME:quantity:MEINS\} are typed`
 
-            )->ele( `items`
+            )->tag( n = `Item` ns = `core`
+                )->a( n = `key`  v = ``
+                )->a( n = `text` v = `the value`
+            )->tag( n = `Item` ns = `core`
+                )->a( n = `key`  v = `date`
+                )->a( n = `text` v = `a date`
+            )->tag( n = `Item` ns = `core`
+                )->a( n = `key`  v = `time`
+                )->a( n = `text` v = `a time`
+            )->tag( n = `Item` ns = `core`
+                )->a( n = `key`  v = `number`
+                )->a( n = `text` v = `a number`
+            )->tag( n = `Item` ns = `core`
+                )->a( n = `key`  v = `number:2`
+                )->a( n = `text` v = `a number, 2 decimals` ).
 
-                )->tag( `StandardListItem`
-                    )->a( n = `title`       v = `{PATH}`
-                    )->a( n = `description` v = `{INFO}`
-                    )->a( n = `icon`        v = `{ICON}`
-                    )->a( n = `type`        v = `Active`
-                    )->a( n = `press`       v = client->_event(
-                                                  val = `FIELD`
-                                                  arg = `$event.getSource().getBindingContext().getPath().split('/').pop()` ) ).
+    area->ele( `List`
+        )->a( n = `items`      v = client->_bind( mt_field )
+        )->a( n = `noDataText` v = `The class declares no public attribute`
+
+        )->ele( `items`
+
+            )->tag( `StandardListItem`
+                )->a( n = `title`       v = `{PATH}`
+                )->a( n = `description` v = `{INFO}`
+                )->a( n = `icon`        v = `{ICON}`
+                )->a( n = `type`        v = `Active`
+                )->a( n = `press`       v = client->_event(
+                                              val = `FIELD`
+                                              arg = `$event.getSource().getBindingContext().getPath().split('/').pop()` ) ).
 
   ENDMETHOD.
 
@@ -725,11 +831,33 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         )->tag( `Input`
             )->a( n = `value`       v = client->_bind( ms_edit-text )
             )->a( n = `placeholder` v = `\{SSCC\}, or GS1 data: (00)\{SSCC\}`
-            )->a( n = `tooltip`     v = `Code 128 of the text; (AI)value(AI)value is GS1-128`
+            )->a( n = `tooltip`     v = `The content; for Code 128 (AI)value(AI)value is GS1-128`
             )->a( n = `visible`     v = client->_bind( ms_show-barcode )
             )->a( n = `change`      v = client->_event( `APPLY` )
         )->tag( `Label`
-            )->a( n = `visible` v = client->_bind( ms_show-unknown )
+            )->a( n = `text`    v = `Symbology`
+            )->a( n = `visible` v = client->_bind( ms_show-barcode ) ).
+
+    content->ele( `Select`
+        )->a( n = `selectedKey` v = client->_bind( ms_edit-symbology )
+        )->a( n = `visible`     v = client->_bind( ms_show-barcode )
+        )->a( n = `change`      v = client->_event( `APPLY` )
+
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `CODE128`
+            )->a( n = `text` v = `Code 128 / GS1-128`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `EAN13`
+            )->a( n = `text` v = `EAN-13`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `QR`
+            )->a( n = `text` v = `QR code`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `DATAMATRIX`
+            )->a( n = `text` v = `Data Matrix` ).
+
+    content->tag( `Label`
+        )->a( n = `visible` v = client->_bind( ms_show-unknown )
         )->tag( `MessageStrip`
             )->a( n = `text`     v = client->_bind( mv_unknown )
             )->a( n = `type`     v = `Warning`
@@ -767,11 +895,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `change`      v = client->_event( `APPLY` )
         )->tag( `Label`
             )->a( n = `text`    v = `Rows from`
-            )->a( n = `visible` v = client->_bind( ms_show-table )
+            )->a( n = `visible` v = client->_bind( ms_show-rows )
         )->tag( `Input`
             )->a( n = `value`       v = client->_bind( ms_edit-source )
             )->a( n = `placeholder` v = `the table component of the data`
-            )->a( n = `visible`     v = client->_bind( ms_show-table )
+            )->a( n = `visible`     v = client->_bind( ms_show-rows )
             )->a( n = `change`      v = client->_event( `APPLY` )
         )->tag( `Label`
             )->a( n = `text`    v = `Font`
@@ -851,11 +979,48 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `text` v = `Centre`
         )->tag( n = `Item` ns = `core`
             )->a( n = `key`  v = `R`
-            )->a( n = `text` v = `Right` ).
+            )->a( n = `text` v = `Right`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `J`
+            )->a( n = `text` v = `Justified` ).
 
     content->tag( `Label`
-        )->a( n = `text`    v = `Position`
-        )->a( n = `visible` v = client->_bind( ms_show-fixed )
+        )->a( n = `text`    v = `Markup`
+        )->a( n = `visible` v = client->_bind( ms_show-markup )
+        )->tag( `CheckBox`
+            )->a( n = `text`     v = `<b>, <i>, <u>, <color=RRGGBB> in the text`
+            )->a( n = `selected` v = client->_bind( ms_edit-markup )
+            )->a( n = `visible`  v = client->_bind( ms_show-markup )
+            )->a( n = `select`   v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Bookmark level`
+            )->a( n = `visible` v = client->_bind( ms_show-bookmark )
+        )->tag( `StepInput`
+            )->a( n = `value`   v = client->_bind( ms_edit-bookmark )
+            )->a( n = `min`     v = `0`
+            )->a( n = `max`     v = `6`
+            )->a( n = `tooltip` v = `An entry of the outline at this level - 0 for none`
+            )->a( n = `visible` v = client->_bind( ms_show-bookmark )
+            )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Printed if`
+            )->a( n = `visible` v = client->_bind( ms_show-condition )
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( ms_edit-condition )
+            )->a( n = `placeholder` v = `a field: printed when it is filled, !FIELD when empty`
+            )->a( n = `visible`     v = client->_bind( ms_show-condition )
+            )->a( n = `change`      v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `In block`
+            )->a( n = `visible` v = client->_bind( ms_show-block )
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( ms_edit-block )
+            )->a( n = `placeholder` v = `the name of a Block element: once per row`
+            )->a( n = `visible`     v = client->_bind( ms_show-block )
+            )->a( n = `change`      v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Position`
+            )->a( n = `visible` v = client->_bind( ms_show-fixed )
         )->tag( `CheckBox`
             )->a( n = `text`     v = `fixed, not in the flow`
             )->a( n = `selected` v = client->_bind( ms_edit-fixed )
@@ -895,7 +1060,110 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `value`   v = client->_bind( ms_edit-h )
             )->a( n = `min`     v = `0`
             )->a( n = `visible` v = client->_bind( ms_show-height )
-            )->a( n = `change`  v = client->_event( `APPLY` ) ).
+            )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Angle (degrees)`
+            )->a( n = `visible` v = client->_bind( ms_show-rotate )
+        )->tag( `StepInput`
+            )->a( n = `value`   v = client->_bind( ms_edit-angle )
+            )->a( n = `min`     v = `-360`
+            )->a( n = `max`     v = `360`
+            )->a( n = `step`    v = `15`
+            )->a( n = `visible` v = client->_bind( ms_show-rotate )
+            )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Opacity`
+            )->a( n = `visible` v = client->_bind( ms_show-rotate )
+        )->tag( `StepInput`
+            )->a( n = `value`        v = client->_bind( ms_edit-opacity )
+            )->a( n = `min`          v = `0`
+            )->a( n = `max`          v = `1`
+            )->a( n = `step`         v = `0.1`
+            )->a( n = `displayValuePrecision` v = `2`
+            )->a( n = `tooltip`      v = `Between 0 and 1 - 0 for opaque`
+            )->a( n = `visible`      v = client->_bind( ms_show-rotate )
+            )->a( n = `change`       v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Corner radius (mm)`
+            )->a( n = `visible` v = client->_bind( ms_show-radius )
+        )->tag( `StepInput`
+            )->a( n = `value`   v = client->_bind( ms_edit-radius )
+            )->a( n = `min`     v = `0`
+            )->a( n = `visible` v = client->_bind( ms_show-radius )
+            )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Table`
+            )->a( n = `design`  v = `Bold`
+            )->a( n = `visible` v = client->_bind( ms_show-table )
+        )->tag( `Text`
+            )->a( n = `text`    v = `sums, stripes and lines`
+            )->a( n = `visible` v = client->_bind( ms_show-table )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Sums of`
+            )->a( n = `visible` v = client->_bind( ms_show-table )
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( ms_edit-sum )
+            )->a( n = `placeholder` v = `columns added up: NETWR, MENGE`
+            )->a( n = `visible`     v = client->_bind( ms_show-table )
+            )->a( n = `change`      v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Total row`
+            )->a( n = `visible` v = client->_bind( ms_show-table )
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( ms_edit-total_text )
+            )->a( n = `placeholder` v = `Total`
+            )->a( n = `visible`     v = client->_bind( ms_show-table )
+            )->a( n = `change`      v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Subtotal per`
+            )->a( n = `visible` v = client->_bind( ms_show-table )
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( ms_edit-group )
+            )->a( n = `placeholder` v = `a column: a subtotal when it changes`
+            )->a( n = `visible`     v = client->_bind( ms_show-table )
+            )->a( n = `change`      v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Page break`
+            )->a( n = `visible` v = client->_bind( ms_show-table )
+        )->tag( `CheckBox`
+            )->a( n = `text`     v = `carried forward, brought forward`
+            )->a( n = `selected` v = client->_bind( ms_edit-carry )
+            )->a( n = `visible`  v = client->_bind( ms_show-table )
+            )->a( n = `select`   v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Lines`
+            )->a( n = `visible` v = client->_bind( ms_show-table ) ).
+
+    content->ele( `Select`
+        )->a( n = `selectedKey` v = client->_bind( ms_edit-border )
+        )->a( n = `visible`     v = client->_bind( ms_show-table )
+        )->a( n = `change`      v = client->_event( `APPLY` )
+
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `GRID`
+            )->a( n = `text` v = `Grid`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `ROWS`
+            )->a( n = `text` v = `Between rows`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `NONE`
+            )->a( n = `text` v = `None` ).
+
+    content->tag( `Label`
+        )->a( n = `text`    v = `Stripes / header fill`
+        )->a( n = `visible` v = client->_bind( ms_show-table )
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( ms_edit-zebra )
+            )->a( n = `placeholder` v = `RRGGBB, every second row`
+            )->a( n = `maxLength`   v = `7`
+            )->a( n = `visible`     v = client->_bind( ms_show-table )
+            )->a( n = `change`      v = client->_event( `APPLY` )
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( ms_edit-header_fill )
+            )->a( n = `placeholder` v = `RRGGBB, E8E8E8`
+            )->a( n = `maxLength`   v = `7`
+            )->a( n = `visible`     v = client->_bind( ms_show-table )
+            )->a( n = `change`      v = client->_event( `APPLY` ) ).
 
     view_columns( area ).
     view_form_properties( area ).
@@ -1071,7 +1339,137 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         )->tag( `Input`
             )->a( n = `value`       v = client->_bind( ms_head-footer )
             )->a( n = `placeholder` v = `Page \{page\} of \{pages\}`
-            )->a( n = `change`      v = client->_event( `APPLY` ) ).
+            )->a( n = `change`      v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text` v = `Header left / centre / right`
+        )->tag( `Input`
+            )->a( n = `value`  v = client->_bind( ms_head-header_left )
+            )->a( n = `change` v = client->_event( `APPLY` )
+        )->tag( `Input`
+            )->a( n = `value`  v = client->_bind( ms_head-header_center )
+            )->a( n = `change` v = client->_event( `APPLY` )
+        )->tag( `Input`
+            )->a( n = `value`  v = client->_bind( ms_head-header_right )
+            )->a( n = `change` v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text` v = `Footer left / centre / right`
+        )->tag( `Input`
+            )->a( n = `value`  v = client->_bind( ms_head-footer_left )
+            )->a( n = `change` v = client->_event( `APPLY` )
+        )->tag( `Input`
+            )->a( n = `value`  v = client->_bind( ms_head-footer_center )
+            )->a( n = `change` v = client->_event( `APPLY` )
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( ms_head-footer_right )
+            )->a( n = `placeholder` v = `\{page\} / \{pages\}`
+            )->a( n = `change`      v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text` v = `First page`
+        )->tag( `CheckBox`
+            )->a( n = `text`     v = `a header and a footer of its own`
+            )->a( n = `selected` v = client->_bind( ms_head-first_page )
+            )->a( n = `select`   v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Its header`
+            )->a( n = `visible` v = client->_bind( ms_head-first_page )
+        )->tag( `Input`
+            )->a( n = `value`   v = client->_bind( ms_head-first_header_left )
+            )->a( n = `visible` v = client->_bind( ms_head-first_page )
+            )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Input`
+            )->a( n = `value`   v = client->_bind( ms_head-first_header_center )
+            )->a( n = `visible` v = client->_bind( ms_head-first_page )
+            )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Input`
+            )->a( n = `value`   v = client->_bind( ms_head-first_header_right )
+            )->a( n = `visible` v = client->_bind( ms_head-first_page )
+            )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Its footer`
+            )->a( n = `visible` v = client->_bind( ms_head-first_page )
+        )->tag( `Input`
+            )->a( n = `value`   v = client->_bind( ms_head-first_footer_left )
+            )->a( n = `visible` v = client->_bind( ms_head-first_page )
+            )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Input`
+            )->a( n = `value`   v = client->_bind( ms_head-first_footer_center )
+            )->a( n = `visible` v = client->_bind( ms_head-first_page )
+            )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Input`
+            )->a( n = `value`   v = client->_bind( ms_head-first_footer_right )
+            )->a( n = `visible` v = client->_bind( ms_head-first_page )
+            )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text` v = `Paragraph before / after (mm)`
+        )->tag( `StepInput`
+            )->a( n = `value`  v = client->_bind( ms_head-space_before )
+            )->a( n = `min`    v = `0`
+            )->a( n = `change` v = client->_event( `APPLY` )
+        )->tag( `StepInput`
+            )->a( n = `value`  v = client->_bind( ms_head-space_after )
+            )->a( n = `min`    v = `0`
+            )->a( n = `change` v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text` v = `Keep lines together`
+        )->tag( `StepInput`
+            )->a( n = `value`   v = client->_bind( ms_head-keep_lines )
+            )->a( n = `min`     v = `0`
+            )->a( n = `max`     v = `10`
+            )->a( n = `tooltip` v = `At least this many lines of a paragraph on a page - 0 for any`
+            )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( n = `Title` ns = `core`
+            )->a( n = `text` v = `Files`
+        )->tag( `Label`
+            )->a( n = `text` v = `Font`
+        )->tag( `Text`
+            )->a( n = `text` v = client->_bind( ms_head-font_info )
+        )->tag( `Label`
+        )->tag( n = `FileUploader` ns = `z2ui5`
+            )->a( n = `value`             v = client->_bind( mv_upload )
+            )->a( n = `path`              v = client->_bind( mv_upload_name )
+            )->a( n = `buttonText`        v = `TrueType or OpenType`
+            )->a( n = `tooltip`           v = `Embedded, for every character the standard fonts do not have - and for PDF/A`
+            )->a( n = `fileType`          v = `ttf,otf,ttc`
+            )->a( n = `checkDirectUpload` v = `true`
+            )->a( n = `upload`            v = client->_event( `FONT_UPLOAD` )
+        )->tag( `Button`
+            )->a( n = `text`    v = `Remove the font`
+            )->a( n = `icon`    v = `sap-icon://delete`
+            )->a( n = `type`    v = `Transparent`
+            )->a( n = `visible` v = client->_bind( ms_head-has_font )
+            )->a( n = `press`   v = client->_event( `FONT_CLEAR` )
+        )->tag( `Label`
+            )->a( n = `text` v = `Background`
+        )->tag( `Text`
+            )->a( n = `text` v = client->_bind( ms_head-background_info )
+        )->tag( `Label`
+        )->tag( n = `FileUploader` ns = `z2ui5`
+            )->a( n = `value`             v = client->_bind( mv_upload )
+            )->a( n = `path`              v = client->_bind( mv_upload_name )
+            )->a( n = `buttonText`        v = `PDF, every page`
+            )->a( n = `tooltip`           v = `The first page of the file under every page - a letterhead`
+            )->a( n = `fileType`          v = `pdf`
+            )->a( n = `checkDirectUpload` v = `true`
+            )->a( n = `upload`            v = client->_event( `BACKGROUND_UPLOAD` )
+        )->tag( n = `FileUploader` ns = `z2ui5`
+            )->a( n = `value`             v = client->_bind( mv_upload )
+            )->a( n = `path`              v = client->_bind( mv_upload_name )
+            )->a( n = `buttonText`        v = `PDF, first page`
+            )->a( n = `fileType`          v = `pdf`
+            )->a( n = `checkDirectUpload` v = `true`
+            )->a( n = `upload`            v = client->_event( `BACKGROUND_FIRST_UPLOAD` )
+        )->tag( `Button`
+            )->a( n = `text`    v = `Remove the background`
+            )->a( n = `icon`    v = `sap-icon://delete`
+            )->a( n = `type`    v = `Transparent`
+            )->a( n = `visible` v = client->_bind( ms_head-has_background )
+            )->a( n = `press`   v = client->_event( `BACKGROUND_CLEAR` )
+        )->tag( `Label`
+            )->a( n = `text` v = `Archive`
+        )->tag( `CheckBox`
+            )->a( n = `text`     v = `PDF/A-3b - needs the font above`
+            )->a( n = `selected` v = client->_bind( ms_head-pdfa )
+            )->a( n = `select`   v = client->_event( `APPLY` ) ).
 
   ENDMETHOD.
 
@@ -1220,7 +1618,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA(event) = client->get_event( ).
     CASE event.
       WHEN `SELECT` OR `ADD_TEXT` OR `ADD_TABLE` OR `ADD_LINE` OR `ADD_RECT` OR `ADD_SPACE` OR `ADD_PAGE_BREAK`
-          OR `ADD_IMAGE` OR `ADD_BARCODE` OR `IMAGE_UPLOAD` OR `IMAGE_CLEAR`
+          OR `ADD_IMAGE` OR `ADD_BARCODE` OR `ADD_REPEAT` OR `IMAGE_UPLOAD` OR `IMAGE_CLEAR`
+          OR `FONT_UPLOAD` OR `BACKGROUND_UPLOAD` OR `BACKGROUND_FIRST_UPLOAD` OR `FONT_CLEAR` OR `BACKGROUND_CLEAR`
           OR `DELETE` OR `UP` OR `DOWN` OR `COLUMN_ADD` OR `COLUMN_DELETE` OR `FIELD` OR `APPLY` OR `DESIGN`
           OR `MODEL`.
         on_event_element( ).
@@ -1270,9 +1669,23 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         element_add( z2ui5_cl_pdf_form=>cs_type-image ).
       WHEN `ADD_BARCODE`.
         element_add( z2ui5_cl_pdf_form=>cs_type-barcode ).
+      WHEN `ADD_REPEAT`.
+        element_add( z2ui5_cl_pdf_form=>cs_type-repeat ).
 
       WHEN `IMAGE_UPLOAD`.
         image_upload( ).
+
+      WHEN `FONT_UPLOAD`.
+        form_upload( `FONT` ).
+      WHEN `BACKGROUND_UPLOAD`.
+        form_upload( `BACKGROUND` ).
+      WHEN `BACKGROUND_FIRST_UPLOAD`.
+        form_upload( `BACKGROUND_FIRST` ).
+      WHEN `FONT_CLEAR`.
+        CLEAR ms_form_rest-fallback_font.
+      WHEN `BACKGROUND_CLEAR`.
+        CLEAR ms_form_rest-background.
+        CLEAR ms_form_rest-background_first.
 
       WHEN `IMAGE_CLEAR`.
         IF mv_selected >= 1 AND mv_selected <= lines( mt_element ).
@@ -1416,12 +1829,39 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       mv_title = |PDF Form Editor: { to_lower( ms_head-data_class ) }|.
     ENDIF.
     mt_check = z2ui5_cl_pdf_source=>check( mv_definition ).
+
+    " the files the form carries
+    ms_head-has_font = xsdbool( ms_form_rest-fallback_font IS NOT INITIAL ).
+    ms_head-font_info = COND #( WHEN ms_head-has_font = abap_true
+                                THEN |A TrueType font, { xstrlen( ms_form_rest-fallback_font ) } bytes|
+                                ELSE `None: the standard fonts, Western European text` ).
+    ms_head-has_background = xsdbool( ms_form_rest-background IS NOT INITIAL
+                                      OR ms_form_rest-background_first IS NOT INITIAL ).
+    ms_head-background_info = `None`.
+    IF ms_form_rest-background IS NOT INITIAL.
+      ms_head-background_info = |Every page: a PDF of { xstrlen( ms_form_rest-background ) } bytes|.
+    ENDIF.
+    IF ms_form_rest-background_first IS NOT INITIAL.
+      ms_head-background_info = |{ COND #( WHEN ms_form_rest-background IS NOT INITIAL
+                                            THEN |{ ms_head-background_info }; | ) }| &&
+                                |the first page: a PDF of { xstrlen( ms_form_rest-background_first ) } bytes|.
+    ENDIF.
+
     DATA(lr_data) = z2ui5_cl_pdf_source=>sample_data( mv_definition ).
     field_list( lr_data ).
+
+    " without a class nothing is declared, and there is nothing to say
+    CLEAR mt_unknown.
+    IF lr_data IS BOUND AND ms_head-data_class IS NOT INITIAL.
+      ASSIGN lr_data->* TO FIELD-SYMBOL(<sample>).
+      mt_unknown = z2ui5_cl_pdf_form=>check( val  = form( )
+                                             data = <sample> ).
+    ENDIF.
 
     CLEAR mt_list.
     CLEAR mv_unknown_all.
     LOOP AT mt_element ASSIGNING FIELD-SYMBOL(<element>).
+      DATA(lv_index) = sy-tabix.
       CLEAR ls_row.
       ls_row-title = <element>-name.
       ls_row-highlight = `None`.
@@ -1454,7 +1894,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           ENDIF.
         WHEN z2ui5_cl_pdf_form=>cs_type-barcode.
           ls_row-icon = `sap-icon://bar-code`.
-          ls_row-info = |Barcode { <element>-text }|.
+          ls_row-info = |{ COND #( WHEN <element>-symbology IS INITIAL THEN `Barcode`
+                                   ELSE <element>-symbology ) } { <element>-text }|.
+        WHEN z2ui5_cl_pdf_form=>cs_type-repeat.
+          ls_row-icon = `sap-icon://list`.
+          ls_row-info = |Block per row of { <element>-source }|.
         WHEN z2ui5_cl_pdf_form=>cs_type-space.
           ls_row-icon = `sap-icon://resize-vertical`.
           ls_row-info = |Space { <element>-h } mm|.
@@ -1473,9 +1917,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       IF <element>-fixed = abap_true AND ls_row-info IS NOT INITIAL.
         ls_row-info = |{ ls_row-info } (fixed)|.
       ENDIF.
+      IF <element>-block IS NOT INITIAL.
+        ls_row-info = |{ ls_row-info } - in block { <element>-block }|.
+      ENDIF.
+      IF <element>-condition IS NOT INITIAL.
+        ls_row-info = |{ ls_row-info } - if { <element>-condition }|.
+      ENDIF.
 
       " what the element names and the class does not have
-      DATA(lt_unknown) = unknown_of( <element> ).
+      DATA(lt_unknown) = unknown_of( lv_index ).
       IF lt_unknown IS NOT INITIAL.
         ls_row-state = `Warning`.
         ls_row-status = concat_lines_of( table = lt_unknown
@@ -1483,13 +1933,20 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       ENDIF.
       INSERT ls_row INTO TABLE mt_list.
     ENDLOOP.
-    " what the whole form names, its header and footer too
-    IF ms_head-data_class IS NOT INITIAL.
-      LOOP AT z2ui5_cl_pdf_form=>unknown( val    = form( )
-                                          fields = mt_known ) INTO DATA(lv_unknown).
-        mv_unknown_all = |{ mv_unknown_all } \{{ lv_unknown }\}|.
-      ENDLOOP.
-    ENDIF.
+    " what the whole form names, its header and footer too - each once
+    LOOP AT mt_unknown INTO DATA(ls_unknown).
+      IF ls_unknown-name IS INITIAL.
+        CONTINUE.
+      ENDIF.
+      DATA(lv_unknown) = to_upper( ls_unknown-name ).
+      IF ls_unknown-part = z2ui5_cl_pdf_form=>cs_part-text OR ls_unknown-part = z2ui5_cl_pdf_form=>cs_part-header
+          OR ls_unknown-part = z2ui5_cl_pdf_form=>cs_part-footer.
+        lv_unknown = |\{{ lv_unknown }\}|.
+      ENDIF.
+      IF mv_unknown_all NS | { lv_unknown }|.
+        mv_unknown_all = |{ mv_unknown_all } { lv_unknown }|.
+      ENDIF.
+    ENDLOOP.
     IF mv_unknown_all IS NOT INITIAL.
       mv_unknown_all = |The form names what the class does not declare:{ mv_unknown_all }. It prints as it is written.|.
     ENDIF.
@@ -1536,7 +1993,6 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     CLEAR mt_field.
     CLEAR mt_value.
     DATA(lt_field) = z2ui5_cl_pdf_source=>fields( mv_definition ).
-    mt_known = lt_field.
     IF data IS BOUND.
       ASSIGN data->* TO <data>.
     ENDIF.
@@ -1588,13 +2044,23 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     CASE ls_field-kind.
 
       WHEN z2ui5_cl_pdf_form=>cs_field_kind-value.
-        IF lv_type <> z2ui5_cl_pdf_form=>cs_type-text.
+        IF lv_type <> z2ui5_cl_pdf_form=>cs_type-text AND lv_type <> z2ui5_cl_pdf_form=>cs_type-barcode.
           client->message_toast_display( `Select a text to put the field into` ).
           RETURN.
         ENDIF.
-        <element>-text = |{ <element>-text }\{{ ls_field-path }\}|.
+        " with the format it is printed in, for the user who prints
+        IF mv_field_format IS INITIAL OR lv_type = z2ui5_cl_pdf_form=>cs_type-barcode.
+          <element>-text = |{ <element>-text }\{{ ls_field-path }\}|.
+        ELSE.
+          <element>-text = |{ <element>-text }\{{ ls_field-path }:{ mv_field_format }\}|.
+        ENDIF.
 
       WHEN z2ui5_cl_pdf_form=>cs_field_kind-table.
+        " the rows of a selected REPEAT element
+        IF lv_type = z2ui5_cl_pdf_form=>cs_type-repeat.
+          <element>-source = ls_field-path.
+          RETURN.
+        ENDIF.
         " into the selected table, or into a new one behind the selection
         IF lv_type <> z2ui5_cl_pdf_form=>cs_type-table.
           element_add( z2ui5_cl_pdf_form=>cs_type-table ).
@@ -1680,6 +2146,51 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     IF ms_edit-source <> ms_edit_sent-source.
       <element>-source = ms_edit-source.
     ENDIF.
+    IF ms_edit-condition <> ms_edit_sent-condition.
+      <element>-condition = condense( ms_edit-condition ).
+    ENDIF.
+    IF ms_edit-block <> ms_edit_sent-block.
+      <element>-block = condense( ms_edit-block ).
+    ENDIF.
+    IF ms_edit-markup <> ms_edit_sent-markup.
+      <element>-markup = ms_edit-markup.
+    ENDIF.
+    IF ms_edit-angle <> ms_edit_sent-angle.
+      <element>-angle = ms_edit-angle.
+    ENDIF.
+    IF ms_edit-opacity <> ms_edit_sent-opacity.
+      <element>-opacity = ms_edit-opacity.
+    ENDIF.
+    IF ms_edit-radius <> ms_edit_sent-radius.
+      <element>-radius = ms_edit-radius.
+    ENDIF.
+    IF ms_edit-bookmark <> ms_edit_sent-bookmark.
+      <element>-bookmark = ms_edit-bookmark.
+    ENDIF.
+    IF ms_edit-symbology <> ms_edit_sent-symbology.
+      <element>-symbology = COND #( WHEN ms_edit-symbology <> `CODE128` THEN ms_edit-symbology ).
+    ENDIF.
+    IF ms_edit-sum <> ms_edit_sent-sum.
+      <element>-options-t_sum = text_names( ms_edit-sum ).
+    ENDIF.
+    IF ms_edit-total_text <> ms_edit_sent-total_text.
+      <element>-options-total_text = ms_edit-total_text.
+    ENDIF.
+    IF ms_edit-group <> ms_edit_sent-group.
+      <element>-options-group = to_upper( condense( ms_edit-group ) ).
+    ENDIF.
+    IF ms_edit-carry <> ms_edit_sent-carry.
+      <element>-options-carry = ms_edit-carry.
+    ENDIF.
+    IF ms_edit-zebra <> ms_edit_sent-zebra.
+      <element>-options-zebra = ms_edit-zebra.
+    ENDIF.
+    IF ms_edit-border <> ms_edit_sent-border.
+      <element>-options-border = COND #( WHEN ms_edit-border <> `GRID` THEN ms_edit-border ).
+    ENDIF.
+    IF ms_edit-header_fill <> ms_edit_sent-header_fill.
+      <element>-options-header_fill = ms_edit-header_fill.
+    ENDIF.
     IF mt_column <> mt_column_sent.
       <element>-t_column = mt_column.
     ENDIF.
@@ -1710,6 +2221,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ls_row-align = <element>-align.
         ls_row-fill = <element>-fill.
         ls_row-source = <element>-source.
+        ls_row-symbology = <element>-symbology.
+        ls_row-angle = <element>-angle.
+        ls_row-opacity = <element>-opacity.
+        ls_row-radius = <element>-radius.
+        ls_row-block = <element>-block.
         LOOP AT <element>-t_column ASSIGNING FIELD-SYMBOL(<column>).
           IF ls_row-columns IS NOT INITIAL.
             ls_row-columns = ls_row-columns && |\n|.
@@ -1776,6 +2292,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       ls_element-align = <row>-align.
       ls_element-fill = <row>-fill.
       ls_element-source = <row>-source.
+      ls_element-symbology = <row>-symbology.
+      ls_element-angle = <row>-angle.
+      ls_element-opacity = <row>-opacity.
+      ls_element-radius = <row>-radius.
+      ls_element-block = <row>-block.
       ls_element-t_column = design_columns( <row>-columns ).
       " an image the canvas was given or the user put on it
       IF <row>-image CS `;base64,`.
@@ -1848,6 +2369,27 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ms_edit-align = <element>-align.
     ms_edit-fill = <element>-fill.
     ms_edit-source = <element>-source.
+    ms_edit-condition = <element>-condition.
+    ms_edit-block = <element>-block.
+    ms_edit-markup = <element>-markup.
+    ms_edit-angle = <element>-angle.
+    ms_edit-opacity = <element>-opacity.
+    ms_edit-radius = <element>-radius.
+    ms_edit-bookmark = <element>-bookmark.
+    ms_edit-symbology = <element>-symbology.
+    IF ms_edit-symbology IS INITIAL.
+      ms_edit-symbology = `CODE128`.
+    ENDIF.
+    ms_edit-sum = names_text( <element>-options-t_sum ).
+    ms_edit-total_text = <element>-options-total_text.
+    ms_edit-group = <element>-options-group.
+    ms_edit-carry = <element>-options-carry.
+    ms_edit-zebra = <element>-options-zebra.
+    ms_edit-border = <element>-options-border.
+    IF ms_edit-border IS INITIAL.
+      ms_edit-border = `GRID`.
+    ENDIF.
+    ms_edit-header_fill = <element>-options-header_fill.
     mt_column = <element>-t_column.
 
     " an image says what it is: its file, or the field it comes from
@@ -1870,7 +2412,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     mt_column_sent = mt_column.
 
     " what it names and the class does not declare
-    DATA(lt_unknown) = unknown_of( <element> ).
+    DATA(lt_unknown) = unknown_of( mv_selected ).
     IF lt_unknown IS NOT INITIAL.
       ms_show-unknown = abap_true.
       mv_unknown = |{ concat_lines_of( table = lt_unknown
@@ -1885,14 +2427,23 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA(lv_choice) = xsdbool( lv_absolute = abap_false ).
 
     ms_show-element = abap_true.
+    " what may depend on the data, and what may be repeated
+    ms_show-condition = xsdbool( <element>-type <> z2ui5_cl_pdf_form=>cs_type-page_break ).
+    ms_show-block = xsdbool( <element>-type <> z2ui5_cl_pdf_form=>cs_type-repeat
+                             AND <element>-type <> z2ui5_cl_pdf_form=>cs_type-page_break ).
     CASE <element>-type.
       WHEN z2ui5_cl_pdf_form=>cs_type-text.
         ms_show-text = abap_true.
         ms_show-align = abap_true.
         ms_show-font = abap_true.
+        ms_show-markup = abap_true.
+        ms_show-bookmark = abap_true.
         ms_show-fixed = lv_choice.
         ms_show-position = lv_fixed.
         ms_show-width = lv_fixed.
+        " the height: what a text of an absolute form is drawn in, and pushes
+        ms_show-height = lv_absolute.
+        ms_show-rotate = lv_fixed.
       WHEN z2ui5_cl_pdf_form=>cs_type-barcode.
         " the size is that of the text below the bars
         ms_show-barcode = abap_true.
@@ -1901,6 +2452,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ms_show-position = lv_fixed.
         ms_show-width = abap_true.
         ms_show-height = abap_true.
+        ms_show-rotate = lv_fixed.
       WHEN z2ui5_cl_pdf_form=>cs_type-image.
         ms_show-image = abap_true.
         ms_show-bytes = xsdbool( <element>-image IS NOT INITIAL ).
@@ -1908,11 +2460,19 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ms_show-position = lv_fixed.
         ms_show-width = abap_true.
         ms_show-height = abap_true.
+        ms_show-rotate = lv_fixed.
       WHEN z2ui5_cl_pdf_form=>cs_type-table.
         ms_show-font = abap_true.
         ms_show-table = abap_true.
+        ms_show-rows = abap_true.
         ms_show-position = lv_absolute.
         ms_show-width = lv_absolute.
+      WHEN z2ui5_cl_pdf_form=>cs_type-repeat.
+        " in an absolute form a block is h mm high, from y on
+        ms_show-rows = abap_true.
+        ms_show-position = lv_absolute.
+        ms_show-width = lv_absolute.
+        ms_show-height = lv_absolute.
       WHEN z2ui5_cl_pdf_form=>cs_type-line.
         ms_show-fixed = lv_choice.
         ms_show-position = lv_fixed.
@@ -1923,6 +2483,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ms_show-width = abap_true.
         ms_show-height = abap_true.
         ms_show-fill = abap_true.
+        ms_show-rotate = abap_true.
+        ms_show-radius = abap_true.
       WHEN z2ui5_cl_pdf_form=>cs_type-space.
         ms_show-height = abap_true.
     ENDCASE.
@@ -1968,6 +2530,16 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ls_element-font = `Helvetica`.
         ls_element-size = 8.
         ls_element-h = 15.
+      WHEN z2ui5_cl_pdf_form=>cs_type-repeat.
+        " a block per row of the first table of the class: the elements
+        " that name it in their block are printed once per row
+        ls_element-name = `Block`.
+        ls_element-source = `T_ITEMS`.
+        LOOP AT mt_field INTO ls_field WHERE kind = z2ui5_cl_pdf_form=>cs_field_kind-table.
+          ls_element-source = ls_field-path.
+          EXIT.
+        ENDLOOP.
+        ls_element-h = 10.
     ENDCASE.
 
     " on a canvas an element needs a place and a size to be seen: at the
@@ -1989,6 +2561,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           ls_element-h = 40.
         WHEN z2ui5_cl_pdf_form=>cs_type-barcode.
           ls_element-w = 50.
+        WHEN z2ui5_cl_pdf_form=>cs_type-repeat.
+          ls_element-w = 170.
       ENDCASE.
     ENDIF.
 
@@ -2019,6 +2593,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD form.
 
+    " what is not on screen first, then what is
+    result = ms_form_rest.
     result-name = ms_head-name.
     result-title = ms_head-title.
     result-format = ms_head-format.
@@ -2031,6 +2607,23 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     result-footer = ms_head-footer.
     result-data_class = z2ui5_cl_pdf_source=>class_name( mv_definition ).
     result-absolute = ms_head-absolute.
+    result-header_area-left = ms_head-header_left.
+    result-header_area-center = ms_head-header_center.
+    result-header_area-right = ms_head-header_right.
+    result-footer_area-left = ms_head-footer_left.
+    result-footer_area-center = ms_head-footer_center.
+    result-footer_area-right = ms_head-footer_right.
+    result-first_page = ms_head-first_page.
+    result-header_first-left = ms_head-first_header_left.
+    result-header_first-center = ms_head-first_header_center.
+    result-header_first-right = ms_head-first_header_right.
+    result-footer_first-left = ms_head-first_footer_left.
+    result-footer_first-center = ms_head-first_footer_center.
+    result-footer_first-right = ms_head-first_footer_right.
+    result-space_before = ms_head-space_before.
+    result-space_after = ms_head-space_after.
+    result-keep_lines = ms_head-keep_lines.
+    result-pdfa = ms_head-pdfa.
     result-t_element = mt_element.
 
   ENDMETHOD.
@@ -2048,6 +2641,25 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ms_head-header = val-header.
     ms_head-footer = val-footer.
     ms_head-absolute = val-absolute.
+    ms_head-header_left = val-header_area-left.
+    ms_head-header_center = val-header_area-center.
+    ms_head-header_right = val-header_area-right.
+    ms_head-footer_left = val-footer_area-left.
+    ms_head-footer_center = val-footer_area-center.
+    ms_head-footer_right = val-footer_area-right.
+    ms_head-first_page = val-first_page.
+    ms_head-first_header_left = val-header_first-left.
+    ms_head-first_header_center = val-header_first-center.
+    ms_head-first_header_right = val-header_first-right.
+    ms_head-first_footer_left = val-footer_first-left.
+    ms_head-first_footer_center = val-footer_first-center.
+    ms_head-first_footer_right = val-footer_first-right.
+    ms_head-space_before = val-space_before.
+    ms_head-space_after = val-space_after.
+    ms_head-keep_lines = val-keep_lines.
+    ms_head-pdfa = val-pdfa.
+    ms_form_rest = val.
+    CLEAR ms_form_rest-t_element.
     mt_element = val-t_element.
     mv_show_pdf = abap_false.
 
@@ -2204,21 +2816,87 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD unknown_of.
+  METHOD form_upload.
 
-    " without a class nothing is known, and there is nothing to say
-    IF ms_head-data_class IS INITIAL.
+    IF mv_upload IS INITIAL.
       RETURN.
     ENDIF.
-    IF element-type = z2ui5_cl_pdf_form=>cs_type-table AND element-source IS INITIAL.
-      INSERT `no table` INTO TABLE result.
-      RETURN.
-    ENDIF.
-    result = z2ui5_cl_pdf_form=>unknown_of( element = element
-                                            fields  = mt_known ).
+    DATA(lv_bytes) = z2ui5_cl_pdf_context=>conv_decode_x_base64( substring_after( val = mv_upload
+                                                                                  sub = `base64,` ) ).
+    CLEAR mv_upload.
+
+    " what the form cannot use is refused here, not when it prints
+    TRY.
+        DATA(lo_pdf) = z2ui5_cl_pdf=>create( ).
+        IF kind = `FONT`.
+          lo_pdf->font_ttf( lv_bytes ).
+        ELSE.
+          lo_pdf->import_page( lv_bytes ).
+        ENDIF.
+      CATCH cx_root INTO DATA(lx_file).
+        client->message_box_display( text = |{ mv_upload_name }: { lx_file->get_text( ) }|
+                                     type = `error` ).
+        RETURN.
+    ENDTRY.
+
+    CASE kind.
+      WHEN `FONT`.
+        ms_form_rest-fallback_font = lv_bytes.
+      WHEN `BACKGROUND`.
+        ms_form_rest-background = lv_bytes.
+      WHEN `BACKGROUND_FIRST`.
+        ms_form_rest-background_first = lv_bytes.
+    ENDCASE.
 
   ENDMETHOD.
 
+  METHOD names_text.
+
+    result = concat_lines_of( table = val
+                              sep   = `, ` ).
+
+  ENDMETHOD.
+
+  METHOD text_names.
+
+    DATA lt_part TYPE string_table.
+
+    SPLIT replace( val  = val
+                   sub  = ` `
+                   with = `,`
+                   occ  = 0 ) AT `,` INTO TABLE lt_part.
+    LOOP AT lt_part INTO DATA(lv_part).
+      lv_part = to_upper( condense( lv_part ) ).
+      IF lv_part IS NOT INITIAL AND NOT line_exists( result[ table_line = lv_part ] ).
+        INSERT lv_part INTO TABLE result.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD unknown_of.
+
+    DATA lv_text TYPE string.
+
+    LOOP AT mt_unknown INTO DATA(ls_unknown) WHERE element = index.
+      CASE ls_unknown-part.
+        WHEN z2ui5_cl_pdf_form=>cs_part-source.
+          lv_text = COND #( WHEN ls_unknown-name IS INITIAL THEN `no table` ELSE to_upper( ls_unknown-name ) ).
+        WHEN z2ui5_cl_pdf_form=>cs_part-column.
+          lv_text = |{ to_upper( mt_element[ index ]-source ) }-{ to_upper( ls_unknown-name ) }|.
+        WHEN z2ui5_cl_pdf_form=>cs_part-condition.
+          lv_text = |condition { to_upper( ls_unknown-name ) }|.
+        WHEN z2ui5_cl_pdf_form=>cs_part-block.
+          lv_text = |no REPEAT { ls_unknown-name }|.
+        WHEN OTHERS.
+          lv_text = to_upper( ls_unknown-name ).
+      ENDCASE.
+      IF NOT line_exists( result[ table_line = lv_text ] ).
+        INSERT lv_text INTO TABLE result.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
   METHOD code.
 
     DATA li_data TYPE REF TO z2ui5_if_pdf_data.
@@ -2259,9 +2937,21 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA lo_form TYPE REF TO z2ui5_cl_pdf_form.
 
     " the class that prints, by its name in this installation
+    DATA(lv_form_class) = to_lower( z2ui5_cl_pdf_context=>rtti_get_ref_type_name( lo_form ) ).
     result = z2ui5_cl_pdf_source=>call_example( val        = code( )
-                                                form_class = z2ui5_cl_pdf_context=>rtti_get_ref_type_name( lo_form )
+                                                form_class = lv_form_class
                                                 classic    = classic ).
+
+    " an archive file can be an e-invoice: the document before the file,
+    " with the invoice as XML attached - which the program makes
+    IF ms_head-pdfa = abap_true AND classic = abap_false AND result IS NOT INITIAL.
+      result = result &&
+               |\n" an e-invoice (ZUGFeRD / Factur-X): the CII XML of the invoice attached\n| &&
+               |DATA(lo_pdf) = { lv_form_class }=>build( val  = { lv_form_class }=>form_of( lo_form )\n| &&
+               |                                       data = lo_form ).\n| &&
+               |lo_pdf->attach_invoice( lv_invoice_xml ).\n| &&
+               |lv_pdf = lo_pdf->render( ).\n|.
+    ENDIF.
 
   ENDMETHOD.
 
