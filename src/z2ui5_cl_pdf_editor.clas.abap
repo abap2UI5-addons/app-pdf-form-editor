@@ -220,6 +220,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "! above the code is drawn with the view
     DATA mt_check       TYPE z2ui5_cl_pdf_source=>ty_t_message.
     DATA mv_check_count TYPE i.
+    "! the fields the definition declares, as the form classes take them -
+    "! mt_field is the list on screen
+    DATA mt_known       TYPE z2ui5_cl_pdf_form=>ty_t_field.
     "! the first view, which reads the draft, is drawn
     DATA mv_draft_read  TYPE abap_bool.
     " where the draft is kept: the storage of this browser, for good
@@ -286,14 +289,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "! The other layout: the elements of the flow where the flow puts them,
     "! or the drawn ones in the order they stand on the page
     METHODS layout_switch.
-    "! The placeholders of a text that are no field of the class
-    METHODS unknown
-      IMPORTING
-        val           TYPE string
-      RETURNING
-        VALUE(result) TYPE string_table.
     "! What of an element is no field of the class: its placeholders, its
-    "! table and columns, the component of its image
+    "! table and columns, the component of its image - and a table element
+    "! without a table
     METHODS unknown_of
       IMPORTING
         element       TYPE z2ui5_cl_pdf_form=>ty_s_element
@@ -1482,20 +1480,16 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ls_row-state = `Warning`.
         ls_row-status = concat_lines_of( table = lt_unknown
                                          sep   = `, ` ).
-        LOOP AT lt_unknown INTO DATA(lv_unknown).
-          IF mv_unknown_all NS |\{{ lv_unknown }\}|.
-            mv_unknown_all = |{ mv_unknown_all } \{{ lv_unknown }\}|.
-          ENDIF.
-        ENDLOOP.
       ENDIF.
       INSERT ls_row INTO TABLE mt_list.
     ENDLOOP.
-    " the header and the footer have the page numbers besides
-    LOOP AT unknown( |{ ms_head-header } { ms_head-footer }| ) INTO lv_unknown.
-      IF lv_unknown <> `PAGE` AND lv_unknown <> `PAGES` AND mv_unknown_all NS |\{{ lv_unknown }\}|.
+    " what the whole form names, its header and footer too
+    IF ms_head-data_class IS NOT INITIAL.
+      LOOP AT z2ui5_cl_pdf_form=>unknown( val    = form( )
+                                          fields = mt_known ) INTO DATA(lv_unknown).
         mv_unknown_all = |{ mv_unknown_all } \{{ lv_unknown }\}|.
-      ENDIF.
-    ENDLOOP.
+      ENDLOOP.
+    ENDIF.
     IF mv_unknown_all IS NOT INITIAL.
       mv_unknown_all = |The form names what the class does not declare:{ mv_unknown_all }. It prints as it is written.|.
     ENDIF.
@@ -1542,6 +1536,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     CLEAR mt_field.
     CLEAR mt_value.
     DATA(lt_field) = z2ui5_cl_pdf_source=>fields( mv_definition ).
+    mt_known = lt_field.
     IF data IS BOUND.
       ASSIGN data->* TO <data>.
     ENDIF.
@@ -2209,54 +2204,18 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD unknown.
+  METHOD unknown_of.
 
     " without a class nothing is known, and there is nothing to say
     IF ms_head-data_class IS INITIAL.
       RETURN.
     ENDIF.
-    LOOP AT z2ui5_cl_pdf_source=>placeholders( val ) INTO DATA(lv_name).
-      IF NOT line_exists( mt_field[ path = lv_name
-                                    kind = z2ui5_cl_pdf_form=>cs_field_kind-value ] ).
-        INSERT lv_name INTO TABLE result.
-      ENDIF.
-    ENDLOOP.
-
-  ENDMETHOD.
-
-  METHOD unknown_of.
-
-    IF ms_head-data_class IS INITIAL.
+    IF element-type = z2ui5_cl_pdf_form=>cs_type-table AND element-source IS INITIAL.
+      INSERT `no table` INTO TABLE result.
       RETURN.
     ENDIF.
-
-    CASE element-type.
-
-      WHEN z2ui5_cl_pdf_form=>cs_type-text OR z2ui5_cl_pdf_form=>cs_type-barcode.
-        result = unknown( element-text ).
-
-      WHEN z2ui5_cl_pdf_form=>cs_type-table.
-        DATA(lv_source) = to_upper( element-source ).
-        IF NOT line_exists( mt_field[ path = lv_source
-                                      kind = z2ui5_cl_pdf_form=>cs_field_kind-table ] ).
-          INSERT COND #( WHEN lv_source IS INITIAL THEN `no table` ELSE lv_source ) INTO TABLE result.
-          RETURN.
-        ENDIF.
-        LOOP AT element-t_column INTO DATA(ls_column).
-          IF NOT line_exists( mt_field[ path   = to_upper( ls_column-name )
-                                        kind   = z2ui5_cl_pdf_form=>cs_field_kind-column
-                                        parent = lv_source ] ).
-            INSERT |{ lv_source }-{ to_upper( ls_column-name ) }| INTO TABLE result.
-          ENDIF.
-        ENDLOOP.
-
-      WHEN z2ui5_cl_pdf_form=>cs_type-image.
-        IF element-source IS NOT INITIAL AND NOT line_exists( mt_field[ path = to_upper( element-source )
-                                                                         kind = z2ui5_cl_pdf_form=>cs_field_kind-value ] ).
-          INSERT to_upper( element-source ) INTO TABLE result.
-        ENDIF.
-
-    ENDCASE.
+    result = z2ui5_cl_pdf_form=>unknown_of( element = element
+                                            fields  = mt_known ).
 
   ENDMETHOD.
 

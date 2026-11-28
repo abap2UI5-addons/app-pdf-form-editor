@@ -10,9 +10,8 @@ Everything is in English: code, comments, commit messages, documentation.
 | Path | Contents |
 | --- | --- |
 | `src/z2ui5_cl_pdf_editor` | **The editor - the one class written here.** An abap2UI5 app with its ABAP Unit tests |
-| `src/z2ui5_cl_pdf*`, `src/z2ui5_if_pdf_font` | The PDF engine and the form renderer - **copies from abap-util, see below** |
+| `src/z2ui5_cl_pdf*`, `src/z2ui5_if_pdf_font` | The PDF engine, the form renderer and `z2ui5_cl_pdf_source`, the class of a form as source code - **copies from abap-util, see below** |
 | `src/z2ui5_cl_pdf_context`, `src/z2ui5_cx_pdf_error` | The utility context, trimmed, and its exception - copies |
-| `src/z2ui5_cl_pdf_source` | The class of a form as source code - written here, no copy, with its ABAP Unit tests |
 | `src/z2ui5_cl_pdf_samples` | The forms the editor starts from, each with the definition of its class - written here, with tests |
 | `scripts/upstream.mjs`, `.github/upstream.json` | abap2UI5 main and custom-controls at pinned commits, checked out and built under `.deps/` - for the unit tests and the static site |
 | `scripts/unit.mjs` | The unit tests against them |
@@ -162,9 +161,14 @@ browser and routes the page's requests into it.
   before 7.40, and neither abaplint nor the downport says so (`type_of`).
 - **`z2ui5_cl_pdf_source` reads declarations, not ABAP.** It cuts the public section into
   statements (a period or a quotation mark inside a literal does not count, a chain is its
-  parts) and knows `DATA`, `TYPES`, `BEGIN OF`, `END OF`, `TABLE OF`, `REF TO`. Everything
-  else - a data element, a type of another class, `INCLUDE TYPE` - is a value or is skipped.
-  Widen it with a test in its test class, not with a parser.
+  parts) and knows `DATA`, `TYPES`, `BEGIN OF`, `END OF`, `TABLE OF`, `REF TO`. A type of the
+  dictionary it looks up through the context; everything else - a type of another class,
+  `INCLUDE TYPE` - is a value or is skipped. It is a copy: widen it in abap-util
+  (`zabaputil_cl_pdf_source`), with a test there, not with a parser.
+- **What a form names that its class does not declare** is `z2ui5_cl_pdf_form=>unknown( )`
+  (the whole form, for the message strip) and `unknown_of( )` (one element, for its row and
+  its properties) against the fields of the definition; the editor adds only `no table` for
+  a table element without one.
 - **The text of a form is written and read by `z2ui5_cl_pdf_form`, not here** - and there with
   string handling of its own, because the identity transformation behaves differently on a
   system and in the transpiled runtime. The editor only wraps it into ABAP source.

@@ -185,7 +185,7 @@ of a form: write its class on the left, build the form, copy the class out.
 cd web
 npm ci
 npm run build        # transpile + bundle into web/build
-npm run serve        # http://localhost:8081/test/
+npm run serve        # http://localhost:8081/pdf-forms/
 npm test             # the browser smoke
 ```
 
@@ -199,13 +199,13 @@ from `main` with GitHub Pages - once Pages is switched on in the repository sett
 |---|---|
 | `z2ui5_cl_pdf_editor` | the editor app |
 | `z2ui5_cl_pdf_source` | the class of a form as source code: its name, its fields, its form and sample data read from it, a form written back into it, the call that prints it |
-| `z2ui5_cl_pdf_samples` | the nine forms to start from, each with the definition of its class, and the logo of abap2UI5 they print |
-| `z2ui5_cl_pdf_form` | the form as data, and its printout |
+| `z2ui5_cl_pdf_samples` | the fourteen forms to start from, each with the definition of its class, and the logo of abap2UI5 they print |
+| `z2ui5_cl_pdf_form` | the form as data, its printout, and what it names that its class does not declare |
 | `z2ui5_if_pdf_data`, `z2ui5_cl_pdf_data_demo` | what makes a class a form, and one by example |
 | `z2ui5_cl_pdf`, `_page`, `_layout`, `_font_std`, `_font_ttf`, `_image`, `_barcode`, `_writer`, `z2ui5_if_pdf_font` | the PDF engine: document, drawing, flowing text and tables, fonts, images, Code 128 and GS1-128, file format |
 | `z2ui5_cl_pdf_context`, `z2ui5_cx_pdf_error` | the system calls behind one class, and the exception |
 
-Everything except the editor, the source class and the samples is a renamed copy of a class of
+Everything except the editor and the samples is a renamed copy of a class of
 [abap-util](https://github.com/abap-util/abap-util) - see [AGENTS.md](AGENTS.md).
 
 ## Where it comes from

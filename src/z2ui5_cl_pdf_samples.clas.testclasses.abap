@@ -123,6 +123,9 @@ CLASS ltcl_samples IMPLEMENTATION.
       cl_abap_unit_assert=>assert_equals( exp = lv_definition
                                           act = z2ui5_cl_pdf_source=>definition( lv_definition )
                                           msg = ls_sample-id ).
+      " nothing the check of a definition has to say about it
+      cl_abap_unit_assert=>assert_initial( act = z2ui5_cl_pdf_source=>check( lv_definition )
+                                           msg = ls_sample-id ).
       " no line a source could not hold, nothing a system would trim
       DATA(lv_line_feed) = |\n|.
       SPLIT lv_definition AT lv_line_feed INTO TABLE DATA(lt_line).
@@ -144,6 +147,10 @@ CLASS ltcl_samples IMPLEMENTATION.
       cl_abap_unit_assert=>assert_bound( act = lr_data
                                          msg = ls_sample-id ).
       ASSIGN lr_data->* TO FIELD-SYMBOL(<data>).
+
+      cl_abap_unit_assert=>assert_initial( act = z2ui5_cl_pdf_form=>unknown( val    = ls_form
+                                                                            fields = lt_field )
+                                           msg = ls_sample-id ).
 
       DATA(lt_text) = VALUE string_table( ( ls_form-header ) ( ls_form-footer ) ).
       LOOP AT ls_form-t_element ASSIGNING FIELD-SYMBOL(<element>).
