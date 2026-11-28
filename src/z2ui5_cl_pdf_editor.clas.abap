@@ -17,15 +17,15 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "
     " A form is a class: one that implements z2ui5_if_pdf_data, with the
     " data as its public attributes and the form as the text its method
-    " get( ) returns. Open reads the form of the class named in the toolbar,
-    " and Code shows the method get( ) of the form on screen, to be copied
-    " into the class.
+    " get( ) returns. Open reads the form of the class named in the toolbar.
     "
-    " Where the class is not at hand - another system, the editor without a
-    " system - its source is pasted instead (Paste): the fields come from
-    " the declarations of its public section, the form from its get( ), and
-    " Code hands back the whole class with the form as it is now. A class
-    " goes in, a class comes out, and it prints with
+    " Export shows the form as ABAP source - always a whole class: the one
+    " that was imported, with the form of the moment in its get( ); or, for
+    " a class the system has, one written from its public attributes; or,
+    " for a form without a class, one whose attributes are the fields the
+    " form names. Import takes the source of a class back: the fields come
+    " from the declarations of its public section, the form from its
+    " get( ). A class goes in, a class comes out, and it prints with
     " z2ui5_cl_pdf_form=>print( NEW zcl_my_form( ) ).
 
     INTERFACES z2ui5_if_app.
@@ -151,10 +151,13 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "! what was pasted into the Paste dialog
     DATA mv_paste   TYPE string.
 
-    "! The form as the editor holds it now, as ABAP source to copy: the
-    "! class that was pasted with this form in its method get( ), or - for a
-    "! class the system has - that method alone
+    "! The form as the editor holds it now, as ABAP source: a whole class -
+    "! the one that was imported, one written from the attributes of the
+    "! class the system has, or one made for the fields the form names
+    "! @parameter method_only | the method get( ) alone, for a class that exists
     METHODS code
+      IMPORTING
+        method_only   TYPE abap_bool DEFAULT abap_false
       RETURNING
         VALUE(result) TYPE string.
 
@@ -178,9 +181,11 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     DATA mt_design_sent TYPE ty_t_design.
     "! an absolute form shows its printout instead of the canvas
     DATA mv_show_pdf    TYPE abap_bool.
-    "! the source of the form's class, as it was pasted - what Code hands
-    "! back with the form of the moment
+    "! the source of the form's class, as it was imported - what Export
+    "! hands back with the form of the moment
     DATA mv_source      TYPE string.
+    "! the name of a class for a form that has none
+    CONSTANTS c_class TYPE string VALUE `ZCL_MY_FORM`.
 
     METHODS view_display.
     METHODS view_elements
@@ -195,7 +200,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     METHODS view_columns
       IMPORTING
         parent TYPE REF TO z2ui5_cl_ui5_view_builder.
-    METHODS popup_code.
+    METHODS popup_code
+      IMPORTING
+        method_only TYPE abap_bool.
     METHODS popup_paste.
 
     METHODS on_event.
@@ -349,16 +356,16 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                 )->a( n = `visible` b = lv_canvas
                 )->a( n = `press`   v = client->_event( `SHOW_PDF` )
             )->tag( `Button`
-                )->a( n = `text`    v = `Code`
+                )->a( n = `text`    v = `Import`
+                )->a( n = `icon`    v = `sap-icon://upload`
+                )->a( n = `tooltip` v = `Paste the source of a class: its fields and its form`
+                )->a( n = `press`   v = client->_event( `PASTE` )
+            )->tag( `Button`
+                )->a( n = `text`    v = `Export`
                 )->a( n = `icon`    v = `sap-icon://syntax`
                 )->a( n = `type`    v = `Emphasized`
-                )->a( n = `tooltip` v = `The form as ABAP source, to copy into its class`
+                )->a( n = `tooltip` v = `The form as an ABAP class, to copy`
                 )->a( n = `press`   v = client->_event( `CODE` )
-            )->tag( `Button`
-                )->a( n = `text`    v = `Paste`
-                )->a( n = `icon`    v = `sap-icon://paste`
-                )->a( n = `tooltip` v = `Open a form from the source of its class`
-                )->a( n = `press`   v = client->_event( `PASTE` )
             )->tag( `Button`
                 )->a( n = `text`  v = `Download PDF`
                 )->a( n = `icon`  v = `sap-icon://download`
@@ -843,9 +850,18 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD popup_code.
 
-    DATA(lv_hint) = `This method is the whole form. Copy it into the class of the form.`.
-    IF source_applies( ) = abap_true.
-      lv_hint = `The class that was pasted, with the form as it is now. Replace the source of the class with it.`.
+    " what the source on screen is, and what to do with it
+    DATA lv_hint TYPE string.
+    IF method_only = abap_true.
+      lv_hint = `The method get( ) alone: it is the whole form. Copy it into a class that exists.`.
+    ELSEIF source_applies( ) = abap_true.
+      lv_hint = `The class you imported, with the form as it is now. Replace the source of the class with it.`.
+    ELSEIF ms_head-data_class IS NOT INITIAL AND mt_field IS NOT INITIAL.
+      lv_hint = |{ ms_head-data_class }, written from its public attributes and the form. What else the class has - | &&
+                `other methods, comments, its own type names - is not in it: import its source first to keep that, ` &&
+                `or take the method alone.`.
+    ELSE.
+      lv_hint = `A class for this form: its attributes are the fields the form names. Create a class with this source.`.
     ENDIF.
 
     DATA(popup) = z2ui5_cl_ui5_view_builder=>factory(
@@ -854,7 +870,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `xmlns:core` v = `sap.ui.core`
 
             )->ele( `Dialog`
-                )->a( n = `title`        v = `The form as ABAP`
+                )->a( n = `title`        v = `Export: the form as an ABAP class`
                 )->a( n = `contentWidth` v = `64rem`
 
                 )->tag( `MessageStrip`
@@ -869,15 +885,20 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                     )->a( n = `width`    v = `100%`
                     )->a( n = `wrapping` v = `Off`
 
-                )->ele( `beginButton`
+                )->ele( `buttons`
                     )->tag( `Button`
                         )->a( n = `text`  v = `Copy`
                         )->a( n = `icon`  v = `sap-icon://copy`
                         )->a( n = `type`  v = `Emphasized`
                         )->a( n = `press` v = client->_event( `CODE_COPY` )
-                )->end(
-
-                )->ele( `endButton`
+                    )->tag( `Button`
+                        )->a( n = `text`    v = `Method only`
+                        )->a( n = `visible` b = xsdbool( method_only = abap_false )
+                        )->a( n = `press`   v = client->_event( `CODE_METHOD` )
+                    )->tag( `Button`
+                        )->a( n = `text`    v = `Whole class`
+                        )->a( n = `visible` b = method_only
+                        )->a( n = `press`   v = client->_event( `CODE` )
                     )->tag( `Button`
                         )->a( n = `text`  v = `Close`
                         )->a( n = `press` v = client->follow_up_action( z2ui5_if_client=>cs_event-popup_close ) ).
@@ -894,7 +915,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `xmlns:core` v = `sap.ui.core`
 
             )->ele( `Dialog`
-                )->a( n = `title`        v = `Open a form from its source`
+                )->a( n = `title`        v = `Import: the source of a class`
                 )->a( n = `contentWidth` v = `64rem`
 
                 )->tag( `TextArea`
@@ -906,7 +927,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
                 )->ele( `beginButton`
                     )->tag( `Button`
-                        )->a( n = `text`  v = `Open`
+                        )->a( n = `text`  v = `Import`
                         )->a( n = `type`  v = `Emphasized`
                         )->a( n = `press` v = client->_event( `PASTE_OPEN` )
                 )->end(
@@ -1055,12 +1076,16 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
       WHEN `CODE`.
         mv_code = code( ).
-        popup_code( ).
+        popup_code( abap_false ).
+
+      WHEN `CODE_METHOD`.
+        mv_code = code( abap_true ).
+        popup_code( abap_true ).
 
       WHEN `CODE_COPY`.
         client->follow_up_action( val   = z2ui5_if_client=>cs_event-clipboard_copy
                                   t_arg = VALUE #( ( mv_code ) ) ).
-        client->message_toast_display( `Copied - paste it into the class of the form` ).
+        client->message_toast_display( `Copied` ).
 
       WHEN `PASTE`.
         CLEAR mv_paste.
@@ -1700,7 +1725,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD code.
 
-    DATA li_data TYPE REF TO z2ui5_if_pdf_data.
+    DATA li_data   TYPE REF TO z2ui5_if_pdf_data.
+    DATA li_sample TYPE REF TO z2ui5_if_pdf_data.
 
     " the class is what names the form: its text does not
     DATA(ls_form) = form( ).
@@ -1712,14 +1738,45 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " installation it is the renamed interface
     DATA(lv_interface) = z2ui5_cl_pdf_context=>rtti_get_ref_type_name( li_data ).
 
+    IF method_only = abap_true.
+      result = z2ui5_cl_pdf_source=>method_get( text      = lv_text
+                                                interface = lv_interface ).
+      RETURN.
+    ENDIF.
+
+    " the class that was imported: its own source, with the form in it
     IF source_applies( ) = abap_true.
       result = z2ui5_cl_pdf_source=>with_form( val       = mv_source
                                                text      = lv_text
                                                interface = lv_interface ).
-    ELSE.
-      result = z2ui5_cl_pdf_source=>method_get( text      = lv_text
-                                                interface = lv_interface ).
+      RETURN.
     ENDIF.
+
+    " a class the system has: written from what it shows of itself
+    DATA(lv_class) = to_upper( condense( ms_head-data_class ) ).
+    IF lv_class IS NOT INITIAL.
+      TRY.
+          li_sample = z2ui5_cl_pdf_form=>data_sample( lv_class ).
+        CATCH z2ui5_cx_pdf_error ##NO_HANDLER.
+          " no such class here: it is made for the form, below
+      ENDTRY.
+    ENDIF.
+    IF li_sample IS BOUND.
+      result = z2ui5_cl_pdf_source=>class_of_data( name      = lv_class
+                                                   interface = lv_interface
+                                                   data      = li_sample
+                                                   text      = lv_text ).
+      RETURN.
+    ENDIF.
+
+    " no class anywhere: one for the fields the form names
+    IF lv_class IS INITIAL.
+      lv_class = c_class.
+    ENDIF.
+    result = z2ui5_cl_pdf_source=>class_of_form( name      = lv_class
+                                                 interface = lv_interface
+                                                 form      = ls_form
+                                                 text      = lv_text ).
 
   ENDMETHOD.
 

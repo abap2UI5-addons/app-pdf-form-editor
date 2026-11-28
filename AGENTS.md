@@ -135,16 +135,20 @@ boots the backend in the browser and routes the page's requests into it.
   demo data class from a reference typed with it (`rtti_get_ref_type_name`), so a renamed
   installation names its own class.
 - **A form is a class, and the editor stores nothing.** `Open` reads the form of the class in
-  the toolbar (`form_of`), `Code` shows `code( )`, `Paste` reads a source back. There is no
-  table and no test with a risk level. Do not bring a store back for convenience: that a form
-  is a repository object is the point.
-- **A class goes in, a class comes out** (`z2ui5_cl_pdf_source`). A pasted class is kept as
-  `mv_source`; while it is the class in the toolbar (`source_applies`) `Code` is that source
-  with the form in its `get( )` (`with_form` - the first line of the method, and so the
-  interface as the class names it, stays), otherwise the method alone (`method_get`: literals
-  of 100 characters, a statement per 100 literals). A class the system has is asked itself,
-  whatever its pasted source says; one it does not have gets its fields from the source and no
-  complaint that it cannot be created.
+  the toolbar (`form_of`), `Export` (event `CODE`) shows `code( )`, `Import` (event `PASTE`)
+  reads a source back. There is no table and no test with a risk level. Do not bring a store
+  back for convenience: that a form is a repository object is the point.
+- **`Export` is always a whole class** (`code( )`, `z2ui5_cl_pdf_source`), in this order: the
+  source that was imported while it is the class in the toolbar (`source_applies`,
+  `with_form` - the first line of its `get( )`, and so the interface as the class names it,
+  stays); a class the system has, written from its instance (`class_of_data`: RTTI of the
+  public attributes, lengths in characters from `output_length`); otherwise a class for the
+  fields the form names (`class_of_form`). `code( abap_true )` is the method alone. A
+  generated class declares its tables `WITH DEFAULT KEY`, the one form every release takes.
+- **A class the system has is asked itself**, whatever a pasted source says; one it does not
+  have gets its fields from the source and no complaint that it cannot be created.
+- **No functional method with a CHANGING or EXPORTING parameter** - it does not compile
+  before 7.40, and neither abaplint nor the downport says so (`type_of`, `declare_data`).
 - **`z2ui5_cl_pdf_source` reads declarations, not ABAP.** It cuts the public section into
   statements (a period or a quotation mark inside a literal does not count, a chain is its
   parts) and knows `DATA`, `TYPES`, `BEGIN OF`, `END OF`, `TABLE OF`, `REF TO`. Everything

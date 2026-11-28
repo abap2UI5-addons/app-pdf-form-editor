@@ -31,10 +31,10 @@ Forms, no spool, no external service.
   click puts a value into the selected text, makes a table the source of a table element or
   adds a column - and prints the preview with sample values. Without a class a form shows its
   placeholders.
-- **No table, no repository of its own**: `Code` shows the form on screen as the source of
-  `get( )`, to be copied into the class. A form is then transported, versioned and compared
+- **No table, no repository of its own**: `Export` shows the form as an ABAP class, to copy, and
+  `Import` takes the source of a class back. A form is then transported, versioned and compared
   like any other class - and it can be designed anywhere, also in the
-  [editor without a system](#the-editor-without-a-system), and pasted into the class afterwards.
+  [editor without a system](#the-editor-without-a-system).
 
 ## A form is a class
 
@@ -50,7 +50,7 @@ ENDCLASS.
 
 CLASS zcl_delivery_note IMPLEMENTATION.
   METHOD z2ui5_if_pdf_data~get.
-    " copied from the editor: Code
+    " written by the editor: Export
     result = `<form version="1"><FORMAT>A4</FORMAT><ORIENTATION>P</ORIENTATION><MARGIN_LEFT>20.00</MARG` &&
              `IN_LEFT>...</form>`.
   ENDMETHOD.
@@ -61,26 +61,33 @@ That is the whole form. The class needs a constructor without mandatory paramete
 attributes get their values for a print is up to the caller. `z2ui5_cl_pdf_data_demo` is a
 complete one, and the sample of the editor is its form.
 
-![Code: a pasted class comes back with its form in get( )](docs/code.png)
+![Export: the form as an ABAP class](docs/code.png)
 
-The way of a form, where the class is in the system the editor runs on:
+**A class goes in, a class comes out.** `Export` always shows a whole class, and `Import` reads
+one:
 
-1. Create the class with its attributes and an empty `get( )`.
-2. In the editor, name the class in the toolbar - its fields appear - and build the form.
-3. `Code`, `Copy`, and paste the method into the class.
-4. To change it later: name the class and `Open`.
+| What the editor has | What `Export` shows |
+|---|---|
+| a class that was imported | that source, with the form in its `get( )` - everything else as it was written |
+| the name of a class the system has | a class written from its public attributes (a structure and the rows of a table as types of the class) and the form. Other methods, comments and the class's own type names are not in it |
+| a form and no class | a class whose attributes are the fields the form names: a text per placeholder, a table with a text per column, bytes for an image |
 
-And where it is not - another system, the
-[editor without a system](#the-editor-without-a-system): **a class goes in, a class comes out.**
+`Method only` in the dialog shows `get( )` alone, for a class that exists and only needs its
+form.
 
-1. `Paste` the source of the class - with or without a `get( )`, the definition alone is enough.
-   The editor reads the name, the fields from the declarations of the public section
-   (`DATA` and `TYPES` with `BEGIN OF` and `TABLE OF`; a type the source does not declare is a
-   value) and the form from `get( )`.
-2. Build or change the form. The preview prints the placeholders - there is no instance to
-   take values from.
-3. `Code` hands back the whole class, with the form in its `get( )` and everything else as it
-   was written. Replace the source of the class with it.
+The way of a form:
+
+1. **Start** with a class (`Import` its source - with or without a `get( )`, the definition
+   alone is enough - or name a class of the system in the toolbar and `Open` it), or with
+   nothing: `New`, and write `{ORDER_ID}` where a field belongs.
+2. **Build** the form. The fields of the class are listed; a click puts one into the selected
+   text or makes a table of one.
+3. **`Export`**, `Copy`, and make that the source of the class.
+
+`Import` reads the name of the class, its fields from the declarations of the public section
+(`DATA` and `TYPES` with `BEGIN OF` and `TABLE OF`; a type the source does not declare is a
+value) and the form from `get( )`. A class the editor's system does not have prints its
+placeholders in the preview - there is no instance to take values from.
 
 For its preview the editor creates an instance of the class and fills what the class leaves
 initial with sample values: a text gets the name of its field, a number a number, a table three
@@ -150,8 +157,7 @@ JavaScript ([open-abap](https://github.com/open-abap), the recipe of
 [abap2UI5/browser-demo](https://github.com/abap2UI5/browser-demo)) and bundled into one page.
 The ABAP runs in the browser - the editor with its designer, the data class and the PDF engine,
 which writes the file right there. Nothing is sent anywhere and nothing is kept: a form leaves
-the page as the source `Code` shows, and comes back with `Paste`. Paste the class of a form, and
-the class with its form comes out at the end.
+the page as the class `Export` shows, and comes back with `Import`.
 
 ```bash
 cd web
@@ -187,7 +193,7 @@ Everything except the editor, the source class and the designer is a renamed cop
 - **No authorization check**: whoever can start an abap2UI5 app can open the editor and, with
   `Open`, have it create any class that implements `z2ui5_if_pdf_data` (its constructor runs).
   Add the check your system needs at the top of `main` before it leaves a sandbox.
-- **Nothing is kept between sessions**: a form that was not copied out with `Code` is gone
+- **Nothing is kept between sessions**: a form that was not copied out with `Export` is gone
   when the editor is closed.
 - **A name the data class does not have is not marked**: a placeholder that is typed wrong
   prints as it is written.

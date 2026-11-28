@@ -75,9 +75,22 @@ try {
     problems.push("the printout of the absolute form is no PDF");
   }
 
+  // Export is a whole class, also for the sample: the demo class, written
+  // from its public attributes
+  await page.click('button:has-text("Sample")');
+  await page.waitForTimeout(1500);
+  await page.click('button:has-text("Export")');
+  await page.waitForSelector(".sapMDialog textarea", {timeout: 30000});
+  const sample = await page.evaluate(() => document.querySelector(".sapMDialog textarea").value);
+  if (!sample.startsWith("CLASS z2ui5_cl_pdf_data_demo DEFINITION") || !sample.includes("DATA vbeln TYPE string.")) {
+    problems.push("Export of the sample is not the demo class with its attributes");
+  }
+  await page.click('.sapMDialog button:has-text("Close")');
+  await page.waitForTimeout(500);
+
   // a class goes in, a class comes out: the source of a class the page does
-  // not have is pasted, its fields are listed, and Code hands the class back
-  // with a form in its get( )
+  // not have is imported, its fields are listed, and Export hands the class
+  // back with a form in its get( )
   const source = [
     "CLASS zcl_smoke DEFINITION PUBLIC.",
     "  PUBLIC SECTION.",
@@ -90,19 +103,19 @@ try {
     "  ENDMETHOD.",
     "ENDCLASS.",
   ].join("\n");
-  await page.click('button:has-text("Paste")');
+  await page.click('button:has-text("Import")');
   await page.waitForSelector(".sapMDialog textarea", {timeout: 30000});
   await page.fill(".sapMDialog textarea", source);
   await page.keyboard.press("Tab");
-  await page.click('.sapMDialog button:has-text("Open")');
+  await page.click('.sapMDialog button:has-text("Import")');
   await page.waitForSelector("text=ORDER_ID", {timeout: 30000});
   await page.click('button:has-text("Text")');
   await page.waitForTimeout(1500);
-  await page.click('button:has-text("Code")');
+  await page.click('button:has-text("Export")');
   await page.waitForSelector(".sapMDialog textarea", {timeout: 30000});
   const code = await page.evaluate(() => document.querySelector(".sapMDialog textarea").value);
   if (!code.startsWith("CLASS zcl_smoke DEFINITION PUBLIC.") || !code.includes('result = `<form version="1">')) {
-    problems.push("Code did not hand back the pasted class with a form in its get( )");
+    problems.push("Export did not hand back the imported class with a form in its get( )");
   }
 } catch (error) {
   problems.push(error.message);

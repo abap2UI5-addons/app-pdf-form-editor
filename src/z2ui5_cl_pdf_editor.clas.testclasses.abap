@@ -29,6 +29,7 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS class_in_class_out        FOR TESTING RAISING cx_static_check.
     METHODS class_without_a_form      FOR TESTING RAISING cx_static_check.
     METHODS class_of_the_system_wins  FOR TESTING RAISING cx_static_check.
+    METHODS class_for_a_form_alone    FOR TESTING RAISING cx_static_check.
 
     "! The source of a class the system does not have
     METHODS a_class
@@ -687,10 +688,25 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD code_is_the_method_get.
-    " what Code shows: the method get( ) of the interface, the text of the
-    " form in literals, nothing a line of source could not hold
+    " Export shows a whole class - for the sample the demo class, written
+    " from its public attributes - and the method alone on request
     mo_test->event( `CODE` ).
     DATA(lv_code) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_code.
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CP |CLASS z2ui5_cl_pdf_data_demo DEFINITION*| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |    INTERFACES z2ui5_if_pdf_data.\n| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |    DATA vbeln TYPE string.\n| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |    DATA t_items TYPE ty_t_t_items.\n| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |  METHOD z2ui5_if_pdf_data~get.\n\n    result = `<form version="1">| ) ).
+    DATA(lv_popup) = mo_test->popup_xml( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `<TextArea` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `CODE_COPY` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `CODE_METHOD` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `written from its public attributes` ) ).
+
+    " the method: the text of the form in literals, nothing a line of
+    " source could not hold
+    mo_test->event( `CODE_METHOD` ).
+    lv_code = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_code.
     DATA(lv_line_feed) = |\n|.
     SPLIT lv_code AT lv_line_feed INTO TABLE DATA(lt_line).
     cl_abap_unit_assert=>assert_equals( exp = `  METHOD z2ui5_if_pdf_data~get.` act = lt_line[ 1 ] ).
@@ -704,10 +720,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     " the class names the form: the text carries neither name
     cl_abap_unit_assert=>assert_false( xsdbool( lv_code CS `DATA_CLASS` ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( lv_code CS `<NAME>DELIVERY_NOTE` ) ).
-
-    DATA(lv_popup) = mo_test->popup_xml( ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `<TextArea` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `CODE_COPY` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `The method get( ) alone` ) ).
   ENDMETHOD.
 
   METHOD code_reads_as_the_form.
@@ -916,12 +929,49 @@ CLASS ltcl_editor IMPLEMENTATION.
                                         act = field_index( path = `ONLY_IN_THE_SOURCE`
                                                            kind = `VALUE` ) ).
 
-    " another class in the toolbar: the source is not its source, and Code
-    " is the method alone
+    " ... and so does what Export writes of it: not the source that was pasted
     mo_test->event( `SAMPLE` ).
-    DATA(lv_code) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->code( ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_code CS `DEFINITION` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CP `  METHOD z2ui5_if_pdf_data~get.*` ) ).
+    DATA(lo_app) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    DATA(lv_code) = lo_app->code( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CP `CLASS z2ui5_cl_pdf_data_demo DEFINITION*` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_code CS `only_in_the_source` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_app->code( abap_true ) CP `  METHOD z2ui5_if_pdf_data~get.*` ) ).
+  ENDMETHOD.
+
+  METHOD class_for_a_form_alone.
+    " no class anywhere: Export makes one whose attributes are the fields
+    " the form names - and Import reads it back with those fields
+    mo_test->set_model( path = `/MS_HEAD/DATA_CLASS`
+                        val  = `` ).
+    mo_test->event( `NEW` ).
+    mo_test->event( `ADD_TEXT` ).
+    mo_test->set_model( path = `/MS_EDIT/TEXT`
+                        val  = `Order {ORDER_ID} for {CUSTOMER-NAME}` ).
+    mo_test->event( `CODE` ).
+    DATA(lv_code) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_code.
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CP |CLASS zcl_my_form DEFINITION*| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |    DATA order_id TYPE string.\n| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |    DATA customer TYPE ty_s_customer.\n| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `A class for this form` ) ).
+
+    " a name in the toolbar that is no class of the system: that name
+    mo_test->set_model( path = `/MS_HEAD/DATA_CLASS`
+                        val  = `zcl_order_form` ).
+    mo_test->event( `CODE` ).
+    lv_code = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_code.
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CP |CLASS zcl_order_form DEFINITION*| ) ).
+
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = lv_code ).
+    mo_test->event( `PASTE_OPEN` ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_ORDER_FORM` act = mo_test->model( `/MS_HEAD/DATA_CLASS` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `ORDER_ID`
+                                                            kind = `VALUE` ) > 0 ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `CUSTOMER-NAME`
+                                                            kind = `VALUE` ) > 0 ) ).
+    DATA(ls_form) = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `Order {ORDER_ID} for {CUSTOMER-NAME}` act = ls_form-t_element[ 1 ]-text ).
   ENDMETHOD.
 
 ENDCLASS.
