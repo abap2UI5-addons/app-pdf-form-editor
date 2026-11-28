@@ -18,9 +18,14 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     " A form is a class: one that implements z2ui5_if_pdf_data, with the
     " data as its public attributes and the form as the text its method
     " get( ) returns. Open reads the form of the class named in the toolbar,
-    " Code shows the method get( ) of the form on screen, to be copied into
-    " the class, and Paste takes such a text back - so a form is built here
-    " without the class, or without a system at all, and printed with
+    " and Code shows the method get( ) of the form on screen, to be copied
+    " into the class.
+    "
+    " Where the class is not at hand - another system, the editor without a
+    " system - its source is pasted instead (Paste): the fields come from
+    " the declarations of its public section, the form from its get( ), and
+    " Code hands back the whole class with the form as it is now. A class
+    " goes in, a class comes out, and it prints with
     " z2ui5_cl_pdf_form=>print( NEW zcl_my_form( ) ).
 
     INTERFACES z2ui5_if_app.
@@ -146,18 +151,10 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "! what was pasted into the Paste dialog
     DATA mv_paste   TYPE string.
 
-    "! The method get( ) of the form as the editor holds it now: ABAP
-    "! source, to be copied into the class of the form
+    "! The form as the editor holds it now, as ABAP source to copy: the
+    "! class that was pasted with this form in its method get( ), or - for a
+    "! class the system has - that method alone
     METHODS code
-      RETURNING
-        VALUE(result) TYPE string.
-
-    "! The text of a form out of what somebody copied: the text itself, or
-    "! ABAP source that holds it in literals - the method get( ), a whole class
-    "! @parameter val | what was copied
-    CLASS-METHODS literal_text
-      IMPORTING
-        val           TYPE string
       RETURNING
         VALUE(result) TYPE string.
 
@@ -167,11 +164,6 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
 
   PROTECTED SECTION.
-
-    " the characters of one literal of the method get( ), and the literals
-    " of one statement: lines that fit a screen, statements a compiler takes
-    CONSTANTS c_code_width TYPE i VALUE 100.
-    CONSTANTS c_code_lines TYPE i VALUE 100.
 
     DATA client      TYPE REF TO z2ui5_if_client.
     "! the printout as a data URI, what the download hands to the browser
@@ -186,6 +178,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     DATA mt_design_sent TYPE ty_t_design.
     "! an absolute form shows its printout instead of the canvas
     DATA mv_show_pdf    TYPE abap_bool.
+    "! the source of the form's class, as it was pasted - what Code hands
+    "! back with the form of the moment
+    DATA mv_source      TYPE string.
 
     METHODS view_display.
     METHODS view_elements
@@ -252,8 +247,12 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         val TYPE z2ui5_cl_pdf_form=>ty_s_form.
     "! The form of the class named in the toolbar
     METHODS form_open.
-    "! The form of the text in the Paste dialog
+    "! The form of what is in the Paste dialog: a class, a method, a text
     METHODS form_paste.
+    "! The source that was pasted is the source of the class in the toolbar
+    METHODS source_applies
+      RETURNING
+        VALUE(result) TYPE abap_bool.
 
     METHODS model_init.
     "! The form of the demo class, to start with something that prints
@@ -353,12 +352,12 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                 )->a( n = `text`    v = `Code`
                 )->a( n = `icon`    v = `sap-icon://syntax`
                 )->a( n = `type`    v = `Emphasized`
-                )->a( n = `tooltip` v = `The form as the method get( ), to copy into its class`
+                )->a( n = `tooltip` v = `The form as ABAP source, to copy into its class`
                 )->a( n = `press`   v = client->_event( `CODE` )
             )->tag( `Button`
                 )->a( n = `text`    v = `Paste`
                 )->a( n = `icon`    v = `sap-icon://paste`
-                )->a( n = `tooltip` v = `Open a form from its text`
+                )->a( n = `tooltip` v = `Open a form from the source of its class`
                 )->a( n = `press`   v = client->_event( `PASTE` )
             )->tag( `Button`
                 )->a( n = `text`  v = `Download PDF`
@@ -844,6 +843,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD popup_code.
 
+    DATA(lv_hint) = `This method is the whole form. Copy it into the class of the form.`.
+    IF source_applies( ) = abap_true.
+      lv_hint = `The class that was pasted, with the form as it is now. Replace the source of the class with it.`.
+    ENDIF.
+
     DATA(popup) = z2ui5_cl_ui5_view_builder=>factory(
         )->ele( n = `FragmentDefinition` ns = `core`
             )->a( n = `xmlns`      v = `sap.m`
@@ -854,7 +858,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                 )->a( n = `contentWidth` v = `64rem`
 
                 )->tag( `MessageStrip`
-                    )->a( n = `text`     v = `This method is the whole form. Copy it into the class of the form.`
+                    )->a( n = `text`     t = lv_hint
                     )->a( n = `type`     v = `Information`
                     )->a( n = `showIcon` v = `true`
                     )->a( n = `class`    v = `sapUiTinyMargin`
@@ -890,12 +894,12 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `xmlns:core` v = `sap.ui.core`
 
             )->ele( `Dialog`
-                )->a( n = `title`        v = `Open a form from its text`
+                )->a( n = `title`        v = `Open a form from its source`
                 )->a( n = `contentWidth` v = `64rem`
 
                 )->tag( `TextArea`
                     )->a( n = `value`       v = client->_bind( mv_paste )
-                    )->a( n = `placeholder` v = `The method get( ) of a form, or the text it returns`
+                    )->a( n = `placeholder` v = `A class, its method get( ), or the text of a form`
                     )->a( n = `rows`        v = `22`
                     )->a( n = `width`       v = `100%`
                     )->a( n = `wrapping`    v = `Off`
@@ -1017,6 +1021,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
       WHEN `SAMPLE`.
         TRY.
+            CLEAR mv_source.
             form_set( sample( ) ).
             view_display( ).
           CATCH z2ui5_cx_pdf_error INTO DATA(lx_sample).
@@ -1025,6 +1030,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ENDTRY.
 
       WHEN `SAMPLE_ABSOLUTE`.
+        CLEAR mv_source.
         form_set( sample_absolute( ) ).
         view_display( ).
 
@@ -1166,7 +1172,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     TRY.
         result = z2ui5_cl_pdf_form=>data_sample( ms_head-data_class ).
       CATCH z2ui5_cx_pdf_error INTO DATA(lx_data).
-        client->message_toast_display( lx_data->get_text( ) ).
+        " a class that was pasted need not exist here: its source says
+        " what its fields are, and the form prints its placeholders
+        IF source_applies( ) = abap_false.
+          client->message_toast_display( lx_data->get_text( ) ).
+        ENDIF.
     ENDTRY.
 
   ENDMETHOD.
@@ -1175,13 +1185,18 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     DATA ls_field TYPE ty_s_field.
 
+    DATA lt_field TYPE z2ui5_cl_pdf_form=>ty_t_field.
+
     CLEAR mt_field.
     CLEAR mt_value.
-    IF data IS NOT BOUND.
-      RETURN.
+    IF data IS BOUND.
+      lt_field = z2ui5_cl_pdf_form=>fields( data ).
+    ELSEIF source_applies( ) = abap_true.
+      " no instance, but the declarations of the class that was pasted
+      lt_field = z2ui5_cl_pdf_source=>fields( mv_source ).
     ENDIF.
 
-    LOOP AT z2ui5_cl_pdf_form=>fields( data ) ASSIGNING FIELD-SYMBOL(<field>).
+    LOOP AT lt_field ASSIGNING FIELD-SYMBOL(<field>).
       CLEAR ls_field.
       ls_field-path = <field>-path.
       ls_field-kind = <field>-kind.
@@ -1196,10 +1211,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         WHEN OTHERS.
           ls_field-icon = `sap-icon://tag`.
           ls_field-info = |\{{ <field>-path }\}|.
-          " what the canvas shows in the place of the placeholder
-          INSERT VALUE #( path  = <field>-path
-                          value = z2ui5_cl_pdf_form=>resolve( val  = ls_field-info
-                                                              data = data ) ) INTO TABLE mt_value.
+          " what the canvas shows in the place of the placeholder - without
+          " an instance the placeholder itself
+          IF data IS BOUND.
+            INSERT VALUE #( path  = <field>-path
+                            value = z2ui5_cl_pdf_form=>resolve( val  = ls_field-info
+                                                                data = data ) ) INTO TABLE mt_value.
+          ENDIF.
       ENDCASE.
       INSERT ls_field INTO TABLE mt_field.
     ENDLOOP.
@@ -1636,7 +1654,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " implements the interface, never one a name alone asks for
     TRY.
         DATA(li_data) = z2ui5_cl_pdf_form=>data_sample( ms_head-data_class ).
-        form_set( z2ui5_cl_pdf_form=>form_of( li_data ) ).
+        DATA(ls_form) = z2ui5_cl_pdf_form=>form_of( li_data ).
+        " the class of the system is the form now, not a source somebody pasted
+        CLEAR mv_source.
+        form_set( ls_form ).
         view_display( ).
       CATCH z2ui5_cx_pdf_error INTO DATA(lx_open).
         client->message_box_display( text = lx_open
@@ -1648,15 +1669,21 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
   METHOD form_paste.
 
     TRY.
-        DATA(ls_form) = z2ui5_cl_pdf_form=>parse( literal_text( mv_paste ) ).
+        DATA(ls_form) = z2ui5_cl_pdf_form=>parse( z2ui5_cl_pdf_source=>form_text( mv_paste ) ).
       CATCH z2ui5_cx_pdf_error INTO DATA(lx_paste).
         client->message_box_display( text = lx_paste
                                      type = `error` ).
         RETURN.
     ENDTRY.
 
-    " the text of a form does not say whose it is: the class in the toolbar
-    " stays the class of the form
+    " a whole class: it is the class of the form from now on, and what Code
+    " hands back. A method or a text alone says nothing about a class - the
+    " one in the toolbar stays
+    DATA(lv_class) = z2ui5_cl_pdf_source=>class_name( mv_paste ).
+    IF lv_class IS NOT INITIAL.
+      mv_source = mv_paste.
+      ms_head-data_class = lv_class.
+    ENDIF.
     ls_form-data_class = ms_head-data_class.
     client->popup_destroy( ).
     form_set( ls_form ).
@@ -1664,13 +1691,16 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD source_applies.
+
+    result = xsdbool( mv_source IS NOT INITIAL AND ms_head-data_class IS NOT INITIAL
+                      AND z2ui5_cl_pdf_source=>class_name( mv_source ) = to_upper( condense( ms_head-data_class ) ) ).
+
+  ENDMETHOD.
+
   METHOD code.
 
-    DATA li_data    TYPE REF TO z2ui5_if_pdf_data.
-    DATA lt_literal TYPE string_table.
-    DATA lv_offset  TYPE i.
-    DATA lv_length  TYPE i.
-    DATA lv_line    TYPE i.
+    DATA li_data TYPE REF TO z2ui5_if_pdf_data.
 
     " the class is what names the form: its text does not
     DATA(ls_form) = form( ).
@@ -1678,80 +1708,18 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     CLEAR ls_form-data_class.
     DATA(lv_text) = z2ui5_cl_pdf_form=>stringify( ls_form ).
 
-    " the text in literals a line of source holds - a backquote in it
-    " doubled, which is how a literal writes one
-    DATA(lv_quote) = '`'.
-    DATA(lv_total) = strlen( lv_text ).
-    WHILE lv_offset < lv_total.
-      lv_length = lv_total - lv_offset.
-      IF lv_length > c_code_width.
-        lv_length = c_code_width.
-      ENDIF.
-      DATA(lv_piece) = substring( val = lv_text
-                                  off = lv_offset
-                                  len = lv_length ).
-      lv_piece = replace( val  = lv_piece
-                          sub  = lv_quote
-                          with = lv_quote && lv_quote
-                          occ  = 0 ).
-      INSERT lv_quote && lv_piece && lv_quote INTO TABLE lt_literal.
-      lv_offset = lv_offset + lv_length.
-    ENDWHILE.
-
     " the name of the interface from a reference typed with it: in a renamed
     " installation it is the renamed interface
-    DATA(lv_interface) = to_lower( z2ui5_cl_pdf_context=>rtti_get_ref_type_name( li_data ) ).
-    result = |  METHOD { lv_interface }~get.\n\n|.
+    DATA(lv_interface) = z2ui5_cl_pdf_context=>rtti_get_ref_type_name( li_data ).
 
-    " one statement per c_code_lines literals: a form with an image is
-    " thousands of them, more than one expression should chain
-    DATA(lv_count) = lines( lt_literal ).
-    LOOP AT lt_literal INTO DATA(lv_literal).
-      lv_line = sy-tabix.
-      DATA(lv_in_statement) = ( lv_line - 1 ) MOD c_code_lines.
-      IF lv_line = 1.
-        result = |{ result }    result = { lv_literal }|.
-      ELSEIF lv_in_statement = 0.
-        result = |{ result }    result = result &&\n             { lv_literal }|.
-      ELSE.
-        result = |{ result }             { lv_literal }|.
-      ENDIF.
-      IF lv_line = lv_count OR lv_in_statement = c_code_lines - 1.
-        result = |{ result }.\n|.
-      ELSE.
-        result = |{ result } &&\n|.
-      ENDIF.
-    ENDLOOP.
-
-    result = |{ result }\n  ENDMETHOD.\n|.
-
-  ENDMETHOD.
-
-  METHOD literal_text.
-
-    DATA lv_index TYPE i.
-
-    " no literal in it: it is the text itself
-    DATA(lv_quote) = '`'.
-    IF val NS lv_quote.
-      result = val.
-      RETURN.
+    IF source_applies( ) = abap_true.
+      result = z2ui5_cl_pdf_source=>with_form( val       = mv_source
+                                               text      = lv_text
+                                               interface = lv_interface ).
+    ELSE.
+      result = z2ui5_cl_pdf_source=>method_get( text      = lv_text
+                                                interface = lv_interface ).
     ENDIF.
-
-    " Cut at the backquotes, every second piece is inside a literal. A
-    " backquote a literal holds is written twice, which leaves an empty
-    " piece between two pieces of the same literal - anything else between
-    " two literals is at least the && that joins them
-    SPLIT val AT lv_quote INTO TABLE DATA(lt_piece).
-    DATA(lv_count) = lines( lt_piece ).
-    LOOP AT lt_piece INTO DATA(lv_piece).
-      lv_index = sy-tabix.
-      IF lv_index MOD 2 = 0.
-        result = result && lv_piece.
-      ELSEIF lv_piece IS INITIAL AND lv_index > 1 AND lv_index < lv_count.
-        result = result && lv_quote.
-      ENDIF.
-    ENDLOOP.
 
   ENDMETHOD.
 

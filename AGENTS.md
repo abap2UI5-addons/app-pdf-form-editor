@@ -12,6 +12,7 @@ Everything is in English: code, comments, commit messages, documentation.
 | `src/z2ui5_cl_pdf_editor` | **The editor - the one class written here.** An abap2UI5 app with its ABAP Unit tests |
 | `src/z2ui5_cl_pdf*`, `src/z2ui5_if_pdf_font` | The PDF engine and the form renderer - **copies from abap-util, see below** |
 | `src/z2ui5_cl_pdf_context`, `src/z2ui5_cx_pdf_error` | The utility context, trimmed, and its exception - copies |
+| `src/z2ui5_cl_pdf_source` | The class of a form as source code - written here, no copy, with its ABAP Unit tests |
 | `src/z2ui5_cl_pdf_designer` | Adds the canvas control to a view - written here, no copy |
 | `app/webapp/pdf/Designer.js` | **The canvas control**, `z2ui5_ccc.pdf.Designer`: pdfme's Designer between the rows of a form and the user |
 | `src/01/` | **Generated**: the BSP `Z2UI5_CCC` with the control and the pdfme bundle, and its ICF nodes |
@@ -134,11 +135,21 @@ boots the backend in the browser and routes the page's requests into it.
   demo data class from a reference typed with it (`rtti_get_ref_type_name`), so a renamed
   installation names its own class.
 - **A form is a class, and the editor stores nothing.** `Open` reads the form of the class in
-  the toolbar (`form_of`), `Code` shows `code( )` - the method `get( )` with the text of the form
-  in literals of 100 characters, a statement per 100 literals - and `Paste` reads such a source
-  back (`literal_text`: every second piece between backquotes, a doubled backquote one). There
-  is no table and no test with a risk level. Do not bring a store back for convenience: that a
-  form is a repository object is the point.
+  the toolbar (`form_of`), `Code` shows `code( )`, `Paste` reads a source back. There is no
+  table and no test with a risk level. Do not bring a store back for convenience: that a form
+  is a repository object is the point.
+- **A class goes in, a class comes out** (`z2ui5_cl_pdf_source`). A pasted class is kept as
+  `mv_source`; while it is the class in the toolbar (`source_applies`) `Code` is that source
+  with the form in its `get( )` (`with_form` - the first line of the method, and so the
+  interface as the class names it, stays), otherwise the method alone (`method_get`: literals
+  of 100 characters, a statement per 100 literals). A class the system has is asked itself,
+  whatever its pasted source says; one it does not have gets its fields from the source and no
+  complaint that it cannot be created.
+- **`z2ui5_cl_pdf_source` reads declarations, not ABAP.** It cuts the public section into
+  statements (a period or a quotation mark inside a literal does not count, a chain is its
+  parts) and knows `DATA`, `TYPES`, `BEGIN OF`, `END OF`, `TABLE OF`, `REF TO`. Everything
+  else - a data element, a type of another class, `INCLUDE TYPE` - is a value or is skipped.
+  Widen it with a test in its test class, not with a parser.
 - **The text of a form is written and read by `z2ui5_cl_pdf_form`, not here** - and there with
   string handling of its own, because the identity transformation behaves differently on a
   system and in the transpiled runtime. The editor only wraps it into ABAP source.

@@ -26,7 +26,14 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS code_reads_as_the_form    FOR TESTING RAISING cx_static_check.
     METHODS code_in_statements        FOR TESTING RAISING cx_static_check.
     METHODS code_is_copied            FOR TESTING RAISING cx_static_check.
-    METHODS literals_of_a_source      FOR TESTING RAISING cx_static_check.
+    METHODS class_in_class_out        FOR TESTING RAISING cx_static_check.
+    METHODS class_without_a_form      FOR TESTING RAISING cx_static_check.
+    METHODS class_of_the_system_wins  FOR TESTING RAISING cx_static_check.
+
+    "! The source of a class the system does not have
+    METHODS a_class
+      RETURNING
+        VALUE(result) TYPE string.
     METHODS paste_opens_a_form        FOR TESTING RAISING cx_static_check.
     METHODS paste_that_is_no_form     FOR TESTING RAISING cx_static_check.
     METHODS open_reads_the_class      FOR TESTING RAISING cx_static_check.
@@ -710,7 +717,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->event( `APPLY` ).
     DATA(lo_app) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
     DATA(ls_form) = lo_app->form( ).
-    DATA(ls_read) = z2ui5_cl_pdf_form=>parse( z2ui5_cl_pdf_editor=>literal_text( lo_app->code( ) ) ).
+    DATA(ls_read) = z2ui5_cl_pdf_form=>parse( z2ui5_cl_pdf_source=>form_text( lo_app->code( ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = ls_form-t_element act = ls_read-t_element ).
     cl_abap_unit_assert=>assert_equals( exp = ls_form-footer act = ls_read-footer ).
     cl_abap_unit_assert=>assert_initial( ls_read-data_class ).
@@ -727,7 +734,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     DATA(lv_code) = lo_app->code( ).
     cl_abap_unit_assert=>assert_true( xsdbool( count( val = lv_code sub = `result = result &&` ) >= 2 ) ).
     DATA(ls_form) = lo_app->form( ).
-    DATA(ls_read) = z2ui5_cl_pdf_form=>parse( z2ui5_cl_pdf_editor=>literal_text( lv_code ) ).
+    DATA(ls_read) = z2ui5_cl_pdf_form=>parse( z2ui5_cl_pdf_source=>form_text( lv_code ) ).
     cl_abap_unit_assert=>assert_equals( exp = ls_form-t_element act = ls_read-t_element ).
   ENDMETHOD.
 
@@ -737,18 +744,6 @@ CLASS ltcl_editor IMPLEMENTATION.
     DATA(lv_response) = mo_test->response( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `CLIPBOARD_COPY` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `z2ui5_if_pdf_data~get` ) ).
-  ENDMETHOD.
-
-  METHOD literals_of_a_source.
-    " the text itself
-    cl_abap_unit_assert=>assert_equals( exp = `<form></form>`
-                                        act = z2ui5_cl_pdf_editor=>literal_text( `<form></form>` ) ).
-    " a method: the literals joined, a doubled backquote one, the rest ignored
-    DATA(lv_source) = |  METHOD x~get.\n\n    " a comment\n    result = `<form><A>1` &&\n| &&
-                      |             ```2``` &&\n             `</A>`.\n    result = result &&\n| &&
-                      |             ``  &&  `</form>`.\n  ENDMETHOD.|.
-    cl_abap_unit_assert=>assert_equals( exp = '<form><A>1`2`</A></form>'
-                                        act = z2ui5_cl_pdf_editor=>literal_text( lv_source ) ).
   ENDMETHOD.
 
   METHOD paste_opens_a_form.
@@ -814,6 +809,119 @@ CLASS ltcl_editor IMPLEMENTATION.
       DATA(ls_form) = form( ).
       cl_abap_unit_assert=>assert_equals( exp = 11 act = lines( ls_form-t_element ) ).
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD a_class.
+    result =
+      |CLASS zcl_not_here DEFINITION PUBLIC FINAL CREATE PUBLIC.\n\n  PUBLIC SECTION.\n\n| &&
+      |    INTERFACES zmy_if_pdf_data.\n\n| &&
+      |    TYPES:\n      BEGIN OF ty_s_item,\n        posnr TYPE i,\n        arktx TYPE string,\n      END OF ty_s_item.\n| &&
+      |    TYPES ty_t_item TYPE STANDARD TABLE OF ty_s_item WITH EMPTY KEY.\n\n| &&
+      |    DATA vbeln   TYPE string.\n    DATA t_items TYPE ty_t_item.\n\n| &&
+      |    METHODS read.\n\nENDCLASS.\n\n| &&
+      |CLASS zcl_not_here IMPLEMENTATION.\n\n  METHOD read.\n    vbeln = `1`.\n  ENDMETHOD.\n\n| &&
+      |  METHOD zmy_if_pdf_data~get.\n\n| &&
+      |    result = `<form version="1"><FORMAT>A5</FORMAT><T_ELEMENT><item><TYPE>TEXT</TYPE><TEXT>No. \{VBELN\}</TEXT>` &&\n| &&
+      |             `</item></T_ELEMENT></form>`.\n\n  ENDMETHOD.\n\nENDCLASS.\n|.
+  ENDMETHOD.
+
+  METHOD class_in_class_out.
+    " a class the system does not have is pasted: its name, its form, and
+    " its fields from its declarations - without a word of complaint
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = a_class( ) ).
+    mo_test->event( `PASTE_OPEN` ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_NOT_HERE` act = mo_test->model( `/MS_HEAD/DATA_CLASS` ) ).
+    DATA(ls_form) = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `A5` act = ls_form-format ).
+    cl_abap_unit_assert=>assert_equals( exp = `No. {VBELN}` act = ls_form-t_element[ 1 ]-text ).
+    cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `VBELN`
+                                                            kind = `VALUE` ) > 0 ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `T_ITEMS`
+                                                            kind = `TABLE` ) > 0 ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `ARKTX`
+                                                            kind = `COLUMN` ) > 0 ) ).
+    " nothing can be created of it: the printout shows the placeholders
+    cl_abap_unit_assert=>assert_true(
+        xsdbool( CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_preview CS `data:application/pdf;base64,` ) ).
+
+    " the form is changed - a field of the class into the text - and Code
+    " hands the class back: all of it, with the form of now in its get( )
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE #( ( `0` ) ) ).
+    mo_test->set_model( path = `/MS_EDIT/TEXT`
+                        val  = `Delivery {VBELN}` ).
+    mo_test->event( `CODE` ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+    DATA(lo_app) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    DATA(lv_code) = lo_app->mv_code.
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS `CLASS zcl_not_here DEFINITION PUBLIC FINAL CREATE PUBLIC.` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS `    DATA t_items TYPE ty_t_item.` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |  METHOD read.\n    vbeln = `1`.\n  ENDMETHOD.| ) ).
+    " the method of the class's own interface, once
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = count( val = lv_code sub = `METHOD zmy_if_pdf_data~get.` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_code CS `No. {VBELN}` ) ).
+    DATA(ls_read) = z2ui5_cl_pdf_form=>parse( z2ui5_cl_pdf_source=>form_text( lv_code ) ).
+    ls_form = lo_app->form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `Delivery {VBELN}` act = ls_read-t_element[ 1 ]-text ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_form-t_element act = ls_read-t_element ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `Replace the source of the class` ) ).
+
+    " what comes out goes in again
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = lv_code ).
+    mo_test->event( `PASTE_OPEN` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `Delivery {VBELN}` act = ls_form-t_element[ 1 ]-text ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+  ENDMETHOD.
+
+  METHOD class_without_a_form.
+    " a class that is nothing but its attributes yet: an empty form to
+    " start on, its fields to click, and a class with a get( ) at the end
+    DATA(lv_class) = |class zcl_new_form definition public.\n  public section.\n| &&
+                     |    interfaces zmy_if_pdf_data.\n    data name type string.\nendclass.\n|.
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = lv_class ).
+    mo_test->event( `PASTE_OPEN` ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+    DATA(ls_form) = form( ).
+    cl_abap_unit_assert=>assert_initial( ls_form-t_element ).
+    cl_abap_unit_assert=>assert_equals( exp = `A4` act = ls_form-format ).
+    cl_abap_unit_assert=>assert_equals( exp = `NAME` act = mo_test->model( `/MT_FIELD/0/PATH` ) ).
+
+    mo_test->event( `ADD_TEXT` ).
+    DATA(lv_code) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->code( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |endclass.\n\n\nCLASS zcl_new_form IMPLEMENTATION.\n\n  METHOD zmy_if_pdf_data~get.| ) ).
+    DATA(ls_read) = z2ui5_cl_pdf_form=>parse( z2ui5_cl_pdf_source=>form_text( lv_code ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( ls_read-t_element ) ).
+  ENDMETHOD.
+
+  METHOD class_of_the_system_wins.
+    " the source of a class the system has: its attributes come from the
+    " class itself, with sample values for the preview
+    DATA(lv_class) = |CLASS z2ui5_cl_pdf_data_demo DEFINITION PUBLIC.\n  PUBLIC SECTION.\n| &&
+                     |    DATA only_in_the_source TYPE string.\nENDCLASS.\n|.
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = lv_class ).
+    mo_test->event( `PASTE_OPEN` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `VBELN`
+                                                            kind = `VALUE` ) > 0 ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = field_index( path = `ONLY_IN_THE_SOURCE`
+                                                           kind = `VALUE` ) ).
+
+    " another class in the toolbar: the source is not its source, and Code
+    " is the method alone
+    mo_test->event( `SAMPLE` ).
+    DATA(lv_code) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->code( ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_code CS `DEFINITION` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CP `  METHOD z2ui5_if_pdf_data~get.*` ) ).
   ENDMETHOD.
 
 ENDCLASS.

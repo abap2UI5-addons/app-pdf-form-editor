@@ -61,15 +61,26 @@ That is the whole form. The class needs a constructor without mandatory paramete
 attributes get their values for a print is up to the caller. `z2ui5_cl_pdf_data_demo` is a
 complete one, and the sample of the editor is its form.
 
-![Code: the form as the method get( )](docs/code.png)
+![Code: a pasted class comes back with its form in get( )](docs/code.png)
 
-The way of a form:
+The way of a form, where the class is in the system the editor runs on:
 
 1. Create the class with its attributes and an empty `get( )`.
 2. In the editor, name the class in the toolbar - its fields appear - and build the form.
 3. `Code`, `Copy`, and paste the method into the class.
-4. To change it later: name the class and `Open`. Where the class is not at hand - another
-   system, the editor without a system - `Paste` takes the method or the text it returns.
+4. To change it later: name the class and `Open`.
+
+And where it is not - another system, the
+[editor without a system](#the-editor-without-a-system): **a class goes in, a class comes out.**
+
+1. `Paste` the source of the class - with or without a `get( )`, the definition alone is enough.
+   The editor reads the name, the fields from the declarations of the public section
+   (`DATA` and `TYPES` with `BEGIN OF` and `TABLE OF`; a type the source does not declare is a
+   value) and the form from `get( )`.
+2. Build or change the form. The preview prints the placeholders - there is no instance to
+   take values from.
+3. `Code` hands back the whole class, with the form in its `get( )` and everything else as it
+   was written. Replace the source of the class with it.
 
 For its preview the editor creates an instance of the class and fills what the class leaves
 initial with sample values: a text gets the name of its field, a number a number, a table three
@@ -139,7 +150,8 @@ JavaScript ([open-abap](https://github.com/open-abap), the recipe of
 [abap2UI5/browser-demo](https://github.com/abap2UI5/browser-demo)) and bundled into one page.
 The ABAP runs in the browser - the editor with its designer, the data class and the PDF engine,
 which writes the file right there. Nothing is sent anywhere and nothing is kept: a form leaves
-the page as the text `Code` shows, and comes back with `Paste`.
+the page as the source `Code` shows, and comes back with `Paste`. Paste the class of a form, and
+the class with its form comes out at the end.
 
 ```bash
 cd web
@@ -158,13 +170,14 @@ from `main` with GitHub Pages - once Pages is switched on in the repository sett
 | Class | Purpose |
 |---|---|
 | `z2ui5_cl_pdf_editor` | the editor app |
+| `z2ui5_cl_pdf_source` | the class of a form as source code: its name, its fields and its form read from it, a form written back into it |
 | `z2ui5_cl_pdf_designer` | adds the canvas control to a view |
 | `z2ui5_cl_pdf_form` | the form as data, and its printout |
 | `z2ui5_if_pdf_data`, `z2ui5_cl_pdf_data_demo` | what makes a class a form, and one by example |
 | `z2ui5_cl_pdf`, `_page`, `_layout`, `_font_std`, `_font_ttf`, `_image`, `_writer`, `z2ui5_if_pdf_font` | the PDF engine: document, drawing, flowing text and tables, fonts, images, file format |
 | `z2ui5_cl_pdf_context`, `z2ui5_cx_pdf_error` | the system calls behind one class, and the exception |
 
-Everything except the editor and the designer is a renamed copy of a class of
+Everything except the editor, the source class and the designer is a renamed copy of a class of
 [abap-util](https://github.com/abap-util/abap-util) - see [AGENTS.md](AGENTS.md).
 
 ## What is missing

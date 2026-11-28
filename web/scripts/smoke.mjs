@@ -1,7 +1,8 @@
 /*
  * Browser smoke of the static build: the backend boots in the browser, the
- * editor opens, a roundtrip answers, the preview holds a PDF, and the canvas
- * of an absolute form draws and takes a drag.
+ * editor opens, a roundtrip answers, the preview holds a PDF, the canvas of
+ * an absolute form draws and takes a drag, and a pasted class comes back out
+ * with its form.
  *
  *   node scripts/smoke.mjs
  *
@@ -73,6 +74,36 @@ try {
   if (!(await pdf()).startsWith("data:application/pdf;base64,JVBERi0")) {
     problems.push("the printout of the absolute form is no PDF");
   }
+
+  // a class goes in, a class comes out: the source of a class the page does
+  // not have is pasted, its fields are listed, and Code hands the class back
+  // with a form in its get( )
+  const source = [
+    "CLASS zcl_smoke DEFINITION PUBLIC.",
+    "  PUBLIC SECTION.",
+    "    INTERFACES z2ui5_if_pdf_data.",
+    "    DATA order_id TYPE string.",
+    "ENDCLASS.",
+    "",
+    "CLASS zcl_smoke IMPLEMENTATION.",
+    "  METHOD z2ui5_if_pdf_data~get.",
+    "  ENDMETHOD.",
+    "ENDCLASS.",
+  ].join("\n");
+  await page.click('button:has-text("Paste")');
+  await page.waitForSelector(".sapMDialog textarea", {timeout: 30000});
+  await page.fill(".sapMDialog textarea", source);
+  await page.keyboard.press("Tab");
+  await page.click('.sapMDialog button:has-text("Open")');
+  await page.waitForSelector("text=ORDER_ID", {timeout: 30000});
+  await page.click('button:has-text("Text")');
+  await page.waitForTimeout(1500);
+  await page.click('button:has-text("Code")');
+  await page.waitForSelector(".sapMDialog textarea", {timeout: 30000});
+  const code = await page.evaluate(() => document.querySelector(".sapMDialog textarea").value);
+  if (!code.startsWith("CLASS zcl_smoke DEFINITION PUBLIC.") || !code.includes('result = `<form version="1">')) {
+    problems.push("Code did not hand back the pasted class with a form in its get( )");
+  }
 } catch (error) {
   problems.push(error.message);
 } finally {
@@ -85,4 +116,4 @@ if (problems.length > 0) {
   for (const problem of problems) console.error(`  ${problem}`);
   process.exit(1);
 }
-console.log("smoke: the editor boots, answers a roundtrip, renders a PDF and draws on the canvas");
+console.log("smoke: the editor boots, prints, draws on the canvas and turns a pasted class into a form");
