@@ -1,0 +1,8 @@
+# the gates are npm devDependencies - the lockfile is committed, the installed tree is not
+node_modules/
+
+# what abaplint clones to resolve the framework
+/abap2UI5/
+.github/abaplint/abap2UI5/
+.github/abaplint/output/
+build/

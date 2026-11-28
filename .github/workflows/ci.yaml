@@ -1,0 +1,51 @@
+name: ci
+
+# Every check of this repository, none of which needs an SAP system:
+#
+#   abaplint      Standard ABAP, ABAP Cloud, and the 7.02 downport of a copy
+#   abap2ui5lint  the editor class and the view it builds, rendered headless
+#   unit          the ABAP Unit tests in the transpiled abap2UI5 backend
+#
+# The actions are pinned to a commit, the tag stays in the comment.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - name: abaplint - Standard ABAP
+        run: npm run check:abap
+      - name: abaplint - ABAP Cloud
+        run: npm run check:cloud
+      - name: abaplint - the 7.02 downport
+        run: npm run check:702
+      - name: abap2UI5-linter (property gate + headless render)
+        uses: abap2UI5/linter@927aa0c08c98b6216bc6def36fa47c9f860cb5c4 # v0.13.0
+
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: abap2UI5 unit tests (transpiled backend, no system)
+        uses: abap2UI5/mcp-server@bb9851a1e11b86fd662cc1a65f34c10b7e62331c # v1.0.0
+        with:
+          paths: src
