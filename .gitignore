@@ -1,0 +1,11 @@
+# the gates are npm devDependencies - the lockfile is committed, the installed tree is not
+node_modules/
+
+# what abaplint clones to resolve the framework
+/abap2UI5/
+.github/abaplint/abap2UI5/
+.github/abaplint/output/
+build/
+
+# the pdfme bundle: built by npm run build:pdfme, committed as a BSP page under src/01
+/app/webapp/pdf/pdfme.js

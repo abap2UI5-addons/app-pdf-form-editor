@@ -1,0 +1,37 @@
+{
+  "master": "abap-util/abap-util",
+  "commit": "2efd92517144b23292069ffe8bb225939b8f1109",
+  "rename": [
+    ["z2ui5_cl_pdf_context", "zabaputil_cl_util_context"],
+    ["z2ui5_cx_pdf_error", "zabaputil_cx_util_error"],
+    ["z2ui5_cl_pdf_db", "zabaputil_cl_util_db"],
+    ["z2ui5_t_pdf_91", "zabaputil_t_91"],
+    ["z2ui5_if_pdf_font", "zabaputil_if_pdf_font"],
+    ["z2ui5_cl_pdf", "zabaputil_cl_pdf"],
+    ["z2ui5_cl_pdf_writer", "zabaputil_cl_pdf_writer"],
+    ["z2ui5_cl_pdf_page", "zabaputil_cl_pdf_page"],
+    ["z2ui5_cl_pdf_layout", "zabaputil_cl_pdf_layout"],
+    ["z2ui5_cl_pdf_font_std", "zabaputil_cl_pdf_font_std"],
+    ["z2ui5_cl_pdf_font_ttf", "zabaputil_cl_pdf_font_ttf"],
+    ["z2ui5_cl_pdf_image", "zabaputil_cl_pdf_image"],
+    ["z2ui5_cl_pdf_form", "zabaputil_cl_pdf_form"],
+    ["z2ui5_if_pdf_data", "zabaputil_if_pdf_data"],
+    ["z2ui5_cl_pdf_data_demo", "zabaputil_cl_pdf_data_demo"]
+  ],
+  "copies": [
+    { "copy": "src/z2ui5_cl_pdf_context.clas.abap", "master": "src/zabaputil_cl_util_context.clas.abap", "trimmed": true },
+    { "copy": "src/z2ui5_cx_pdf_error.clas.abap", "master": "src/zabaputil_cx_util_error.clas.abap" },
+    { "copy": "src/z2ui5_cl_pdf_db.clas.abap", "master": "src/zabaputil_cl_util_db.clas.abap" },
+    { "copy": "src/z2ui5_if_pdf_font.intf.abap", "master": "src/pdf/zabaputil_if_pdf_font.intf.abap" },
+    { "copy": "src/z2ui5_cl_pdf.clas.abap", "master": "src/pdf/zabaputil_cl_pdf.clas.abap" },
+    { "copy": "src/z2ui5_cl_pdf_writer.clas.abap", "master": "src/pdf/zabaputil_cl_pdf_writer.clas.abap" },
+    { "copy": "src/z2ui5_cl_pdf_page.clas.abap", "master": "src/pdf/zabaputil_cl_pdf_page.clas.abap" },
+    { "copy": "src/z2ui5_cl_pdf_layout.clas.abap", "master": "src/pdf/zabaputil_cl_pdf_layout.clas.abap" },
+    { "copy": "src/z2ui5_cl_pdf_font_std.clas.abap", "master": "src/pdf/zabaputil_cl_pdf_font_std.clas.abap" },
+    { "copy": "src/z2ui5_cl_pdf_font_ttf.clas.abap", "master": "src/pdf/zabaputil_cl_pdf_font_ttf.clas.abap" },
+    { "copy": "src/z2ui5_cl_pdf_image.clas.abap", "master": "src/pdf/zabaputil_cl_pdf_image.clas.abap" },
+    { "copy": "src/z2ui5_cl_pdf_form.clas.abap", "master": "src/pdf/zabaputil_cl_pdf_form.clas.abap" },
+    { "copy": "src/z2ui5_if_pdf_data.intf.abap", "master": "src/pdf/zabaputil_if_pdf_data.intf.abap" },
+    { "copy": "src/z2ui5_cl_pdf_data_demo.clas.abap", "master": "src/pdf/zabaputil_cl_pdf_data_demo.clas.abap" }
+  ]
+}
