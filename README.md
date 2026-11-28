@@ -202,7 +202,7 @@ from `main` with GitHub Pages - once Pages is switched on in the repository sett
 | `z2ui5_cl_pdf_samples` | the fourteen forms to start from, each with the definition of its class, and the logo of abap2UI5 they print |
 | `z2ui5_cl_pdf_form` | the form as data, its printout, and what it names that its class does not declare |
 | `z2ui5_if_pdf_data`, `z2ui5_cl_pdf_data_demo` | what makes a class a form, and one by example |
-| `z2ui5_cl_pdf`, `_page`, `_layout`, `_font_std`, `_font_ttf`, `_image`, `_barcode`, `_writer`, `z2ui5_if_pdf_font` | the PDF engine: document, drawing, flowing text and tables, fonts, images, Code 128 and GS1-128, file format |
+| `z2ui5_cl_pdf`, `_page`, `_layout`, `_font_std`, `_font_ttf`, `_image`, `_barcode`, `_writer`, `_reader`, `_crypt`, `z2ui5_if_pdf_font` | the PDF engine: document, drawing, flowing text and tables, fonts, images, barcodes (Code 128, GS1-128, EAN-13, QR, Data Matrix), file format, reading an existing PDF for a background, encryption |
 | `z2ui5_cl_pdf_context`, `z2ui5_cx_pdf_error` | the system calls behind one class, and the exception |
 
 Everything except the editor and the samples is a renamed copy of a class of

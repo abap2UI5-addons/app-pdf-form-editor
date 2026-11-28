@@ -11,7 +11,23 @@ CLASS z2ui5_cl_pdf_context DEFINITION
     " ported once for non-ABAP runtimes (e.g. transpiled JS).
     CLASS-DATA cv_char_util_newline        TYPE c LENGTH 1 READ-ONLY.
 
+    CLASS-DATA cv_char_util_cr_lf          TYPE c LENGTH 2 READ-ONLY.
+
     CLASS-DATA cv_char_util_horizontal_tab TYPE c LENGTH 1 READ-ONLY.
+
+    " the three elementary kinds whose JSON form is not their ABAP form
+    " (ISO date/time strings, ISO timestamps) - what a caller converting a
+    " scalar between the two representations has to branch on
+    CLASS-DATA cv_typedescr_typekind_date    TYPE c LENGTH 1 READ-ONLY.
+
+    CLASS-DATA cv_typedescr_typekind_time    TYPE c LENGTH 1 READ-ONLY.
+
+    " the elementary kinds a caller has to tell apart to write a value into
+    " a file and to read it back (the XLSX reader and writer): text, a
+    " NUMC with its leading zeros, bytes
+    CLASS-DATA cv_typedescr_typekind_char    TYPE c LENGTH 1 READ-ONLY.
+
+    CLASS-DATA cv_typedescr_typekind_string  TYPE c LENGTH 1 READ-ONLY.
 
     CLASS-DATA cv_objectdescr_public         TYPE c LENGTH 1 READ-ONLY.
 
@@ -69,6 +85,17 @@ CLASS z2ui5_cl_pdf_context DEFINITION
         val           TYPE REF TO object
       RETURNING
         VALUE(result) TYPE string.
+
+    CLASS-METHODS x_raise
+      IMPORTING
+        v TYPE clike DEFAULT `CX_SY_SUBRC`.
+
+    "! The current time stamp in whole seconds, as GET TIME STAMP fills a
+    "! TIMESTAMP: truncated. time_get_timestampl assigned to a TIMESTAMP
+    "! field rounds instead, and can land a second in the future.
+    CLASS-METHODS time_get_timestamp
+      RETURNING
+        VALUE(result) TYPE timestamp.
 
     CLASS-METHODS c_trim
       IMPORTING
@@ -206,6 +233,10 @@ CLASS z2ui5_cl_pdf_context DEFINITION
         human_readable TYPE abap_bool DEFAULT abap_false
       RETURNING
         VALUE(result)  TYPE string.
+
+    CLASS-METHODS check_abap_cloud
+      RETURNING
+        VALUE(result) TYPE abap_bool.
 
     " the system fields sy_get hands out, in the types SYST gives them
     TYPES:
@@ -352,6 +383,72 @@ CLASS z2ui5_cl_pdf_context DEFINITION
       RETURNING
         VALUE(result) TYPE ty_t_codepoint.
 
+    "! Escape a text for an XML attribute value: `&`, `<`, `>`, `"` as
+    "! entities, LF, CR and TAB as character references (attribute-value
+    "! normalization would turn them into blanks), and the control
+    "! characters XML 1.0 forbids outright dropped. Degrades when the
+    "! codepage API is missing - see the method.
+    CLASS-METHODS c_escape_xml
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS num_round
+      IMPORTING
+        val           TYPE decfloat34
+        decimals      TYPE i DEFAULT 0
+        mode          TYPE clike DEFAULT `HALF_UP`
+      RETURNING
+        VALUE(result) TYPE decfloat34.
+
+    CLASS-METHODS cur_get_decimals
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE i.
+
+    CLASS-METHODS cur_amount_to_external
+      IMPORTING
+        val           TYPE decfloat34
+        currency      TYPE clike OPTIONAL
+        decimals      TYPE i DEFAULT -1
+      RETURNING
+        VALUE(result) TYPE decfloat34.
+
+    "! A value as the current user reads it: a date or a time in the
+    "! user's format (DATE = USER, TIME = USER), a number with the user's
+    "! separators (NUMBER = USER). With a currency the value is an amount
+    "! as the database keeps it (two decimals, cur_amount_to_external) and
+    "! is shown with the currency's decimals; with a unit a quantity is
+    "! shown with the unit's decimals, or without the zeros at its end
+    "! when the unit is not known. decimals overrides both. A text, or a
+    "! number of a type that is no number, comes back as it is.
+    CLASS-METHODS conv_get_text_by_user
+      IMPORTING
+        val           TYPE any
+        currency      TYPE clike OPTIONAL
+        unit          TYPE clike OPTIONAL
+        decimals      TYPE i DEFAULT -1
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS hash_calculate
+      IMPORTING
+        val           TYPE clike
+        algorithm     TYPE clike DEFAULT `SHA256`
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The hash of bytes, as bytes - MD5, SHA1, SHA256, ... as
+    "! CL_ABAP_MESSAGE_DIGEST knows them; raises HASH_CALCULATION_FAILED
+    CLASS-METHODS hash_calculate_raw
+      IMPORTING
+        val           TYPE xstring
+        algorithm     TYPE clike DEFAULT `SHA256`
+      RETURNING
+        VALUE(result) TYPE xstring.
+
     " abap_true when the class exists AND implements the interface. The
     " question to ask before a CREATE OBJECT ... TYPE (name) whose name came
     " from outside (a URL parameter, a hash route, a typed-in class name):
@@ -381,6 +478,15 @@ CLASS z2ui5_cl_pdf_context DEFINITION
         val           TYPE any
       RETURNING
         VALUE(result) TYPE string.
+
+    "! The decimals a unit of measure is shown with: T006-DECAN on premise,
+    "! I_UnitOfMeasure on ABAP Cloud - -1 for a unit the system does not
+    "! list, or that cannot be read.
+    CLASS-METHODS unit_get_decimals
+      IMPORTING
+        unit          TYPE clike
+      RETURNING
+        VALUE(result) TYPE i.
 
   PROTECTED SECTION.
 
@@ -574,6 +680,13 @@ CLASS z2ui5_cl_pdf_context DEFINITION
 
     CLASS-DATA gt_class_impl_intf TYPE HASHED TABLE OF ty_s_class_impl_intf WITH UNIQUE KEY name intf.
 
+    " the character set c_escape_xml guards against, concatenated once per
+    " roll area instead of once per attribute value. Lazily filled on first
+    " use - a public class_constructor is the alternative and a known trap
+    CLASS-DATA gv_xml_escape_specials TYPE string.
+
+    CLASS-DATA gv_xml_escape_controls TYPE string.
+
     TYPES:
       BEGIN OF ty_s_attri_cache,
         absolute_name TYPE string,
@@ -582,6 +695,10 @@ CLASS z2ui5_cl_pdf_context DEFINITION
       END OF ty_s_attri_cache.
 
     CLASS-DATA mt_attri_cache TYPE HASHED TABLE OF ty_s_attri_cache WITH UNIQUE KEY absolute_name.
+
+    CLASS-DATA gv_check_cloud TYPE abap_bool.
+
+    CLASS-DATA gv_check_cloud_cached TYPE abap_bool.
 
     " Guards uuid_get_c32 against re-entering itself through the exception it
     " raises (z2ui5_cx_pdf_error reads a uuid for its full report).
@@ -629,8 +746,13 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
   METHOD class_constructor.
 
     cv_char_util_newline        = cl_abap_char_utilities=>newline.
+    cv_char_util_cr_lf          = cl_abap_char_utilities=>cr_lf.
     cv_char_util_horizontal_tab = cl_abap_char_utilities=>horizontal_tab.
 
+    cv_typedescr_typekind_date       = cl_abap_typedescr=>typekind_date.
+    cv_typedescr_typekind_time       = cl_abap_typedescr=>typekind_time.
+    cv_typedescr_typekind_char       = cl_abap_typedescr=>typekind_char.
+    cv_typedescr_typekind_string     = cl_abap_typedescr=>typekind_string.
     cv_objectdescr_public            = cl_abap_objectdescr=>public.
 
   ENDMETHOD.
@@ -805,6 +927,18 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
                       o_struct      = lo_struct
                       t_attri       = result ) INTO TABLE mt_attri_cache.
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD time_get_timestamp.
+    GET TIME STAMP FIELD result.
+  ENDMETHOD.
+
+  METHOD x_raise.
+
+    RAISE EXCEPTION TYPE z2ui5_cx_pdf_error
+      EXPORTING
+        val = v.
 
   ENDMETHOD.
 
@@ -1252,6 +1386,24 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     result = substring( val = repeat( val = lv_pad
                                       occ = lv_missing )
                         len = lv_missing ) && result.
+  ENDMETHOD.
+
+  METHOD check_abap_cloud.
+
+    IF gv_check_cloud_cached = abap_true.
+      result = gv_check_cloud.
+      RETURN.
+    ENDIF.
+
+    TRY.
+        cl_abap_typedescr=>describe_by_name( `T100` ).
+        gv_check_cloud = abap_false.
+      CATCH cx_root.
+        gv_check_cloud = abap_true.
+    ENDTRY.
+    gv_check_cloud_cached = abap_true.
+    result = gv_check_cloud.
+
   ENDMETHOD.
 
   METHOD sy_get.
@@ -2195,6 +2347,383 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
       INSERT lv_cp INTO TABLE result.
 
     ENDWHILE.
+
+  ENDMETHOD.
+
+  METHOD c_escape_xml.
+
+    " one CA scan up front: replace( occ = 0 ) copies the whole string on
+    " every call even when nothing matches, and a value without any special
+    " character is the COMMON case - that made every attribute value pay for
+    " seven full copies. A value that does carry one still runs all seven
+    " replaces below, unchanged
+    IF gv_xml_escape_specials IS INITIAL.
+      " the XML-illegal control characters as one string, so the CA scan
+      " stays a single statement; built from their UTF-8 bytes. Behind them
+      " the two non-characters U+FFFE and U+FFFF (EF BF BE, EF BF BF): a
+      " legacy long text through a broken codepage conversion carries them,
+      " and the XMLView parser refuses the whole document for one of them
+      TRY.
+          gv_xml_escape_controls = conv_get_string_by_xstring(
+              CONV xstring( `000102030405060708` && `0B0C` && `0E0F101112131415161718191A1B1C1D1E1F`
+                            && `EFBFBE` && `EFBFBF` ) ).
+        CATCH z2ui5_cx_pdf_error.
+          " No codepage API here (UNSUPPORTED_CODEPAGE_API). Degrade instead of
+          " failing: the set stays empty, the CA scan below then matches no
+          " control character and the drop loop never runs, while `&`, `<`, `>`,
+          " `"`, newline, CR and tab are escaped exactly as before. Dropping
+          " those 30 exotic bytes is a repair for legacy long texts, not a
+          " correctness requirement of the view - so losing it must not cost
+          " the render. Before this, a missing class raised out of the utility
+          " and took down every view on the first escape of the process.
+          CLEAR gv_xml_escape_controls.
+      ENDTRY.
+      gv_xml_escape_specials = `&<>"`
+          && cv_char_util_newline
+          && cv_char_util_cr_lf(1)
+          && cv_char_util_horizontal_tab
+          && gv_xml_escape_controls.
+    ENDIF.
+    result = val.
+    IF result NA gv_xml_escape_specials.
+      RETURN.
+    ENDIF.
+
+    result = replace( val  = result
+                      sub  = `&`
+                      with = `&amp;`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = `<`
+                      with = `&lt;`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = `>`
+                      with = `&gt;`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = `"`
+                      with = `&quot;`
+                      occ  = 0 ).
+    " whitespace as character references - a literal LF/CR/TAB in an attribute
+    " value is turned into a plain space by XML attribute-value normalization,
+    " so line breaks (e.g. a two-line noDataText) would silently disappear
+    result = replace( val  = result
+                      sub  = cv_char_util_newline
+                      with = `&#xA;`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = cv_char_util_cr_lf(1)
+                      with = `&#xD;`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = cv_char_util_horizontal_tab
+                      with = `&#x9;`
+                      occ  = 0 ).
+
+    " what is left of the control range is illegal in XML 1.0 outright -
+    " U+0000-U+0008, U+000B, U+000C, U+000E-U+001F cannot even be written
+    " as character references, and UI5's XMLView parser rejects the whole
+    " document over one such byte (a form feed or record separator out of a
+    " legacy long text blanks the view). They carry no meaning in an
+    " attribute value, so they are dropped. Only reached for a value that
+    " passed the CA scan above - see gv_xml_escape_specials
+    IF result CA gv_xml_escape_controls.
+      " one replace per character, no regex: [[:cntrl:]] is not a class every
+      " runtime this code runs on knows (the transpiled one left every byte
+      " in place), and this branch is the rare one
+      DATA(lv_off) = 0.
+      DATA(lv_len) = strlen( gv_xml_escape_controls ).
+      WHILE lv_off < lv_len.
+        result = replace( val  = result
+                          sub  = gv_xml_escape_controls+lv_off(1)
+                          with = ``
+                          occ  = 0 ).
+        lv_off = lv_off + 1.
+      ENDWHILE.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD num_round.
+
+    DATA lv_factor TYPE decfloat34 VALUE 1.
+
+    DO decimals TIMES.
+      lv_factor = lv_factor * 10.
+    ENDDO.
+
+    DATA lv_sign TYPE decfloat34 VALUE 1.
+    IF val < 0.
+      lv_sign = -1.
+    ENDIF.
+
+    DATA(lv_abs) = val * lv_sign * lv_factor.
+    DATA lv_rounded TYPE decfloat34.
+    DATA lv_half TYPE decfloat34 VALUE '0.5'.
+    DATA(lv_mode) = to_upper( CONV string( mode ) ).
+
+    lv_rounded = trunc( lv_abs ).
+
+    DATA(lv_frac) = frac( lv_abs ).
+
+    CASE lv_mode.
+      WHEN `UP`.
+        IF lv_frac > 0.
+          lv_rounded = lv_rounded + 1.
+        ENDIF.
+      WHEN `DOWN`.
+        " truncation is already rounding toward zero
+      WHEN `CEILING`.
+        " toward plus infinity: away from zero for a positive value only
+        IF lv_frac > 0 AND lv_sign > 0.
+          lv_rounded = lv_rounded + 1.
+        ENDIF.
+      WHEN `FLOOR`.
+        " toward minus infinity: away from zero for a negative value only
+        IF lv_frac > 0 AND lv_sign < 0.
+          lv_rounded = lv_rounded + 1.
+        ENDIF.
+      WHEN `HALF_DOWN`.
+        IF lv_frac > lv_half.
+          lv_rounded = lv_rounded + 1.
+        ENDIF.
+      WHEN `HALF_EVEN`.
+        " the tie goes to the even neighbour
+        IF lv_frac > lv_half
+            OR ( lv_frac = lv_half AND frac( lv_rounded / 2 ) <> 0 ).
+          lv_rounded = lv_rounded + 1.
+        ENDIF.
+      WHEN OTHERS.
+        IF lv_frac >= lv_half.
+          lv_rounded = lv_rounded + 1.
+        ENDIF.
+    ENDCASE.
+
+    " no minus sign on a result that rounded to zero
+    IF lv_rounded = 0.
+      result = 0.
+      RETURN.
+    ENDIF.
+
+    result = lv_rounded * lv_sign / lv_factor.
+
+  ENDMETHOD.
+
+  METHOD cur_get_decimals.
+
+    DATA lv_tab TYPE string.
+
+    DATA(lv_curr) = to_upper( c_trim( val ) ).
+    result = 2.
+
+    TRY.
+        lv_tab = `TCURX`.
+        SELECT SINGLE currdec FROM (lv_tab) WHERE currkey = @lv_curr INTO @result.
+        IF sy-subrc <> 0.
+          result = 2.
+        ENDIF.
+      CATCH cx_root.
+        TRY.
+            lv_tab = `I_CURRENCY`.
+            SELECT SINGLE decimals FROM (lv_tab) WHERE currency = @lv_curr INTO @result.
+            IF sy-subrc <> 0.
+              result = 2.
+            ENDIF.
+          CATCH cx_root.
+            result = 2.
+        ENDTRY.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD cur_amount_to_external.
+
+    DATA(lv_dec) = decimals.
+    IF lv_dec < 0.
+      lv_dec = cur_get_decimals( currency ).
+    ENDIF.
+
+    DATA lv_factor TYPE decfloat34 VALUE 1.
+
+    IF lv_dec < 2.
+      DO 2 - lv_dec TIMES.
+        lv_factor = lv_factor * 10.
+      ENDDO.
+      result = val * lv_factor.
+    ELSEIF lv_dec > 2.
+      DO lv_dec - 2 TIMES.
+        lv_factor = lv_factor * 10.
+      ENDDO.
+      result = val / lv_factor.
+    ELSE.
+      result = val * lv_factor.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD conv_get_text_by_user.
+
+    DATA lv_value    TYPE decfloat34.
+    DATA lv_decimals TYPE i.
+    DATA lv_text     TYPE string.
+    DATA lr_number   TYPE REF TO data.
+
+    FIELD-SYMBOLS <number> TYPE any.
+
+    DATA(lv_kind) = rtti_get_type_kind( val ).
+
+    IF lv_kind = cv_typedescr_typekind_date.
+      DATA lv_date TYPE d.
+      lv_date = val.
+      IF lv_date IS NOT INITIAL.
+        result = |{ lv_date DATE = USER }|.
+      ENDIF.
+      RETURN.
+    ENDIF.
+
+    IF lv_kind = cv_typedescr_typekind_time.
+      DATA lv_time TYPE t.
+      lv_time = val.
+      result = |{ lv_time TIME = USER }|.
+      RETURN.
+    ENDIF.
+
+    " a number, or a text that is one: what is no number stays as it is
+    IF val IS INITIAL AND ( lv_kind = cv_typedescr_typekind_char OR lv_kind = cv_typedescr_typekind_string ).
+      RETURN.
+    ENDIF.
+    TRY.
+        lv_value = val.
+      CATCH cx_root.
+        result = |{ val }|.
+        RETURN.
+    ENDTRY.
+
+    lv_decimals = decimals.
+    IF currency IS NOT INITIAL.
+      lv_value = cur_amount_to_external( val      = lv_value
+                                         currency = currency ).
+      IF lv_decimals < 0.
+        lv_decimals = cur_get_decimals( currency ).
+      ENDIF.
+    ELSEIF unit IS NOT INITIAL AND lv_decimals < 0.
+      lv_decimals = unit_get_decimals( unit ).
+    ENDIF.
+
+    IF lv_decimals < 0.
+      " as many decimals as the value has, without the zeros at its end
+      lv_text = |{ lv_value }|.
+      DATA(lv_dot) = find( val = lv_text
+                           sub = `.` ).
+      lv_decimals = 0.
+      IF lv_dot >= 0 AND find( val = lv_text
+                               sub = `E` ) < 0.
+        lv_decimals = strlen( lv_text ) - lv_dot - 1.
+      ENDIF.
+    ENDIF.
+    IF lv_decimals > 14.
+      lv_decimals = 14.
+    ENDIF.
+
+    " a packed number of that many decimals: NUMBER = USER shows all of
+    " them, with the separators of the user
+    CREATE DATA lr_number TYPE p LENGTH 16 DECIMALS lv_decimals.
+    ASSIGN lr_number->* TO <number>.
+    <number> = num_round( val      = lv_value
+                          decimals = lv_decimals ).
+    result = |{ <number> NUMBER = USER }|.
+
+  ENDMETHOD.
+
+  METHOD unit_get_decimals.
+
+    DATA lr_row TYPE REF TO data.
+    FIELD-SYMBOLS <row>  TYPE any.
+    FIELD-SYMBOLS <comp> TYPE any.
+
+    result = -1.
+    DATA(lv_key) = to_upper( c_trim( unit ) ).
+    IF lv_key IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    TRY.
+        IF check_abap_cloud( ) = abap_true.
+          DATA(lv_tab) = `I_UNITOFMEASURE`.
+        ELSE.
+          lv_tab = `T006`.
+        ENDIF.
+        CREATE DATA lr_row TYPE (lv_tab).
+        ASSIGN lr_row->* TO <row>.
+        IF check_abap_cloud( ) = abap_true.
+          SELECT SINGLE *
+            FROM (lv_tab)
+            WHERE unitofmeasure = @lv_key
+            INTO CORRESPONDING FIELDS OF @<row>.
+        ELSE.
+          SELECT SINGLE *
+            FROM (lv_tab)
+            WHERE msehi = @lv_key
+            INTO CORRESPONDING FIELDS OF @<row>.
+        ENDIF.
+        IF sy-subrc <> 0.
+          RETURN.
+        ENDIF.
+        " the decimals for display - the view names them one way, T006 another
+        ASSIGN COMPONENT `UNITOFMEASUREDSPNMBROFDCMLS` OF STRUCTURE <row> TO <comp>.
+        IF <comp> IS NOT ASSIGNED.
+          ASSIGN COMPONENT `DECAN` OF STRUCTURE <row> TO <comp>.
+        ENDIF.
+        IF <comp> IS ASSIGNED.
+          result = <comp>.
+        ENDIF.
+      CATCH cx_root ##NO_HANDLER.
+        " no table to read - unknown
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD hash_calculate.
+
+    DATA lv_class TYPE string.
+    DATA lv_alg   TYPE c LENGTH 10.
+    DATA lv_data  TYPE string.
+
+    lv_alg = to_upper( c_trim( algorithm ) ).
+    lv_data = val.
+
+    TRY.
+        lv_class = `CL_ABAP_MESSAGE_DIGEST`.
+        CALL METHOD (lv_class)=>(`CALCULATE_HASH_FOR_CHAR`)
+          EXPORTING
+            if_algorithm  = lv_alg
+            if_data       = lv_data
+          IMPORTING
+            ef_hashstring = result.
+      CATCH cx_root.
+        x_raise( `HASH_CALCULATION_FAILED` ).
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD hash_calculate_raw.
+
+    DATA lv_class TYPE string.
+    DATA lv_alg   TYPE c LENGTH 10.
+
+    lv_alg = to_upper( c_trim( algorithm ) ).
+    TRY.
+        lv_class = `CL_ABAP_MESSAGE_DIGEST`.
+        CALL METHOD (lv_class)=>(`CALCULATE_HASH_FOR_RAW`)
+          EXPORTING
+            if_algorithm   = lv_alg
+            if_data        = val
+          IMPORTING
+            ef_hashxstring = result.
+      CATCH cx_root.
+        x_raise( `HASH_CALCULATION_FAILED` ).
+    ENDTRY.
 
   ENDMETHOD.
 
