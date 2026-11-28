@@ -133,7 +133,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<l:Splitter` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `ADD_TABLE` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<SegmentedButton` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = 9 act = count( val = lv_view sub = `<MenuItem` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 14 act = count( val = lv_view sub = `<MenuItem` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<core:HTML` ) ).
 
 

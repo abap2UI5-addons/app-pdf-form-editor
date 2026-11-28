@@ -39,13 +39,17 @@ Forms, no spool, no external service.
   is what the form can name: an attribute typed there is a field at once - a click puts it
   into the selected text, makes a table the source of a table element or adds a column - and
   the preview prints with sample values for it. The class need not exist anywhere.
-- **Nine samples** to start from (`Samples`). Office: a delivery note that flows and the same
-  one drawn, an invoice with a logo and totals that follow its table, a business letter, a
-  certificate in landscape. Logistics: a pick list (storage bins in the order of the way, the
+- **Fourteen samples** to start from (`Samples`), in four groups. Sales (SD): a delivery note
+  that flows and the same one drawn, a quotation, an order confirmation (sold-to and ship-to,
+  the barcode of the order), an invoice. Finance (FI): a dunning letter (overdue items, days in
+  arrears, charges, the amount due), a statement of account (the postings between an opening and
+  a closing balance), a payment advice (the invoices a payment settles, cash discount, the
+  barcode of the payment). Logistics: a pick list (storage bins in the order of the way, the
   barcodes of the list and of the delivery), a goods receipt with its put-away (a barcode in
   the flow, handling units and destination bins), a pallet label (SSCC and GS1-128, A5) and a
-  storage bin label (A5 landscape). The logistics documents and the invoice carry the logo of
-  abap2UI5.
+  storage bin label (A5 landscape). Office: a business letter, a certificate. The documents
+  carry the logo of abap2UI5; their fields have the names SAP gives them (`VBELN`, `KUNNR`,
+  `BELNR`, `NETWR`).
 - **A check of the definition** above the code: no class, no `ENDCLASS`, no interface of a form,
   a structure that is not closed, an attribute declared twice - and a type that is neither the
   class's nor the system's.
@@ -151,7 +155,7 @@ The canvas is the control `PdfDesigner` of
 draws: the form stays the ABAP structure it is, and the PDF is written by the ABAP engine,
 never by the browser.
 
-- Seven of the samples are drawn; `Layout` in the form properties switches a form over.
+- Eight of the samples are drawn; `Layout` in the form properties switches a form over.
   `Printout` shows the PDF instead of the canvas.
 - The editor hands the canvas the elements as flat rows (`mt_design`, of the type
   `z2ui5_cl_cci_pdf_designer=>ty_t_element`). The control writes the rows the user changed
@@ -203,6 +207,81 @@ from `main` with GitHub Pages - once Pages is switched on in the repository sett
 
 Everything except the editor, the source class and the samples is a renamed copy of a class of
 [abap-util](https://github.com/abap-util/abap-util) - see [AGENTS.md](AGENTS.md).
+
+## Where it comes from
+
+The editor grew out of the [abap2UI5](https://github.com/abap2UI5/abap2UI5) ecosystem, in
+steps:
+
+1. **A PDF writer in plain ABAP** in [abap-util](https://github.com/abap-util/abap-util), the
+   catalog of utilities the abap2UI5 addons share: objects, streams and the cross-reference
+   table of the file format, the standard fonts with their metrics, an embedded TrueType font,
+   JPEG and PNG, text that wraps, tables over several pages.
+2. **A form as data** on top of it (`zabaputil_cl_pdf_form`): a list of elements with
+   placeholders, printed from a structure - what Smart Forms and Adobe forms keep in a
+   repository object, as one ABAP structure.
+3. **An editor** for that structure as an abap2UI5 app - and a canvas to draw on, the
+   Designer of [pdfme](https://pdfme.com), first as a control of this repository, then as
+   `PdfDesigner` in [custom-controls](https://github.com/abap2UI5-addons/custom-controls).
+4. **A form is a class**: no table to store it in - the form is the text a method of its data
+   class returns, so it is transported, versioned and compared like any other source.
+5. **A playground** like the one of abap2UI5: the definition of the class as source on the
+   left, the form built on it, the class copied out - also
+   [without a system](#the-editor-without-a-system), in the browser.
+6. **The documents of the processes** a form is printed in - sales, finance, the warehouse -
+   and what they need: barcodes (Code 128, GS1-128), a logo, a draft that is kept.
+
+The PDF engine stays in abap-util and is copied here (see [The classes](#the-classes)); a fix
+to it is made there first.
+
+## Open source projects and sources
+
+What the editor is built on, what it is checked with, and the specifications it follows.
+
+**Built on**
+
+| Project | Licence | What for |
+|---|---|---|
+| [abap2UI5](https://github.com/abap2UI5/abap2UI5) | MIT | the framework the editor is an app of |
+| [abap-util](https://github.com/abap-util/abap-util) | MIT | the master of the PDF engine, the form and the barcodes - copied here |
+| [custom-controls](https://github.com/abap2UI5-addons/custom-controls) | MIT | `PdfDesigner`, the canvas of an absolute form |
+| [pdfme](https://pdfme.com) ([GitHub](https://github.com/pdfme/pdfme)) | MIT | the Designer the canvas is - with React, Ant Design, pdf-lib, fontkit, bwip-js and the other packages it brings along; their licences are listed in custom-controls (`LICENSES-THIRD-PARTY.txt`) |
+| [OpenUI5](https://github.com/SAP/openui5) / SAPUI5 | Apache 2.0 | the controls of the editor, `sap.ui.codeeditor` (with [Ace](https://ace.c9.io), BSD) for the source |
+| the logo of abap2UI5 | - | printed by the samples, from the site of abap2UI5-addons |
+
+**The editor without a system** (`web/`)
+
+| Project | Licence | What for |
+|---|---|---|
+| [abaplint transpiler](https://github.com/abaplint/transpiler), [@abaplint/runtime](https://www.npmjs.com/package/@abaplint/runtime) | MIT | ABAP as JavaScript in the browser |
+| [open-abap-core](https://github.com/open-abap/open-abap-core), [express-icf-shim](https://github.com/open-abap/express-icf-shim) | MIT | the standard classes and the HTTP handling the transpiled ABAP calls |
+| [@abap2ui5/node-runtime](https://www.npmjs.com/package/@abap2ui5/node-runtime) | MIT | abap2UI5 transpiled - here packed from `main` |
+| [abap2UI5/browser-demo](https://github.com/abap2UI5/browser-demo) | MIT | the recipe of the static site |
+| [sql.js](https://github.com/sql-js/sql.js) | MIT | the database of the backend in the browser |
+| [pako](https://github.com/nodeca/pako) | MIT and Zlib | the compression of the PDF streams |
+| [webpack](https://webpack.js.org) | MIT | the bundle |
+
+**Checked with**
+
+| Project | Licence | What for |
+|---|---|---|
+| [abaplint](https://github.com/abaplint/abaplint) | MIT | Standard ABAP, ABAP Cloud, the 7.02 downport |
+| [abap2UI5 linter](https://github.com/abap2UI5/linter) | MIT | the views the editor builds, rendered headless |
+| [@abap2ui5/mcp-server](https://github.com/abap2UI5/mcp-server) | MIT | the ABAP Unit tests in the transpiled backend |
+| [Playwright](https://playwright.dev) | Apache 2.0 | the browser smoke of the site |
+| [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (ZXing-C++, Apache 2.0) | MIT | reads the printed barcodes back, while they were developed |
+| [bwip-js](https://github.com/metafloor/bwip-js) | MIT | the symbol table of Code 128 was compared with its own |
+
+**Specifications**
+
+- PDF 1.4 - the file format the engine writes (Adobe, *PDF Reference*, third edition; ISO 32000-1
+  is its successor)
+- the Adobe font metrics (AFM) of the 14 standard fonts - the widths of Helvetica, Times and
+  Courier, which Adobe lets everybody use, copy and distribute
+- TrueType (`head`, `hhea`, `hmtx`, `cmap`) for an embedded font; PNG (ISO/IEC 15948) and
+  JPEG/JFIF for images; zlib and deflate (RFC 1950, RFC 1951) for the streams
+- Code 128 (ISO/IEC 15417) and the GS1 General Specifications - GS1-128, the application
+  identifiers and their lengths, the SSCC and the GS1 logistic label the pallet label follows
 
 ## What is missing
 

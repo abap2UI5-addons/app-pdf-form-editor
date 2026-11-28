@@ -10,10 +10,14 @@ CLASS z2ui5_cl_pdf_samples DEFINITION
     " of the classes exists; a sample is its source, like a class somebody
     " imports.
     "
-    " Office documents, and the documents of a warehouse: a pick list, a
-    " goods receipt, the label of a pallet and that of a storage bin - with
-    " barcodes to scan (Code 128, GS1-128 for the SSCC) and the logo of
-    " abap2UI5, which the form carries as bytes.
+    " The documents of the processes a form is printed in - sales (SD): a
+    " delivery note, a quotation, an order confirmation, an invoice;
+    " finance (FI): a dunning letter, a statement of account, a payment
+    " advice; the warehouse: a pick list, a goods receipt, the label of a
+    " pallet and that of a storage bin; and two of an office. With barcodes
+    " to scan (Code 128, GS1-128 for the SSCC) and the logo of abap2UI5,
+    " which the form carries as bytes. The names of the fields are those of
+    " SAP where a reader knows them: VBELN, KUNNR, BELNR, NETWR.
 
     CONSTANTS:
       BEGIN OF cs_id,
@@ -22,18 +26,31 @@ CLASS z2ui5_cl_pdf_samples DEFINITION
         invoice         TYPE string VALUE `INVOICE`,
         letter          TYPE string VALUE `LETTER`,
         certificate     TYPE string VALUE `CERTIFICATE`,
+        quotation       TYPE string VALUE `QUOTATION`,
+        order_confirm   TYPE string VALUE `ORDER_CONFIRMATION`,
+        dunning         TYPE string VALUE `DUNNING`,
+        statement       TYPE string VALUE `STATEMENT`,
+        payment_advice  TYPE string VALUE `PAYMENT_ADVICE`,
         pick_list       TYPE string VALUE `PICK_LIST`,
         goods_receipt   TYPE string VALUE `GOODS_RECEIPT`,
         pallet_label    TYPE string VALUE `PALLET_LABEL`,
         bin_label       TYPE string VALUE `BIN_LABEL`,
       END OF cs_id.
 
+    CONSTANTS:
+      BEGIN OF cs_group,
+        sales     TYPE string VALUE `Sales`,
+        finance   TYPE string VALUE `Finance`,
+        logistics TYPE string VALUE `Logistics`,
+        office    TYPE string VALUE `Office`,
+      END OF cs_group.
+
     TYPES:
       BEGIN OF ty_s_sample,
         id    TYPE string,
         title TYPE string,
         info  TYPE string,
-        "! Office or Logistics
+        "! one of cs_group
         group TYPE string,
       END OF ty_s_sample.
     TYPES ty_t_sample TYPE STANDARD TABLE OF ty_s_sample WITH EMPTY KEY.
@@ -90,6 +107,21 @@ CLASS z2ui5_cl_pdf_samples DEFINITION
     CLASS-METHODS form_certificate
       RETURNING
         VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
+    CLASS-METHODS form_quotation
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
+    CLASS-METHODS form_order_confirmation
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
+    CLASS-METHODS form_dunning
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
+    CLASS-METHODS form_statement
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
+    CLASS-METHODS form_payment_advice
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
     CLASS-METHODS form_pick_list
       RETURNING
         VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
@@ -111,24 +143,34 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   METHOD list.
 
     result = VALUE #(
-        ( id = cs_id-delivery        title = `Delivery note`              group = `Office`
+        ( id = cs_id-delivery        title = `Delivery note`                group = cs_group-sales
           info = `Flow: texts and a table follow each other down the page` )
-        ( id = cs_id-delivery_canvas title = `Delivery note, drawn`       group = `Office`
+        ( id = cs_id-delivery_canvas title = `Delivery note, drawn`         group = cs_group-sales
           info = `Canvas: the same note with every element at its position` )
-        ( id = cs_id-invoice         title = `Invoice with a logo`        group = `Office`
+        ( id = cs_id-quotation       title = `Quotation`                    group = cs_group-sales
+          info = `Flow: prices and values of the items, the total, validity and terms` )
+        ( id = cs_id-order_confirm   title = `Order confirmation`           group = cs_group-sales
+          info = `Canvas: sold-to and ship-to, the dates of delivery, totals below the table` )
+        ( id = cs_id-invoice         title = `Invoice`                      group = cs_group-sales
           info = `Canvas: a logo, a table of amounts, and totals that follow where it ends` )
-        ( id = cs_id-letter          title = `Business letter`            group = `Office`
-          info = `Flow: an address window and paragraphs, no table` )
-        ( id = cs_id-certificate     title = `Certificate`                group = `Office`
-          info = `Canvas: A4 landscape, a frame, centred texts in several sizes` )
-        ( id = cs_id-pick_list       title = `Pick list`                  group = `Logistics`
+        ( id = cs_id-dunning         title = `Dunning letter`               group = cs_group-finance
+          info = `Flow: the overdue items with their days in arrears, fees and the amount due` )
+        ( id = cs_id-statement       title = `Statement of account`         group = cs_group-finance
+          info = `Canvas: the postings of a period between the opening and the closing balance` )
+        ( id = cs_id-payment_advice  title = `Payment advice`               group = cs_group-finance
+          info = `Flow: the invoices a payment settles, cash discount, the barcode of the payment` )
+        ( id = cs_id-pick_list       title = `Pick list`                    group = cs_group-logistics
           info = `Canvas: bins in the order of the way, barcodes of the list and the delivery` )
-        ( id = cs_id-goods_receipt   title = `Goods receipt and put-away` group = `Logistics`
+        ( id = cs_id-goods_receipt   title = `Goods receipt and put-away`   group = cs_group-logistics
           info = `Flow: a barcode in the flow, handling units and their destination bins` )
-        ( id = cs_id-pallet_label    title = `Pallet label (SSCC)`        group = `Logistics`
+        ( id = cs_id-pallet_label    title = `Pallet label (SSCC)`          group = cs_group-logistics
           info = `Canvas: A5, sender and ship-to, GS1-128 barcodes of the SSCC and the content` )
-        ( id = cs_id-bin_label       title = `Storage bin label`          group = `Logistics`
-          info = `Canvas: A5 landscape, the bin large and as a barcode to scan` ) ).
+        ( id = cs_id-bin_label       title = `Storage bin label`            group = cs_group-logistics
+          info = `Canvas: A5 landscape, the bin large and as a barcode to scan` )
+        ( id = cs_id-letter          title = `Business letter`              group = cs_group-office
+          info = `Flow: an address window and paragraphs, no table` )
+        ( id = cs_id-certificate     title = `Certificate`                  group = cs_group-office
+          info = `Canvas: A4 landscape, a frame, centred texts in several sizes` ) ).
 
   ENDMETHOD.
 
@@ -242,6 +284,171 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
               |    DATA issuer         TYPE string.\n| &&
               |    DATA certificate_no TYPE string.\n| ).
 
+      WHEN cs_id-quotation.
+        result = class_of(
+            name         = `zcl_quotation`
+            declarations =
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_partner,\n| &&
+              |        name     TYPE string,\n| &&
+              |        street   TYPE string,\n| &&
+              |        postcode TYPE string,\n| &&
+              |        city     TYPE string,\n| &&
+              |      END OF ty_s_partner.\n| &&
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_item,\n| &&
+              |        posnr  TYPE i,\n| &&
+              |        matnr  TYPE string,\n| &&
+              |        arktx  TYPE string,\n| &&
+              |        kwmeng TYPE p LENGTH 8 DECIMALS 2,\n| &&
+              |        vrkme  TYPE string,\n| &&
+              |        netpr  TYPE p LENGTH 8 DECIMALS 2,\n| &&
+              |        netwr  TYPE p LENGTH 8 DECIMALS 2,\n| &&
+              |      END OF ty_s_item.\n| &&
+              |    TYPES ty_t_item TYPE STANDARD TABLE OF ty_s_item WITH DEFAULT KEY.\n\n| &&
+              |    " the quotation, valid from ANGDT to BNDDT\n| &&
+              |    DATA vbeln    TYPE string.\n| &&
+              |    DATA angdt    TYPE d.\n| &&
+              |    DATA bnddt    TYPE d.\n| &&
+              |    DATA kunnr    TYPE string.\n| &&
+              |    DATA customer TYPE ty_s_partner.\n| &&
+              |    DATA contact  TYPE string.\n| &&
+              |    DATA t_items  TYPE ty_t_item.\n| &&
+              |    DATA netwr    TYPE p LENGTH 8 DECIMALS 2.\n| &&
+              |    DATA waerk    TYPE string.\n| &&
+              |    DATA terms    TYPE string.\n| &&
+              |    DATA incoterm TYPE string.\n| ).
+
+      WHEN cs_id-order_confirm.
+        result = class_of(
+            name         = `zcl_order_confirmation`
+            declarations =
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_partner,\n| &&
+              |        name     TYPE string,\n| &&
+              |        street   TYPE string,\n| &&
+              |        postcode TYPE string,\n| &&
+              |        city     TYPE string,\n| &&
+              |      END OF ty_s_partner.\n| &&
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_item,\n| &&
+              |        posnr  TYPE i,\n| &&
+              |        matnr  TYPE string,\n| &&
+              |        arktx  TYPE string,\n| &&
+              |        kwmeng TYPE p LENGTH 8 DECIMALS 2,\n| &&
+              |        vrkme  TYPE string,\n| &&
+              |        edatu  TYPE d,\n| &&
+              |        netwr  TYPE p LENGTH 8 DECIMALS 2,\n| &&
+              |      END OF ty_s_item.\n| &&
+              |    TYPES ty_t_item TYPE STANDARD TABLE OF ty_s_item WITH DEFAULT KEY.\n\n| &&
+              |    " the sales order, and the order of the customer it confirms\n| &&
+              |    DATA vbeln   TYPE string.\n| &&
+              |    DATA audat   TYPE d.\n| &&
+              |    DATA bstnk   TYPE string.\n| &&
+              |    DATA bstdk   TYPE d.\n| &&
+              |    DATA kunnr   TYPE string.\n| &&
+              |    DATA sold_to TYPE ty_s_partner.\n| &&
+              |    DATA ship_to TYPE ty_s_partner.\n| &&
+              |    DATA t_items TYPE ty_t_item.\n| &&
+              |    DATA netwr   TYPE p LENGTH 8 DECIMALS 2.\n| &&
+              |    DATA mwsbp   TYPE p LENGTH 8 DECIMALS 2.\n| &&
+              |    DATA total   TYPE p LENGTH 8 DECIMALS 2.\n| &&
+              |    DATA waerk   TYPE string.\n| ).
+
+      WHEN cs_id-dunning.
+        result = class_of(
+            name         = `zcl_dunning_letter`
+            declarations =
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_partner,\n| &&
+              |        name     TYPE string,\n| &&
+              |        street   TYPE string,\n| &&
+              |        postcode TYPE string,\n| &&
+              |        city     TYPE string,\n| &&
+              |      END OF ty_s_partner.\n| &&
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_item,\n| &&
+              |        belnr TYPE string,\n| &&
+              |        bldat TYPE d,\n| &&
+              |        faedt TYPE d,\n| &&
+              |        verzn TYPE i,\n| &&
+              |        wrbtr TYPE p LENGTH 8 DECIMALS 2,\n| &&
+              |      END OF ty_s_item.\n| &&
+              |    TYPES ty_t_item TYPE STANDARD TABLE OF ty_s_item WITH DEFAULT KEY.\n\n| &&
+              |    " the open items of a customer, dunned on LAUFD at level MAHNS\n| &&
+              |    DATA kunnr     TYPE string.\n| &&
+              |    DATA customer  TYPE ty_s_partner.\n| &&
+              |    DATA laufd     TYPE d.\n| &&
+              |    DATA mahns     TYPE i.\n| &&
+              |    DATA t_items   TYPE ty_t_item.\n| &&
+              |    DATA open      TYPE p LENGTH 8 DECIMALS 2.\n| &&
+              |    DATA fees      TYPE p LENGTH 8 DECIMALS 2.\n| &&
+              |    DATA total_due TYPE p LENGTH 8 DECIMALS 2.\n| &&
+              |    DATA waers     TYPE string.\n| &&
+              |    DATA pay_until TYPE d.\n| &&
+              |    DATA iban      TYPE string.\n| ).
+
+      WHEN cs_id-statement.
+        result = class_of(
+            name         = `zcl_account_statement`
+            declarations =
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_partner,\n| &&
+              |        name     TYPE string,\n| &&
+              |        street   TYPE string,\n| &&
+              |        postcode TYPE string,\n| &&
+              |        city     TYPE string,\n| &&
+              |      END OF ty_s_partner.\n| &&
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_item,\n| &&
+              |        budat  TYPE d,\n| &&
+              |        belnr  TYPE string,\n| &&
+              |        sgtxt  TYPE string,\n| &&
+              |        debit  TYPE p LENGTH 8 DECIMALS 2,\n| &&
+              |        credit TYPE p LENGTH 8 DECIMALS 2,\n| &&
+              |      END OF ty_s_item.\n| &&
+              |    TYPES ty_t_item TYPE STANDARD TABLE OF ty_s_item WITH DEFAULT KEY.\n\n| &&
+              |    " the postings of the account KUNNR from DATE_FROM to DATE_TO\n| &&
+              |    DATA kunnr     TYPE string.\n| &&
+              |    DATA customer  TYPE ty_s_partner.\n| &&
+              |    DATA date_from TYPE d.\n| &&
+              |    DATA date_to   TYPE d.\n| &&
+              |    DATA opening   TYPE p LENGTH 8 DECIMALS 2.\n| &&
+              |    DATA closing   TYPE p LENGTH 8 DECIMALS 2.\n| &&
+              |    DATA waers     TYPE string.\n| &&
+              |    DATA t_items   TYPE ty_t_item.\n| ).
+
+      WHEN cs_id-payment_advice.
+        result = class_of(
+            name         = `zcl_payment_advice`
+            declarations =
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_partner,\n| &&
+              |        name     TYPE string,\n| &&
+              |        street   TYPE string,\n| &&
+              |        postcode TYPE string,\n| &&
+              |        city     TYPE string,\n| &&
+              |      END OF ty_s_partner.\n| &&
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_item,\n| &&
+              |        xblnr TYPE string,\n| &&
+              |        bldat TYPE d,\n| &&
+              |        wrbtr TYPE p LENGTH 8 DECIMALS 2,\n| &&
+              |        wskto TYPE p LENGTH 8 DECIMALS 2,\n| &&
+              |        net   TYPE p LENGTH 8 DECIMALS 2,\n| &&
+              |      END OF ty_s_item.\n| &&
+              |    TYPES ty_t_item TYPE STANDARD TABLE OF ty_s_item WITH DEFAULT KEY.\n\n| &&
+              |    " the payment VBLNR of the payment run of LAUFD, to a vendor\n| &&
+              |    DATA vblnr   TYPE string.\n| &&
+              |    DATA laufd   TYPE d.\n| &&
+              |    DATA lifnr   TYPE string.\n| &&
+              |    DATA vendor  TYPE ty_s_partner.\n| &&
+              |    DATA iban    TYPE string.\n| &&
+              |    DATA bic     TYPE string.\n| &&
+              |    DATA t_items TYPE ty_t_item.\n| &&
+              |    DATA total   TYPE p LENGTH 8 DECIMALS 2.\n| &&
+              |    DATA waers   TYPE string.\n| ).
+
       WHEN cs_id-pick_list.
         result = class_of(
             name         = `zcl_pick_list`
@@ -347,6 +554,16 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
         result = form_letter( ).
       WHEN cs_id-certificate.
         result = form_certificate( ).
+      WHEN cs_id-quotation.
+        result = form_quotation( ).
+      WHEN cs_id-order_confirm.
+        result = form_order_confirmation( ).
+      WHEN cs_id-dunning.
+        result = form_dunning( ).
+      WHEN cs_id-statement.
+        result = form_statement( ).
+      WHEN cs_id-payment_advice.
+        result = form_payment_advice( ).
       WHEN cs_id-pick_list.
         result = form_pick_list( ).
       WHEN cs_id-goods_receipt.
@@ -566,6 +783,252 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
         ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Number`
           x = 197 y = 172 w = 60 h = 5 font = `Helvetica` size = 9 align = `R` color = `666666`
           text = `No. {CERTIFICATE_NO}` ) ).
+
+  ENDMETHOD.
+
+  METHOD form_quotation.
+
+    result = z2ui5_cl_pdf_form=>new_form( ).
+    result-title = `Quotation`.
+    result-footer = `Quotation {VBELN} - page {page} of {pages}`.
+
+    " a flow: the items take as many pages as they need, the total and the
+    " terms follow where they end
+    result-t_element = VALUE #(
+        ( type = z2ui5_cl_pdf_form=>cs_type-image name = `Logo` fixed = abap_true every_page = abap_true
+          x = 172 y = 10 w = 18 h = 18 image = logo( ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Sender line` fixed = abap_true
+          x = 20 y = 45 w = 85 font = `Helvetica` size = 7 align = `L` color = `666666`
+          text = `ACME Corporation - Main Street 1 - 12345 Springfield` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Address` fixed = abap_true
+          x = 20 y = 50 w = 85 font = `Helvetica` size = 10 align = `L`
+          text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Data` fixed = abap_true
+          x = 125 y = 50 w = 65 font = `Helvetica` size = 9 align = `L`
+          text = |Quotation \{VBELN\}\nCustomer \{KUNNR\}\nDate \{ANGDT\}\nValid until \{BNDDT\}\nContact \{CONTACT\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space name = `Below the address` h = 75 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Headline`
+          font = `Helvetica-Bold` size = 16 align = `L` text = `Quotation {VBELN}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 3 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Introduction`
+          font = `Helvetica` size = 10 align = `L`
+          text = `Thank you for your inquiry. We are pleased to offer you the following items.` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 4 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-table name = `Items` source = `T_ITEMS`
+          font = `Helvetica` size = 9
+          t_column = VALUE #( ( name = `POSNR`  title = `Item`        width = 12 align = `R` )
+                              ( name = `MATNR`  title = `Material`    width = 28 align = `L` )
+                              ( name = `ARKTX`  title = `Description` width = 0  align = `L` )
+                              ( name = `KWMENG` title = `Quantity`    width = 20 align = `R` )
+                              ( name = `VRKME`  title = `Unit`        width = 12 align = `L` )
+                              ( name = `NETPR`  title = `Price`       width = 22 align = `R` )
+                              ( name = `NETWR`  title = `Value`       width = 24 align = `R` ) ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-line )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Total`
+          font = `Helvetica-Bold` size = 11 align = `R` text = `Total net value {NETWR} {WAERK}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 6 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Terms`
+          font = `Helvetica` size = 9 align = `L`
+          text = |Prices plus VAT. Terms of payment: \{TERMS\}. Incoterms: \{INCOTERM\}.\n| &&
+                 |This quotation is valid until \{BNDDT\}.| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 8 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Closing`
+          font = `Helvetica` size = 10 align = `L`
+          text = |We look forward to your order.\n\nKind regards\n\{CONTACT\}| ) ).
+
+  ENDMETHOD.
+
+  METHOD form_order_confirmation.
+
+    result = z2ui5_cl_pdf_form=>new_form( ).
+    result-title = `Order confirmation`.
+    result-footer = `Order {VBELN} - page {page} of {pages}`.
+    result-absolute = abap_true.
+
+    " sold-to and ship-to side by side, the barcode of the order for the
+    " goods receipt of the customer; the totals follow the table
+    result-t_element = VALUE #(
+        ( type = z2ui5_cl_pdf_form=>cs_type-image name = `Logo` every_page = abap_true
+          x = 20 y = 10 w = 18 h = 18 image = logo( ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Sender` every_page = abap_true
+          x = 120 y = 12 w = 70 h = 6 font = `Helvetica-Bold` size = 12 align = `R` color = `003366`
+          text = `ACME Corporation` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Sold-to`
+          x = 20 y = 40 w = 80 h = 22 font = `Helvetica` size = 10 align = `L`
+          text = |Sold-to\n\{SOLD_TO-NAME\}\n\{SOLD_TO-STREET\}\n\{SOLD_TO-POSTCODE\} \{SOLD_TO-CITY\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Ship-to`
+          x = 110 y = 40 w = 80 h = 22 font = `Helvetica` size = 10 align = `L`
+          text = |Ship-to\n\{SHIP_TO-NAME\}\n\{SHIP_TO-STREET\}\n\{SHIP_TO-POSTCODE\} \{SHIP_TO-CITY\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Headline`
+          x = 20 y = 72 w = 110 h = 8 font = `Helvetica-Bold` size = 16 align = `L`
+          text = `Order confirmation {VBELN}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-barcode name = `Order barcode`
+          x = 140 y = 68 w = 50 h = 14 font = `Helvetica` size = 7
+          text = `{VBELN}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-rect name = `Data box`
+          x = 20 y = 86 w = 170 h = 12 color = `BBBBBB` fill = `F2F2F2` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Data`
+          x = 24 y = 88 w = 162 h = 8 font = `Helvetica` size = 9 align = `L`
+          text = |Order date \{AUDAT\}    Customer \{KUNNR\}    Your order \{BSTNK\} of \{BSTDK\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-table name = `Items` source = `T_ITEMS`
+          x = 20 y = 104 w = 170 h = '32.5' font = `Helvetica` size = 9
+          t_column = VALUE #( ( name = `POSNR`  title = `Item`        width = 12 align = `R` )
+                              ( name = `MATNR`  title = `Material`    width = 26 align = `L` )
+                              ( name = `ARKTX`  title = `Description` width = 0  align = `L` )
+                              ( name = `KWMENG` title = `Quantity`    width = 20 align = `R` )
+                              ( name = `VRKME`  title = `Unit`        width = 12 align = `L` )
+                              ( name = `EDATU`  title = `Delivery`    width = 22 align = `L` )
+                              ( name = `NETWR`  title = `Value`       width = 24 align = `R` ) ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Net`
+          x = 110 y = 141 w = 80 h = 5 font = `Helvetica` size = 10 align = `R`
+          text = `Net value {NETWR} {WAERK}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Tax`
+          x = 110 y = 147 w = 80 h = 5 font = `Helvetica` size = 10 align = `R`
+          text = `VAT {MWSBP} {WAERK}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-line name = `Total rule`
+          x = 130 y = 153 w = 60 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Total`
+          x = 110 y = 155 w = 80 h = 6 font = `Helvetica-Bold` size = 12 align = `R`
+          text = `Total {TOTAL} {WAERK}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Thanks`
+          x = 20 y = 168 w = 170 h = 10 font = `Helvetica` size = 10 align = `L`
+          text = `Thank you for your order. We deliver on the dates above.` ) ).
+
+  ENDMETHOD.
+
+  METHOD form_dunning.
+
+    result = z2ui5_cl_pdf_form=>new_form( ).
+    result-title = `Payment reminder`.
+    result-footer = `Customer {KUNNR} - page {page} of {pages}`.
+
+    result-t_element = VALUE #(
+        ( type = z2ui5_cl_pdf_form=>cs_type-image name = `Logo` fixed = abap_true every_page = abap_true
+          x = 172 y = 10 w = 18 h = 18 image = logo( ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Sender line` fixed = abap_true
+          x = 20 y = 45 w = 85 font = `Helvetica` size = 7 align = `L` color = `666666`
+          text = `ACME Corporation - Accounts receivable - 12345 Springfield` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Address` fixed = abap_true
+          x = 20 y = 50 w = 85 font = `Helvetica` size = 10 align = `L`
+          text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Data` fixed = abap_true
+          x = 125 y = 50 w = 65 font = `Helvetica` size = 9 align = `L`
+          text = |Customer \{KUNNR\}\nDate \{LAUFD\}\nDunning level \{MAHNS\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space name = `Below the address` h = 75 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Headline`
+          font = `Helvetica-Bold` size = 16 align = `L` text = `Payment reminder` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 3 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Introduction`
+          font = `Helvetica` size = 10 align = `L`
+          text = |Dear \{CUSTOMER-NAME\}, according to our records the following items are overdue. | &&
+                 |Perhaps your payment has crossed this letter - then please disregard it.| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 4 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-table name = `Overdue items` source = `T_ITEMS`
+          font = `Helvetica` size = 9
+          t_column = VALUE #( ( name = `BELNR` title = `Document`       width = 30 align = `L` )
+                              ( name = `BLDAT` title = `Document date`  width = 30 align = `L` )
+                              ( name = `FAEDT` title = `Due on`         width = 30 align = `L` )
+                              ( name = `VERZN` title = `Days overdue`   width = 0  align = `R` )
+                              ( name = `WRBTR` title = `Amount`         width = 30 align = `R` ) ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-line )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Open`
+          font = `Helvetica` size = 10 align = `R` text = `Overdue {OPEN} {WAERS}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Fees`
+          font = `Helvetica` size = 10 align = `R` text = `Dunning charges {FEES} {WAERS}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Total due`
+          font = `Helvetica-Bold` size = 12 align = `R` text = `Amount due {TOTAL_DUE} {WAERS}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 6 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Payment`
+          font = `Helvetica` size = 10 align = `L`
+          text = `Please transfer the amount due by {PAY_UNTIL} to our account {IBAN}, stating your customer number.` ) ).
+
+  ENDMETHOD.
+
+  METHOD form_statement.
+
+    result = z2ui5_cl_pdf_form=>new_form( ).
+    result-title = `Statement of account`.
+    result-footer = `Account {KUNNR} - page {page} of {pages}`.
+    result-absolute = abap_true.
+
+    " the opening balance above the postings, the closing one follows them
+    result-t_element = VALUE #(
+        ( type = z2ui5_cl_pdf_form=>cs_type-image name = `Logo` every_page = abap_true
+          x = 20 y = 10 w = 18 h = 18 image = logo( ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Sender` every_page = abap_true
+          x = 120 y = 12 w = 70 h = 6 font = `Helvetica-Bold` size = 12 align = `R` color = `003366`
+          text = `ACME Corporation` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Address`
+          x = 20 y = 45 w = 85 h = 16 font = `Helvetica` size = 10 align = `L`
+          text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-rect name = `Account box`
+          x = 125 y = 42 w = 65 h = 22 color = `BBBBBB` fill = `F2F2F2` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Account`
+          x = 128 y = 45 w = 59 h = 16 font = `Helvetica` size = 9 align = `L`
+          text = |Account \{KUNNR\}\nFrom \{DATE_FROM\}\nTo \{DATE_TO\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Headline`
+          x = 20 y = 80 w = 170 h = 8 font = `Helvetica-Bold` size = 16 align = `L`
+          text = `Statement of account` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Opening balance`
+          x = 20 y = 92 w = 170 h = 5 font = `Helvetica` size = 10 align = `R`
+          text = `Opening balance {DATE_FROM}: {OPENING} {WAERS}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-table name = `Postings` source = `T_ITEMS`
+          x = 20 y = 100 w = 170 h = '32.5' font = `Helvetica` size = 9
+          t_column = VALUE #( ( name = `BUDAT`  title = `Posted`   width = 24 align = `L` )
+                              ( name = `BELNR`  title = `Document` width = 28 align = `L` )
+                              ( name = `SGTXT`  title = `Text`     width = 0  align = `L` )
+                              ( name = `DEBIT`  title = `Debit`    width = 28 align = `R` )
+                              ( name = `CREDIT` title = `Credit`   width = 28 align = `R` ) ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-line name = `Balance rule`
+          x = 130 y = 137 w = 60 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Closing balance`
+          x = 20 y = 139 w = 170 h = 6 font = `Helvetica-Bold` size = 11 align = `R`
+          text = `Closing balance {DATE_TO}: {CLOSING} {WAERS}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Note`
+          x = 20 y = 152 w = 170 h = 10 font = `Helvetica` size = 9 align = `L` color = `666666`
+          text = `Please check this statement. If we do not hear from you within 30 days, we take it as confirmed.` ) ).
+
+  ENDMETHOD.
+
+  METHOD form_payment_advice.
+
+    result = z2ui5_cl_pdf_form=>new_form( ).
+    result-title = `Payment advice`.
+    result-footer = `Payment {VBLNR} - page {page} of {pages}`.
+
+    result-t_element = VALUE #(
+        ( type = z2ui5_cl_pdf_form=>cs_type-image name = `Logo` fixed = abap_true every_page = abap_true
+          x = 172 y = 10 w = 18 h = 18 image = logo( ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Sender line` fixed = abap_true
+          x = 20 y = 45 w = 85 font = `Helvetica` size = 7 align = `L` color = `666666`
+          text = `ACME Corporation - Accounts payable - 12345 Springfield` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Address` fixed = abap_true
+          x = 20 y = 50 w = 85 font = `Helvetica` size = 10 align = `L`
+          text = |\{VENDOR-NAME\}\n\{VENDOR-STREET\}\n\{VENDOR-POSTCODE\} \{VENDOR-CITY\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Data` fixed = abap_true
+          x = 125 y = 50 w = 65 font = `Helvetica` size = 9 align = `L`
+          text = |Payment \{VBLNR\}\nPayment date \{LAUFD\}\nYour vendor number \{LIFNR\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space name = `Below the address` h = 75 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Headline`
+          font = `Helvetica-Bold` size = 16 align = `L` text = `Payment advice` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 2 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-barcode name = `Payment barcode`
+          h = 12 font = `Helvetica` size = 7 text = `{VBLNR}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 4 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Introduction`
+          font = `Helvetica` size = 10 align = `L`
+          text = `We have transferred {TOTAL} {WAERS} to your account {IBAN} ({BIC}). It settles the following invoices.` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 4 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-table name = `Invoices` source = `T_ITEMS`
+          font = `Helvetica` size = 9
+          t_column = VALUE #( ( name = `XBLNR` title = `Your invoice`  width = 0  align = `L` )
+                              ( name = `BLDAT` title = `Invoice date`  width = 30 align = `L` )
+                              ( name = `WRBTR` title = `Gross amount`  width = 32 align = `R` )
+                              ( name = `WSKTO` title = `Cash discount` width = 32 align = `R` )
+                              ( name = `NET`   title = `Paid`          width = 32 align = `R` ) ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-line )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Total`
+          font = `Helvetica-Bold` size = 11 align = `R` text = `Total paid {TOTAL} {WAERS}` ) ).
 
   ENDMETHOD.
 
