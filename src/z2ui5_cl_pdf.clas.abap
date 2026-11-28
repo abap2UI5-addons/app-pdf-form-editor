@@ -470,8 +470,8 @@ CLASS z2ui5_cl_pdf IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD page.
-    FIELD-SYMBOLS <temp1> LIKE LINE OF mt_page.
-    DATA temp2 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp14> LIKE LINE OF mt_page.
+    DATA temp15 LIKE sy-tabix.
 
     IF val < 1 OR val > lines( mt_page ).
       RAISE EXCEPTION TYPE z2ui5_cx_pdf_error
@@ -480,13 +480,13 @@ CLASS z2ui5_cl_pdf IMPLEMENTATION.
     ENDIF.
 
 
-    temp2 = sy-tabix.
-    READ TABLE mt_page INDEX val ASSIGNING <temp1>.
-    sy-tabix = temp2.
+    temp15 = sy-tabix.
+    READ TABLE mt_page INDEX val ASSIGNING <temp14>.
+    sy-tabix = temp15.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    result = <temp1>.
+    result = <temp14>.
 
   ENDMETHOD.
 
@@ -546,23 +546,23 @@ CLASS z2ui5_cl_pdf IMPLEMENTATION.
     DATA lo_ttf TYPE REF TO z2ui5_cl_pdf_font_ttf.
 
     FIELD-SYMBOLS <font> LIKE LINE OF mt_font.
-          DATA temp3 TYPE string_table.
-          DATA lv_char LIKE LINE OF temp3.
-            DATA temp4 LIKE sy-subrc.
-          DATA temp5 TYPE z2ui5_cl_pdf_context=>ty_t_codepoint.
-          DATA lv_cp LIKE LINE OF temp5.
-            DATA temp6 LIKE sy-subrc.
+          DATA temp16 TYPE string_table.
+          DATA lv_char LIKE LINE OF temp16.
+            DATA temp17 LIKE sy-subrc.
+          DATA temp18 TYPE z2ui5_cl_pdf_context=>ty_t_codepoint.
+          DATA lv_cp LIKE LINE OF temp18.
+            DATA temp19 LIKE sy-subrc.
     LOOP AT mt_font ASSIGNING <font>.
       TRY.
           lo_std ?= <font>-font.
 
-          temp3 = lo_std->missing( ).
+          temp16 = lo_std->missing( ).
 
-          LOOP AT temp3 INTO lv_char.
+          LOOP AT temp16 INTO lv_char.
 
             READ TABLE result WITH KEY table_line = lv_char TRANSPORTING NO FIELDS.
-            temp4 = sy-subrc.
-            IF NOT temp4 = 0.
+            temp17 = sy-subrc.
+            IF NOT temp17 = 0.
               INSERT lv_char INTO TABLE result.
             ENDIF.
           ENDLOOP.
@@ -571,14 +571,14 @@ CLASS z2ui5_cl_pdf IMPLEMENTATION.
       TRY.
           lo_ttf ?= <font>-font.
 
-          temp5 = lo_ttf->missing( ).
+          temp18 = lo_ttf->missing( ).
 
-          LOOP AT temp5 INTO lv_cp.
+          LOOP AT temp18 INTO lv_cp.
             lv_char = z2ui5_cl_pdf_font_std=>char( lv_cp ).
 
             READ TABLE result WITH KEY table_line = lv_char TRANSPORTING NO FIELDS.
-            temp6 = sy-subrc.
-            IF NOT temp6 = 0.
+            temp19 = sy-subrc.
+            IF NOT temp19 = 0.
               INSERT lv_char INTO TABLE result.
             ENDIF.
           ENDLOOP.
@@ -608,8 +608,8 @@ CLASS z2ui5_cl_pdf IMPLEMENTATION.
   METHOD add_bookmark.
 
     DATA ls_bookmark TYPE ty_s_bookmark.
-      FIELD-SYMBOLS <temp7> LIKE LINE OF mt_bookmark.
-      DATA temp8 LIKE sy-tabix.
+      FIELD-SYMBOLS <temp20> LIKE LINE OF mt_bookmark.
+      DATA temp21 LIKE sy-tabix.
 
     ls_bookmark-title = title.
     ls_bookmark-page = page.
@@ -626,14 +626,14 @@ CLASS z2ui5_cl_pdf IMPLEMENTATION.
     ELSE.
 
 
-      temp8 = sy-tabix.
-      READ TABLE mt_bookmark INDEX lines( mt_bookmark ) ASSIGNING <temp7>.
-      sy-tabix = temp8.
+      temp21 = sy-tabix.
+      READ TABLE mt_bookmark INDEX lines( mt_bookmark ) ASSIGNING <temp20>.
+      sy-tabix = temp21.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
       ls_bookmark-level = nmin( val1 = ls_bookmark-level
-                                val2 = <temp7>-level + 1 ).
+                                val2 = <temp20>-level + 1 ).
     ENDIF.
     INSERT ls_bookmark INTO TABLE mt_bookmark.
     result = me.
@@ -645,14 +645,14 @@ CLASS z2ui5_cl_pdf IMPLEMENTATION.
     DATA lv_relationship TYPE string.
 
     DATA lv_level TYPE string.
-    DATA temp9 TYPE string.
-    DATA lv_name LIKE temp9.
-      DATA temp10 TYPE string.
-    DATA temp11 TYPE string.
+    DATA temp22 TYPE string.
+    DATA lv_name LIKE temp22.
+      DATA temp23 TYPE string.
+    DATA temp24 TYPE string.
     DATA lv_fx TYPE string.
     DATA lv_properties TYPE string.
-    DATA temp12 TYPE string_table.
-    DATA lt_property LIKE temp12.
+    DATA temp25 TYPE string_table.
+    DATA lt_property LIKE temp25.
     DATA lv_property LIKE LINE OF lt_property.
       DATA lv_property_name TYPE string.
       DATA lv_description TYPE string.
@@ -664,27 +664,27 @@ CLASS z2ui5_cl_pdf IMPLEMENTATION.
           val = |PDF: { level } is no level of Factur-X (MINIMUM, BASIC WL, BASIC, EN 16931, EXTENDED, XRECHNUNG)|.
     ENDIF.
 
-    temp9 = file_name.
+    temp22 = file_name.
 
-    lv_name = temp9.
+    lv_name = temp22.
     IF lv_name IS INITIAL.
 
       IF lv_level = `XRECHNUNG`.
-        temp10 = `xrechnung.xml`.
+        temp23 = `xrechnung.xml`.
       ELSE.
-        temp10 = `factur-x.xml`.
+        temp23 = `factur-x.xml`.
       ENDIF.
-      lv_name = temp10.
+      lv_name = temp23.
     ENDIF.
     " MINIMUM and BASIC WL are no full invoice: the XML is data beside the
     " document, from BASIC on it is the same invoice once more
 
     IF lv_level = `MINIMUM` OR lv_level = `BASIC WL`.
-      temp11 = `Data`.
+      temp24 = `Data`.
     ELSE.
-      temp11 = `Alternative`.
+      temp24 = `Alternative`.
     ENDIF.
-    lv_relationship = temp11.
+    lv_relationship = temp24.
 
     set_pdfa( ).
     attach( name         = lv_name
@@ -706,13 +706,13 @@ CLASS z2ui5_cl_pdf IMPLEMENTATION.
 
     lv_properties = ``.
 
-    CLEAR temp12.
-    INSERT `DocumentFileName:The name of the embedded XML document` INTO TABLE temp12.
-    INSERT `DocumentType:The type of the hybrid document in capital letters, e.g. INVOICE or ORDER` INTO TABLE temp12.
-    INSERT `Version:The actual version of the standard applying to the embedded XML document` INTO TABLE temp12.
-    INSERT `ConformanceLevel:The conformance level of the embedded XML document` INTO TABLE temp12.
+    CLEAR temp25.
+    INSERT `DocumentFileName:The name of the embedded XML document` INTO TABLE temp25.
+    INSERT `DocumentType:The type of the hybrid document in capital letters, e.g. INVOICE or ORDER` INTO TABLE temp25.
+    INSERT `Version:The actual version of the standard applying to the embedded XML document` INTO TABLE temp25.
+    INSERT `ConformanceLevel:The conformance level of the embedded XML document` INTO TABLE temp25.
 
-    lt_property = temp12.
+    lt_property = temp25.
 
     LOOP AT lt_property INTO lv_property.
 
@@ -765,9 +765,9 @@ CLASS z2ui5_cl_pdf IMPLEMENTATION.
 
   METHOD add_xmp.
 
-    DATA temp14 LIKE LINE OF mt_xmp.
-    temp14 = val.
-    INSERT temp14 INTO TABLE mt_xmp.
+    DATA temp27 LIKE LINE OF mt_xmp.
+    temp27 = val.
+    INSERT temp27 INTO TABLE mt_xmp.
     result = me.
 
   ENDMETHOD.
@@ -781,7 +781,7 @@ CLASS z2ui5_cl_pdf IMPLEMENTATION.
     " the properties of the document, as the info dictionary has them
     FIELD-SYMBOLS <info> LIKE LINE OF mt_info.
       DATA lv_text TYPE string.
-    DATA temp15 TYPE xstring.
+    DATA temp28 TYPE xstring.
     DATA lv_description LIKE LINE OF mt_xmp.
     LOOP AT mt_info ASSIGNING <info>.
 
@@ -801,8 +801,8 @@ CLASS z2ui5_cl_pdf IMPLEMENTATION.
     ENDLOOP.
 
 
-    temp15 = `EFBBBF`.
-    result = |<?xpacket begin="{ z2ui5_cl_pdf_context=>conv_get_string_by_xstring( temp15 ) }" | &&
+    temp28 = `EFBBBF`.
+    result = |<?xpacket begin="{ z2ui5_cl_pdf_context=>conv_get_string_by_xstring( temp28 ) }" | &&
              |id="W5M0MpCehiHzreSzNTczkc9d"?>\n| &&
              |<x:xmpmeta xmlns:x="adobe:ns:meta/">\n| &&
              |<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n| &&
@@ -879,28 +879,28 @@ CLASS z2ui5_cl_pdf IMPLEMENTATION.
 
     DATA lv_x TYPE x LENGTH 1.
 
-    DATA temp16 TYPE string.
+    DATA temp29 TYPE string.
     DATA lv_bytes TYPE xstring.
     DATA lv_off TYPE i.
-      DATA temp17 TYPE i.
-      DATA lv_code LIKE temp17.
-        DATA temp18 TYPE xstring.
-    temp16 = val.
+      DATA temp30 TYPE i.
+      DATA lv_code LIKE temp30.
+        DATA temp31 TYPE xstring.
+    temp29 = val.
 
-    lv_bytes = z2ui5_cl_pdf_context=>conv_get_xstring_by_string( temp16 ).
+    lv_bytes = z2ui5_cl_pdf_context=>conv_get_xstring_by_string( temp29 ).
 
     lv_off = 0.
     WHILE lv_off < xstrlen( lv_bytes ).
       lv_x = lv_bytes+lv_off(1).
 
-      temp17 = lv_x.
+      temp30 = lv_x.
 
-      lv_code = temp17.
+      lv_code = temp30.
       IF ( lv_code >= 48 AND lv_code <= 57 ) OR ( lv_code >= 65 AND lv_code <= 90 )
           OR ( lv_code >= 97 AND lv_code <= 122 ) OR lv_code = 43 OR lv_code = 45 OR lv_code = 46.
 
-        temp18 = lv_x.
-        result = result && z2ui5_cl_pdf_context=>conv_get_string_by_xstring( temp18 ).
+        temp31 = lv_x.
+        result = result && z2ui5_cl_pdf_context=>conv_get_string_by_xstring( temp31 ).
       ELSE.
         result = |{ result }#{ lv_x }|.
       ENDIF.
@@ -965,27 +965,27 @@ CLASS z2ui5_cl_pdf IMPLEMENTATION.
 
     " the top of the page in points, the place below it
     DATA lo_page LIKE LINE OF mt_page.
-    FIELD-SYMBOLS <temp1> LIKE LINE OF mt_page.
-    DATA temp2 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp19> LIKE LINE OF t_page_id.
-    DATA temp20 LIKE sy-tabix.
-    temp2 = sy-tabix.
-    READ TABLE mt_page INDEX page ASSIGNING <temp1>.
-    sy-tabix = temp2.
+    FIELD-SYMBOLS <temp6> LIKE LINE OF mt_page.
+    DATA temp7 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp32> LIKE LINE OF t_page_id.
+    DATA temp33 LIKE sy-tabix.
+    temp7 = sy-tabix.
+    READ TABLE mt_page INDEX page ASSIGNING <temp6>.
+    sy-tabix = temp7.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    lo_page = <temp1>.
+    lo_page = <temp6>.
     lv_top = lo_page->height_pt( ) - y * mv_scale.
 
 
-    temp20 = sy-tabix.
-    READ TABLE t_page_id INDEX page ASSIGNING <temp19>.
-    sy-tabix = temp20.
+    temp33 = sy-tabix.
+    READ TABLE t_page_id INDEX page ASSIGNING <temp32>.
+    sy-tabix = temp33.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    result = |[{ <temp19> } 0 R /XYZ 0 { z2ui5_cl_pdf_writer=>num( lv_top ) } null]|.
+    result = |[{ <temp32> } 0 R /XYZ 0 { z2ui5_cl_pdf_writer=>num( lv_top ) } null]|.
 
   ENDMETHOD.
 
@@ -1007,9 +1007,9 @@ CLASS z2ui5_cl_pdf IMPLEMENTATION.
         DATA lv_baseline TYPE z2ui5_cl_pdf_page=>ty_s_field-height.
         DATA lv_w LIKE <field>-width.
         DATA lv_h LIKE <field>-height.
-        DATA temp21 TYPE string.
-        DATA lv_state LIKE temp21.
-      DATA temp22 LIKE LINE OF t_field.
+        DATA temp34 TYPE string.
+        DATA lv_state LIKE temp34.
+      DATA temp35 LIKE LINE OF t_field.
 
     CLEAR result.
 
@@ -1075,65 +1075,65 @@ CLASS z2ui5_cl_pdf IMPLEMENTATION.
                                      content = z2ui5_cl_pdf_context=>conv_get_xstring_by_string( lv_frame ) ).
 
         IF <field>-checked = abap_true.
-          temp21 = `/Yes`.
+          temp34 = `/Yes`.
         ELSE.
-          temp21 = `/Off`.
+          temp34 = `/Off`.
         ENDIF.
 
-        lv_state = temp21.
+        lv_state = temp34.
         lv_dict = |{ lv_dict }/FT /Btn /V { lv_state } /AS { lv_state } /DA (/ZaDb 0 Tf 0 g) | &&
                   |/MK << /CA (4) /BC [0.5] >> /AP << /N << /Yes { lv_on } 0 R /Off { lv_off } 0 R >> >> >>|.
       ENDIF.
       lv_id = writer->add_object( lv_dict ).
       result = |{ result } { lv_id } 0 R|.
 
-      temp22 = | { lv_id } 0 R|.
-      INSERT temp22 INTO TABLE t_field.
+      temp35 = | { lv_id } 0 R|.
+      INSERT temp35 INTO TABLE t_field.
     ENDLOOP.
 
   ENDMETHOD.
 
   METHOD write_outline.
 
-    TYPES temp9 TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
-DATA lt_id     TYPE temp9.
-    TYPES temp11 TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
-DATA lt_parent TYPE temp11.
+    TYPES temp8 TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA lt_id     TYPE temp8.
+    TYPES temp10 TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA lt_parent TYPE temp10.
     DATA lv_index  TYPE i.
     DATA lv_other  TYPE i.
     DATA lv_dict   TYPE string.
     FIELD-SYMBOLS <bookmark> LIKE LINE OF mt_bookmark.
       DATA lv_parent TYPE i.
-        FIELD-SYMBOLS <temp23> LIKE LINE OF mt_bookmark.
-        DATA temp24 LIKE sy-tabix.
+        FIELD-SYMBOLS <temp36> LIKE LINE OF mt_bookmark.
+        DATA temp37 LIKE sy-tabix.
       DATA lv_parent_index LIKE LINE OF lt_parent.
-      FIELD-SYMBOLS <temp3> LIKE LINE OF lt_parent.
-      DATA temp4 LIKE sy-tabix.
-      DATA temp25 TYPE i.
-        FIELD-SYMBOLS <temp5> LIKE LINE OF lt_id.
-        DATA temp6 LIKE sy-tabix.
+      FIELD-SYMBOLS <temp8> LIKE LINE OF lt_parent.
+      DATA temp9 LIKE sy-tabix.
+      DATA temp38 TYPE i.
+        FIELD-SYMBOLS <temp10> LIKE LINE OF lt_id.
+        DATA temp11 LIKE sy-tabix.
       DATA lv_prev TYPE i.
       DATA lv_next TYPE i.
       DATA lv_first TYPE i.
       DATA lv_last TYPE i.
       DATA lv_count TYPE i.
       DATA lv_of LIKE LINE OF lt_parent.
-        FIELD-SYMBOLS <temp26> LIKE LINE OF mt_bookmark.
-        DATA temp27 LIKE sy-tabix.
-        FIELD-SYMBOLS <temp28> LIKE LINE OF lt_id.
-        DATA temp29 LIKE sy-tabix.
-        FIELD-SYMBOLS <temp30> LIKE LINE OF lt_id.
-        DATA temp31 LIKE sy-tabix.
-        FIELD-SYMBOLS <temp32> LIKE LINE OF lt_id.
-        DATA temp33 LIKE sy-tabix.
-        FIELD-SYMBOLS <temp7> LIKE LINE OF lt_id.
-        DATA temp8 LIKE sy-tabix.
-      FIELD-SYMBOLS <temp34> LIKE LINE OF lt_id.
-      DATA temp35 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp36> LIKE LINE OF lt_id.
-    DATA temp37 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp9> LIKE LINE OF lt_id.
-    DATA temp10 LIKE sy-tabix.
+        FIELD-SYMBOLS <temp39> LIKE LINE OF mt_bookmark.
+        DATA temp40 LIKE sy-tabix.
+        FIELD-SYMBOLS <temp41> LIKE LINE OF lt_id.
+        DATA temp42 LIKE sy-tabix.
+        FIELD-SYMBOLS <temp43> LIKE LINE OF lt_id.
+        DATA temp44 LIKE sy-tabix.
+        FIELD-SYMBOLS <temp45> LIKE LINE OF lt_id.
+        DATA temp46 LIKE sy-tabix.
+        FIELD-SYMBOLS <temp12> LIKE LINE OF lt_id.
+        DATA temp13 LIKE sy-tabix.
+      FIELD-SYMBOLS <temp47> LIKE LINE OF lt_id.
+      DATA temp48 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp49> LIKE LINE OF lt_id.
+    DATA temp50 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp14> LIKE LINE OF lt_id.
+    DATA temp15 LIKE sy-tabix.
 
     IF mt_bookmark IS INITIAL.
       RETURN.
@@ -1152,13 +1152,13 @@ DATA lt_parent TYPE temp11.
       WHILE lv_other >= 1.
 
 
-        temp24 = sy-tabix.
-        READ TABLE mt_bookmark INDEX lv_other ASSIGNING <temp23>.
-        sy-tabix = temp24.
+        temp37 = sy-tabix.
+        READ TABLE mt_bookmark INDEX lv_other ASSIGNING <temp36>.
+        sy-tabix = temp37.
         IF sy-subrc <> 0.
           ASSERT 1 = 0.
         ENDIF.
-        IF <temp23>-level < <bookmark>-level.
+        IF <temp36>-level < <bookmark>-level.
           lv_parent = lv_other.
           EXIT.
         ENDIF.
@@ -1172,29 +1172,29 @@ DATA lt_parent TYPE temp11.
 
 
 
-      temp4 = sy-tabix.
-      READ TABLE lt_parent INDEX lv_index ASSIGNING <temp3>.
-      sy-tabix = temp4.
+      temp9 = sy-tabix.
+      READ TABLE lt_parent INDEX lv_index ASSIGNING <temp8>.
+      sy-tabix = temp9.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
-      lv_parent_index = <temp3>.
+      lv_parent_index = <temp8>.
 
       IF lv_parent_index = 0.
-        temp25 = result.
+        temp38 = result.
       ELSE.
 
 
-        temp6 = sy-tabix.
-        READ TABLE lt_id INDEX lv_parent_index ASSIGNING <temp5>.
-        sy-tabix = temp6.
+        temp11 = sy-tabix.
+        READ TABLE lt_id INDEX lv_parent_index ASSIGNING <temp10>.
+        sy-tabix = temp11.
         IF sy-subrc <> 0.
           ASSERT 1 = 0.
         ENDIF.
-        temp25 = <temp5>.
+        temp38 = <temp10>.
       ENDIF.
       lv_dict = |<< /Title <{ z2ui5_cl_pdf_writer=>hex_utf16( <bookmark>-title ) }> | &&
-                |/Parent { temp25 } 0 R|.
+                |/Parent { temp38 } 0 R|.
 
       " the siblings: the entries of the same parent
 
@@ -1232,13 +1232,13 @@ DATA lt_parent TYPE temp11.
         ENDIF.
 
 
-        temp27 = sy-tabix.
-        READ TABLE mt_bookmark INDEX lv_other ASSIGNING <temp26>.
-        sy-tabix = temp27.
+        temp40 = sy-tabix.
+        READ TABLE mt_bookmark INDEX lv_other ASSIGNING <temp39>.
+        sy-tabix = temp40.
         IF sy-subrc <> 0.
           ASSERT 1 = 0.
         ENDIF.
-        IF <temp26>-level <= <bookmark>-level.
+        IF <temp39>-level <= <bookmark>-level.
           EXIT.
         ENDIF.
         lv_count = lv_count + 1.
@@ -1248,56 +1248,56 @@ DATA lt_parent TYPE temp11.
       IF lv_prev > 0.
 
 
-        temp29 = sy-tabix.
-        READ TABLE lt_id INDEX lv_prev ASSIGNING <temp28>.
-        sy-tabix = temp29.
+        temp42 = sy-tabix.
+        READ TABLE lt_id INDEX lv_prev ASSIGNING <temp41>.
+        sy-tabix = temp42.
         IF sy-subrc <> 0.
           ASSERT 1 = 0.
         ENDIF.
-        lv_dict = |{ lv_dict } /Prev { <temp28> } 0 R|.
+        lv_dict = |{ lv_dict } /Prev { <temp41> } 0 R|.
       ENDIF.
       IF lv_next > 0.
 
 
-        temp31 = sy-tabix.
-        READ TABLE lt_id INDEX lv_next ASSIGNING <temp30>.
-        sy-tabix = temp31.
+        temp44 = sy-tabix.
+        READ TABLE lt_id INDEX lv_next ASSIGNING <temp43>.
+        sy-tabix = temp44.
         IF sy-subrc <> 0.
           ASSERT 1 = 0.
         ENDIF.
-        lv_dict = |{ lv_dict } /Next { <temp30> } 0 R|.
+        lv_dict = |{ lv_dict } /Next { <temp43> } 0 R|.
       ENDIF.
       IF lv_first > 0.
 
 
-        temp33 = sy-tabix.
-        READ TABLE lt_id INDEX lv_first ASSIGNING <temp32>.
-        sy-tabix = temp33.
+        temp46 = sy-tabix.
+        READ TABLE lt_id INDEX lv_first ASSIGNING <temp45>.
+        sy-tabix = temp46.
         IF sy-subrc <> 0.
           ASSERT 1 = 0.
         ENDIF.
 
 
-        temp8 = sy-tabix.
-        READ TABLE lt_id INDEX lv_last ASSIGNING <temp7>.
-        sy-tabix = temp8.
+        temp13 = sy-tabix.
+        READ TABLE lt_id INDEX lv_last ASSIGNING <temp12>.
+        sy-tabix = temp13.
         IF sy-subrc <> 0.
           ASSERT 1 = 0.
         ENDIF.
-        lv_dict = |{ lv_dict } /First { <temp32> } 0 R /Last { <temp7> } 0 R /Count { lv_count }|.
+        lv_dict = |{ lv_dict } /First { <temp45> } 0 R /Last { <temp12> } 0 R /Count { lv_count }|.
       ENDIF.
       lv_dict = |{ lv_dict } /Dest { destination( page      = <bookmark>-page
                                                   y         = <bookmark>-y
                                                   t_page_id = t_page_id ) } >>|.
 
 
-      temp35 = sy-tabix.
-      READ TABLE lt_id INDEX lv_index ASSIGNING <temp34>.
-      sy-tabix = temp35.
+      temp48 = sy-tabix.
+      READ TABLE lt_id INDEX lv_index ASSIGNING <temp47>.
+      sy-tabix = temp48.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
-      writer->set_object( id  = <temp34>
+      writer->set_object( id  = <temp47>
                           val = lv_dict ).
     ENDLOOP.
 
@@ -1313,22 +1313,22 @@ DATA lt_parent TYPE temp11.
     ENDLOOP.
 
 
-    temp37 = sy-tabix.
-    READ TABLE lt_id INDEX lv_first ASSIGNING <temp36>.
-    sy-tabix = temp37.
+    temp50 = sy-tabix.
+    READ TABLE lt_id INDEX lv_first ASSIGNING <temp49>.
+    sy-tabix = temp50.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
 
 
-    temp10 = sy-tabix.
-    READ TABLE lt_id INDEX lv_last ASSIGNING <temp9>.
-    sy-tabix = temp10.
+    temp15 = sy-tabix.
+    READ TABLE lt_id INDEX lv_last ASSIGNING <temp14>.
+    sy-tabix = temp15.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     writer->set_object( id  = result
-                        val = |<< /Type /Outlines /First { <temp36> } 0 R /Last { <temp9> } 0 R | &&
+                        val = |<< /Type /Outlines /First { <temp49> } 0 R /Last { <temp14> } 0 R | &&
                               |/Count { lines( mt_bookmark ) } >>| ).
 
   ENDMETHOD.
@@ -1392,10 +1392,10 @@ DATA lt_parent TYPE temp11.
     DATA lt_alpha TYPE string_table.
     DATA lv_states TYPE string.
     DATA lo_alpha_page LIKE LINE OF mt_page.
-      DATA temp38 TYPE string_table.
-      DATA lv_alpha LIKE LINE OF temp38.
-        DATA temp39 LIKE sy-subrc.
-        DATA temp40 LIKE sy-tabix.
+      DATA temp51 TYPE string_table.
+      DATA lv_alpha LIKE LINE OF temp51.
+        DATA temp52 LIKE sy-subrc.
+        DATA temp53 LIKE sy-tabix.
       DATA lv_state TYPE string.
       DATA lv_ca TYPE string.
       DATA lv_stroke_ca TYPE string.
@@ -1407,19 +1407,19 @@ DATA lt_parent TYPE temp11.
     DATA lv_reserve TYPE abap_bool.
     DATA temp1 TYPE xsdboolean.
     DATA lo_goto_page LIKE LINE OF mt_page.
-        DATA temp41 LIKE LINE OF lt_page_id.
+        DATA temp54 LIKE LINE OF lt_page_id.
     DATA lo_page LIKE LINE OF mt_page.
       DATA lv_page_index LIKE sy-tabix.
       DATA lv_content TYPE i.
-      DATA temp42 TYPE string_table.
-      DATA lv_annotation LIKE LINE OF temp42.
+      DATA temp55 TYPE string_table.
+      DATA lv_annotation LIKE LINE OF temp55.
       DATA lv_field_refs TYPE string.
-      DATA temp43 TYPE z2ui5_cl_pdf_page=>ty_t_goto.
-      DATA ls_goto LIKE LINE OF temp43.
-        DATA temp44 TYPE string.
+      DATA temp56 TYPE z2ui5_cl_pdf_page=>ty_t_goto.
+      DATA ls_goto LIKE LINE OF temp56.
+        DATA temp57 TYPE string.
       DATA lv_page_object TYPE string.
-        FIELD-SYMBOLS <temp45> LIKE LINE OF lt_page_id.
-        DATA temp46 LIKE sy-tabix.
+        FIELD-SYMBOLS <temp58> LIKE LINE OF lt_page_id.
+        DATA temp59 LIKE sy-tabix.
     DATA lv_catalog_extra TYPE string.
     DATA lv_outline TYPE i.
     DATA lv_date TYPE string.
@@ -1512,16 +1512,16 @@ DATA lt_parent TYPE temp11.
 
     LOOP AT mt_page INTO lo_alpha_page.
 
-      temp38 = lo_alpha_page->alphas( ).
+      temp51 = lo_alpha_page->alphas( ).
 
-      LOOP AT temp38 INTO lv_alpha.
+      LOOP AT temp51 INTO lv_alpha.
 
 
-        temp40 = sy-tabix.
+        temp53 = sy-tabix.
         READ TABLE lt_alpha WITH KEY table_line = lv_alpha TRANSPORTING NO FIELDS.
-        temp39 = sy-subrc.
-        sy-tabix = temp40.
-        IF NOT temp39 = 0.
+        temp52 = sy-subrc.
+        sy-tabix = temp53.
+        IF NOT temp52 = 0.
           INSERT lv_alpha INTO TABLE lt_alpha.
         ENDIF.
       ENDLOOP.
@@ -1563,8 +1563,8 @@ DATA lt_parent TYPE temp11.
     IF lv_reserve = abap_true.
       LOOP AT mt_page INTO lo_goto_page.
 
-        temp41 = |{ lo_writer->reserve( ) }|.
-        INSERT temp41 INTO TABLE lt_page_id.
+        temp54 = |{ lo_writer->reserve( ) }|.
+        INSERT temp54 INTO TABLE lt_page_id.
       ENDLOOP.
     ENDIF.
 
@@ -1579,9 +1579,9 @@ DATA lt_parent TYPE temp11.
 
       CLEAR lv_annots.
 
-      temp42 = lo_page->annotations( ).
+      temp55 = lo_page->annotations( ).
 
-      LOOP AT temp42 INTO lv_annotation.
+      LOOP AT temp55 INTO lv_annotation.
         " PDF/A: an annotation is printed
         IF mv_pdfa = abap_true.
           lv_annotation = replace( val  = lv_annotation
@@ -1600,19 +1600,19 @@ DATA lt_parent TYPE temp11.
                               t_field = lt_field_id ).
       lv_annots = lv_annots && lv_field_refs.
 
-      temp43 = lo_page->gotos( ).
+      temp56 = lo_page->gotos( ).
 
-      LOOP AT temp43 INTO ls_goto.
+      LOOP AT temp56 INTO ls_goto.
         IF ls_goto-page < 1 OR ls_goto-page > lines( mt_page ).
           CONTINUE.
         ENDIF.
 
         IF mv_pdfa = abap_true.
-          temp44 = ` /F 4`.
+          temp57 = ` /F 4`.
         ELSE.
-          CLEAR temp44.
+          CLEAR temp57.
         ENDIF.
-        lv_id = lo_writer->add_object( |<< /Type /Annot /Subtype /Link{ temp44 } | &&
+        lv_id = lo_writer->add_object( |<< /Type /Annot /Subtype /Link{ temp57 } | &&
                                        |/Rect [{ ls_goto-rect }] /Border [0 0 0] | &&
                                        |/Dest { destination( page      = ls_goto-page
                                                              y         = ls_goto-y
@@ -1631,13 +1631,13 @@ DATA lt_parent TYPE temp11.
       IF lv_reserve = abap_true.
 
 
-        temp46 = sy-tabix.
-        READ TABLE lt_page_id INDEX lv_page_index ASSIGNING <temp45>.
-        sy-tabix = temp46.
+        temp59 = sy-tabix.
+        READ TABLE lt_page_id INDEX lv_page_index ASSIGNING <temp58>.
+        sy-tabix = temp59.
         IF sy-subrc <> 0.
           ASSERT 1 = 0.
         ENDIF.
-        lv_id = <temp45>.
+        lv_id = <temp58>.
         lo_writer->set_object( id  = lv_id
                                val = lv_page_object ).
       ELSE.
