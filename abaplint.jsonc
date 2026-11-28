@@ -45,7 +45,7 @@
     "superclass_final": true,
     "unknown_types": true,
     "allowed_object_types": {
-      "allowed": ["CLAS", "DEVC", "INTF", "TABL"]
+      "allowed": ["CLAS", "DEVC", "INTF"]
     },
     "obsolete_statement": true,
 
@@ -83,7 +83,7 @@
     "check_abstract": true,
     // the copies of abap-util stay as the master has them (AGENTS.md)
     "check_subrc": {
-      "exclude": ["/src/z2ui5_cl_pdf_db", "/src/z2ui5_cl_pdf_context", "/src/z2ui5_cx_pdf_error"]
+      "exclude": ["/src/z2ui5_cl_pdf_context", "/src/z2ui5_cx_pdf_error"]
     },
     "classic_exceptions_overlap": true,
     "clear_exporting_parameters": true,
@@ -104,7 +104,7 @@
     "try_without_catch": true,
     // the copies of abap-util stay as the master has them (AGENTS.md)
     "uncaught_exception": {
-      "exclude": ["/src/z2ui5_cl_pdf_db", "/src/z2ui5_cl_pdf_context", "/src/z2ui5_cx_pdf_error"]
+      "exclude": ["/src/z2ui5_cl_pdf_context", "/src/z2ui5_cx_pdf_error"]
     },
     "unnecessary_return": true,
     "unreachable_code": true,
@@ -125,12 +125,12 @@
     "modify_only_own_db_tables": true,
     // the copies of abap-util stay as the master has them (AGENTS.md)
     "select_add_order_by": {
-      "exclude": ["/src/z2ui5_cl_pdf_db", "/src/z2ui5_cl_pdf_context", "/src/z2ui5_cx_pdf_error"]
+      "exclude": ["/src/z2ui5_cl_pdf_context", "/src/z2ui5_cx_pdf_error"]
     },
     "select_performance": true,
     // the copies of abap-util stay as the master has them (AGENTS.md)
     "select_single_full_key": {
-      "exclude": ["/src/z2ui5_cl_pdf_db", "/src/z2ui5_cl_pdf_context", "/src/z2ui5_cx_pdf_error"]
+      "exclude": ["/src/z2ui5_cl_pdf_context", "/src/z2ui5_cx_pdf_error"]
     },
     "sql_escape_host_variables": true,
     "sql_value_conversion": true,
@@ -148,7 +148,11 @@
     "unused_ddic": true,
     "unused_methods": true,
     "unused_types": true,
-    "unused_variables": true,
+    // the public attributes of the demo class are its whole purpose: they
+    // are what a form prints, and nothing in the class reads them
+    "unused_variables": {
+      "exclude": ["/src/z2ui5_cl_pdf_data_demo"]
+    },
     "wrong_abapdoc_position": true,
 
     // The abapGit round trip - the file has to come back byte-identical
@@ -178,8 +182,7 @@
     "object_naming": {
       "patternKind": "required",
       "clas": "^Z2UI5_C(L|X)_PDF",
-      "intf": "^Z2UI5_IF_PDF",
-      "tabl": "^Z2UI5_T_PDF"
+      "intf": "^Z2UI5_IF_PDF"
     }
   }
 }

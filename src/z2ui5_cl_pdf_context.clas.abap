@@ -70,20 +70,6 @@ CLASS z2ui5_cl_pdf_context DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
-    CLASS-METHODS xml_parse
-      IMPORTING
-        !xml TYPE clike
-      EXPORTING
-        !any TYPE any.
-
-    CLASS-METHODS xml_stringify
-      IMPORTING
-        !any          TYPE any
-      RETURNING
-        VALUE(result) TYPE string
-      RAISING
-        cx_xslt_serialization_error.
-
     CLASS-METHODS c_trim
       IMPORTING
         val           TYPE any
@@ -111,6 +97,16 @@ CLASS z2ui5_cl_pdf_context DEFINITION
     CLASS-METHODS rtti_check_clike
       IMPORTING
         val           TYPE any
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! whether a type kind is a number: i, int1, int2, int8, p, f,
+    "! decfloat16, decfloat34 - the one list the number checks share. int8
+    "! by its value `8`, a constant lower releases do not have. Public for
+    "! a caller that holds the type kind of a component, not its value
+    CLASS-METHODS rtti_check_typekind_number
+      IMPORTING
+        val           TYPE clike
       RETURNING
         VALUE(result) TYPE abap_bool.
 
@@ -150,6 +146,12 @@ CLASS z2ui5_cl_pdf_context DEFINITION
     CLASS-METHODS uuid_get_c32
       RETURNING
         VALUE(result) TYPE string.
+
+    CLASS-METHODS conv_decode_x_base64
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE xstring.
 
     CLASS-METHODS conv_encode_x_base64
       IMPORTING
@@ -262,21 +264,6 @@ CLASS z2ui5_cl_pdf_context DEFINITION
         val           TYPE clike
       RETURNING
         VALUE(result) TYPE ty_t_codepoint.
-
-    "! A digest of a text for EQUALITY comparisons only - a fixed 64
-    "! characters standing in for a text nobody has to read back (the
-    "! client-model snapshot a draft carries, z2ui5_cl_ui5_app_cont). SHA-256
-    "! over the characters through cl_abap_message_digest (7.02 and up,
-    "! released in ABAP Cloud, open-abap-core has it too; named dynamically);
-    "! where the class is absent or cannot answer, the text itself is the
-    "! answer, so a comparison still holds. The same input always gives the
-    "! same answer within one system; it is never stored for longer than a
-    "! draft lives
-    CLASS-METHODS hash_string
-      IMPORTING
-        val           TYPE clike
-      RETURNING
-        VALUE(result) TYPE string.
 
     " abap_true when the class exists AND implements the interface. The
     " question to ask before a CREATE OBJECT ... TYPE (name) whose name came
@@ -425,11 +412,6 @@ CLASS z2ui5_cl_pdf_context DEFINITION
 
   PRIVATE SECTION.
 
-    " hash_string: the dynamic call raised once in this roll area, so the
-    " class is absent here - the text answers from then on without a
-    " raise per call (two per roundtrip)
-    CLASS-DATA gv_hash_absent TYPE abap_bool.
-
     " rtti_check_class_impl_intf, cached per class and interface the way
     " the existence check is: it is asked on every app start, and each
     " answer was TWO describes of the same class (the existence check and
@@ -443,15 +425,6 @@ CLASS z2ui5_cl_pdf_context DEFINITION
       END OF ty_s_class_impl_intf.
 
     CLASS-DATA gt_class_impl_intf TYPE HASHED TABLE OF ty_s_class_impl_intf WITH UNIQUE KEY name intf.
-
-    " whether a type kind is a number: i, int1, int2, int8, p, f,
-    " decfloat16, decfloat34 - the one list the number checks share. int8
-    " by its value `8`, a constant lower releases do not have
-    CLASS-METHODS rtti_check_typekind_number
-      IMPORTING
-        val           TYPE clike
-      RETURNING
-        VALUE(result) TYPE abap_bool.
 
     TYPES:
       BEGIN OF ty_s_attri_cache,
@@ -471,16 +444,6 @@ CLASS z2ui5_cl_pdf_context DEFINITION
         val           TYPE any
       RETURNING
         VALUE(result) TYPE abap_bool.
-
-    " hash_string with the digest class named by the caller, INITIAL when
-    " that class cannot answer - the test class reaches that branch through
-    " a class that does not exist
-    CLASS-METHODS hash_string_by_class
-      IMPORTING
-        val           TYPE clike
-        classname     TYPE clike
-      RETURNING
-        VALUE(result) TYPE string.
 
     "! the public attributes of an object that carry a message part (TEXT,
     "! TYPE, MSGV1 ...), mapped over is_msg - see msg_map
@@ -697,38 +660,6 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD xml_parse.
-
-    IF xml IS INITIAL.
-      CLEAR any.
-      RETURN.
-    ENDIF.
-
-    " a broken document, or one written for a type that has changed since,
-    " raises a static transformation error - out of a method without RAISING
-    " it reached the caller as CX_SY_NO_HANDLER, which no CATCH of this
-    " repository's one exception class sees
-    TRY.
-        CALL TRANSFORMATION id
-             SOURCE XML xml
-             RESULT data = any.
-      CATCH cx_transformation_error INTO DATA(x).
-        RAISE EXCEPTION TYPE z2ui5_cx_pdf_error
-          EXPORTING val      = `XML_PARSE_ERROR - the XML does not fit the target`
-                    previous = x.
-    ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD xml_stringify.
-
-    CALL TRANSFORMATION id
-         SOURCE data = any
-         RESULT XML result
-         OPTIONS data_refs = `heap-or-create`.
-
-  ENDMETHOD.
-
   METHOD msg_get_t.
 
     result = msg_get_internal( val ).
@@ -907,6 +838,44 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     result-uname = sy-uname.
     result-sysid = sy-sysid.
     result-saprl = sy-saprl.
+
+  ENDMETHOD.
+
+  METHOD conv_decode_x_base64.
+    DATA lv_web_http_name TYPE c LENGTH 19.
+    DATA classname        TYPE c LENGTH 15.
+    DATA lx_first         TYPE REF TO cx_root.
+
+    TRY.
+
+        lv_web_http_name = `CL_WEB_HTTP_UTILITY`.
+        CALL METHOD (lv_web_http_name)=>(`DECODE_X_BASE64`)
+          EXPORTING
+            encoded = val
+          RECEIVING
+            decoded = result.
+        RETURN.
+
+      CATCH cx_root INTO lx_first ##NO_HANDLER.
+        " the cause is chained below if the classic API fails too - the
+        " two-TRY shape of conv_get_string_by_xstring, reasoning there
+    ENDTRY.
+
+    TRY.
+
+        classname = `CL_HTTP_UTILITY`.
+        CALL METHOD (classname)=>(`DECODE_X_BASE64`)
+          EXPORTING
+            encoded = val
+          RECEIVING
+            decoded = result.
+
+      CATCH cx_root.
+        RAISE EXCEPTION TYPE z2ui5_cx_pdf_error
+          EXPORTING
+            val      = `UNSUPPORTED_BASE64_API - neither CL_WEB_HTTP_UTILITY nor CL_HTTP_UTILITY could decode here`
+            previous = lx_first.
+    ENDTRY.
 
   ENDMETHOD.
 
@@ -1813,45 +1782,6 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
                    OR lv_kind = cl_abap_datadescr=>typekind_struct1
                    OR lv_kind = cl_abap_datadescr=>typekind_struct2
                    OR lv_kind = cl_abap_datadescr=>typekind_oref ).
-
-  ENDMETHOD.
-
-  METHOD hash_string.
-
-    IF gv_hash_absent = abap_true.
-      result = val.
-      RETURN.
-    ENDIF.
-    result = hash_string_by_class( val       = val
-                                   classname = `CL_ABAP_MESSAGE_DIGEST` ).
-    IF result IS INITIAL.
-      " no digest class, or one that cannot answer: the text itself, which
-      " compares exactly as before
-      gv_hash_absent = abap_true.
-      result = val.
-    ENDIF.
-
-  ENDMETHOD.
-
-  METHOD hash_string_by_class.
-
-    DATA lv_classname TYPE string.
-    DATA lv_data      TYPE string.
-    DATA lv_algorithm TYPE string.
-
-    lv_classname = classname.
-    lv_data      = val.
-    lv_algorithm = `SHA256`.
-    TRY.
-        CALL METHOD (lv_classname)=>calculate_hash_for_char
-          EXPORTING
-            if_algorithm  = lv_algorithm
-            if_data       = lv_data
-          IMPORTING
-            ef_hashstring = result.
-      CATCH cx_root.
-        CLEAR result.
-    ENDTRY.
 
   ENDMETHOD.
 

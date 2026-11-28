@@ -26,44 +26,83 @@ Forms, no spool, no external service.
 - **Placeholders**: a text names components of the data in braces, `Dear {NAME}`,
   `{ADDRESS-CITY}`. A table names the table component its rows come from and one component per
   column.
-- **A data class is the interface of a form**: a form names a class that implements
-  `z2ui5_if_pdf_data`, and the public attributes of that class are what the form can print. The
-  editor lists them - a click puts a value into the selected text, makes a table the source of a
-  table element or adds a column - and prints the preview with the sample values of the class.
-  Without a data class a form shows its placeholders.
-- **Storage**: a form is saved under its name in the table `Z2UI5_T_PDF_91`.
+- **A form is one class**: it implements `z2ui5_if_pdf_data`, its public attributes are the data
+  the form prints, and its method `get( )` returns the form. The editor lists the attributes - a
+  click puts a value into the selected text, makes a table the source of a table element or
+  adds a column - and prints the preview with sample values. Without a class a form shows its
+  placeholders.
+- **No table, no repository of its own**: `Code` shows the form on screen as the source of
+  `get( )`, to be copied into the class. A form is then transported, versioned and compared
+  like any other class - and it can be designed anywhere, also in the
+  [editor without a system](#the-editor-without-a-system), and pasted into the class afterwards.
 
-## The data class
+## A form is a class
 
 ```abap
 CLASS zcl_delivery_note DEFINITION PUBLIC CREATE PUBLIC.
   PUBLIC SECTION.
     INTERFACES z2ui5_if_pdf_data.
-    " what is PUBLIC is what a form can print
+    " what is PUBLIC is what the form can print
     DATA vbeln   TYPE string.
     DATA name    TYPE string.
     DATA t_items TYPE ty_t_item.
-    METHODS read IMPORTING vbeln TYPE clike.
+ENDCLASS.
+
+CLASS zcl_delivery_note IMPLEMENTATION.
+  METHOD z2ui5_if_pdf_data~get.
+    " copied from the editor: Code
+    result = `<form version="1"><FORMAT>A4</FORMAT><ORIENTATION>P</ORIENTATION><MARGIN_LEFT>20.00</MARG` &&
+             `IN_LEFT>...</form>`.
+  ENDMETHOD.
 ENDCLASS.
 ```
 
-`z2ui5_if_pdf_data~fill_sample` fills the attributes with values for the preview; how the class
-gets its data for a real print is up to the class (`read` above). It needs a constructor without
-mandatory parameters. `z2ui5_cl_pdf_data_demo` is a complete one, and the sample form uses it.
+That is the whole form. The class needs a constructor without mandatory parameters; how its
+attributes get their values for a print is up to the caller. `z2ui5_cl_pdf_data_demo` is a
+complete one, and the sample of the editor is its form.
+
+![Code: a pasted class comes back with its form in get( )](docs/code.png)
+
+The way of a form, where the class is in the system the editor runs on:
+
+1. Create the class with its attributes and an empty `get( )`.
+2. In the editor, name the class in the toolbar - its fields appear - and build the form.
+3. `Code`, `Copy`, and paste the method into the class.
+4. To change it later: name the class and `Open`.
+
+And where it is not - another system, the
+[editor without a system](#the-editor-without-a-system): **a class goes in, a class comes out.**
+
+1. `Paste` the source of the class - with or without a `get( )`, the definition alone is enough.
+   The editor reads the name, the fields from the declarations of the public section
+   (`DATA` and `TYPES` with `BEGIN OF` and `TABLE OF`; a type the source does not declare is a
+   value) and the form from `get( )`.
+2. Build or change the form. The preview prints the placeholders - there is no instance to
+   take values from.
+3. `Code` hands back the whole class, with the form in its `get( )` and everything else as it
+   was written. Replace the source of the class with it.
+
+For its preview the editor creates an instance of the class and fills what the class leaves
+initial with sample values: a text gets the name of its field, a number a number, a table three
+rows.
+
+The text is XML, written and read by `z2ui5_cl_pdf_form` (`stringify`, `parse`) - without what
+is initial, and the same on every release, which is what lets a form move between systems as
+text. An image of the form is part of it, as base64: such a form is a long method.
 
 ## Print a form from ABAP
 
 ```abap
-DATA(lo_data) = NEW zcl_delivery_note( ).
-lo_data->read( `80004711` ).
+DATA(lo_note) = NEW zcl_delivery_note( ).
+lo_note->vbeln = `80004711`.
+" ... the other attributes
 
-DATA(ls_form) = z2ui5_cl_pdf_editor=>load( `DELIVERY_NOTE` ).
-DATA(lv_pdf)  = z2ui5_cl_pdf_form=>render( val  = ls_form
-                                           data = lo_data ). " => xstring
+DATA(lv_pdf) = z2ui5_cl_pdf_form=>print( lo_note ). " => xstring
 ```
 
-`data` may also be a plain structure with the components the form names. The editor is not
-needed to print - `z2ui5_cl_pdf_form` and the classes under it have no dependency on abap2UI5.
+A form that is data rather than a class prints with `render( val = ls_form data = ls_data )`,
+where `data` is any structure with the components the form names. The editor is not needed to
+print - `z2ui5_cl_pdf_form` and the classes under it have no dependency on abap2UI5.
 
 ## Installation
 
@@ -110,8 +149,9 @@ npm run check:js     # the control's syntax and the tests of its conversions
 JavaScript ([open-abap](https://github.com/open-abap), the recipe of
 [abap2UI5/browser-demo](https://github.com/abap2UI5/browser-demo)) and bundled into one page.
 The ABAP runs in the browser - the editor with its designer, the data class and the PDF engine,
-which writes the file right there. Nothing is sent anywhere, and nothing is kept: the forms are saved in a
-database in memory, a reload starts empty.
+which writes the file right there. Nothing is sent anywhere and nothing is kept: a form leaves
+the page as the source `Code` shows, and comes back with `Paste`. Paste the class of a form, and
+the class with its form comes out at the end.
 
 ```bash
 cd web
@@ -130,22 +170,25 @@ from `main` with GitHub Pages - once Pages is switched on in the repository sett
 | Class | Purpose |
 |---|---|
 | `z2ui5_cl_pdf_editor` | the editor app |
+| `z2ui5_cl_pdf_source` | the class of a form as source code: its name, its fields and its form read from it, a form written back into it |
 | `z2ui5_cl_pdf_designer` | adds the canvas control to a view |
 | `z2ui5_cl_pdf_form` | the form as data, and its printout |
-| `z2ui5_if_pdf_data`, `z2ui5_cl_pdf_data_demo` | the data class of a form, and one by example |
+| `z2ui5_if_pdf_data`, `z2ui5_cl_pdf_data_demo` | what makes a class a form, and one by example |
 | `z2ui5_cl_pdf`, `_page`, `_layout`, `_font_std`, `_font_ttf`, `_image`, `_writer`, `z2ui5_if_pdf_font` | the PDF engine: document, drawing, flowing text and tables, fonts, images, file format |
-| `z2ui5_cl_pdf_db`, `z2ui5_t_pdf_91` | the key-value store the forms are saved in |
 | `z2ui5_cl_pdf_context`, `z2ui5_cx_pdf_error` | the system calls behind one class, and the exception |
 
-Everything except the editor and the designer is a renamed copy of a class of
+Everything except the editor, the source class and the designer is a renamed copy of a class of
 [abap-util](https://github.com/abap-util/abap-util) - see [AGENTS.md](AGENTS.md).
 
 ## What is missing
 
 - **No test on a real system** - activation on NetWeaver 7.02, Standard ABAP and ABAP Cloud is
   the next step.
-- **No authorization check**: whoever can start an abap2UI5 app can open the editor and save a
-  form. Add the check your system needs at the top of `main` before it leaves a sandbox.
+- **No authorization check**: whoever can start an abap2UI5 app can open the editor and, with
+  `Open`, have it create any class that implements `z2ui5_if_pdf_data` (its constructor runs).
+  Add the check your system needs at the top of `main` before it leaves a sandbox.
+- **Nothing is kept between sessions**: a form that was not copied out with `Code` is gone
+  when the editor is closed.
 - **A name the data class does not have is not marked**: a placeholder that is typed wrong
   prints as it is written.
 - **No image upload** in the editor (the engine prints JPEG and PNG, an element of the type
