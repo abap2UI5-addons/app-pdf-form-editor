@@ -321,9 +321,12 @@ What the editor is built on, what it is checked with, and the specifications it 
 - **Barcodes**: a barcode cannot be a column of a table - a block per row can hold one. The
   quiet zone (ten modules left and right) is the form's to leave free. A GS1 check digit is
   not computed.
-- **PDF/A and e-invoices are not validated**: the engine writes PDF/A-3b and the Factur-X
-  metadata; veraPDF and a Factur-X validator have not been run on them. The XML of an
-  e-invoice is the program's.
+- **PDF/A and e-invoices are checked, not validated**: the engine writes PDF/A-3b and the
+  Factur-X metadata. qpdf (pikepdf) finds no problem in such a file and reads the claim 3B;
+  the factur-x reference library extracts the XML byte for byte and finds it XSD-valid.
+  veraPDF and Mustang have not been run. The XML of an e-invoice is the program's.
+- **PDF/A prints in one font**: every text is written in the font the form carries - bold and
+  italic of markup and of the standard cuts are not there (colours are).
 - **abap2UI5 from `main`**: until the framework releases what serves custom-controls, the
   editor runs on its `main` (CI and the static site at the commit `.github/upstream.json` pins).
 - The engine: one font per text; a TrueType font is the form's fallback (for what the
