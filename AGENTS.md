@@ -47,6 +47,24 @@ All of it runs without an SAP system; abaplint clones the framework at the relea
 `abaplint.jsonc` pins. A green run proves that the code parses, lints, downports and runs under
 the transpiler - not that a system activates it. Say which checks ran.
 
+## The static site
+
+`web/` is a project of its own (its own `package.json` and lockfile) that builds the editor
+for GitHub Pages - the recipe of `abap2UI5/browser-demo` with this repository in the place of
+the samples. `scripts/transpile.mjs` copies `src/` to `web/src` and transpiles it together with
+the framework of `@abap2ui5/node-runtime`; webpack bundles the result with `app/web.mjs`, which
+boots the backend in the browser and routes the page's requests into it.
+
+- The runtime, the transpiler and Playwright are pinned exactly in `web/package.json`; the
+  runtime names the transpiler version it needs, and `transpile.mjs` refuses another one.
+- `app/zlib-shim.mjs` answers the `zlib` calls of open-abap's `cl_abap_gzip` (the PDF writer
+  compresses its streams) with pako, `app/crypto-shim.mjs` the hash of every roundtrip.
+- From abap2UI5 1.151 on the frontend loads its bundles with a script element
+  (`?z2ui5-bundle=...`); `web.mjs` answers those from the backend through the `src` property.
+  A framework release that changes how the page loads its frontend shows up in
+  `npm test` (`scripts/smoke.mjs`), which is why the workflow runs it before it publishes.
+- `web/src`, `web/output`, `web/deps` and `web/build` are written by the build and ignored.
+
 ## The editor
 
 - One class implementing `z2ui5_if_app`, built with `z2ui5_cl_ui5_view_builder`. The rules for an

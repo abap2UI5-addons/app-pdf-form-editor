@@ -64,6 +64,27 @@ needed to print - `z2ui5_cl_pdf_form` and the classes under it have no dependenc
 Install [abap2UI5](https://github.com/abap2UI5/abap2UI5) (1.151.0 or newer), then this repository
 with [abapGit](https://abapgit.org), and start the editor with `?app_start=z2ui5_cl_pdf_editor`.
 
+## The editor without a system
+
+`web/` builds the editor as a static site: abap2UI5 and this repository are transpiled to
+JavaScript ([open-abap](https://github.com/open-abap), the recipe of
+[abap2UI5/browser-demo](https://github.com/abap2UI5/browser-demo)) and bundled into one page.
+The ABAP runs in the browser - the editor, the data class and the PDF engine, which writes the
+file right there. Nothing is sent anywhere, and nothing is kept: the forms are saved in a
+database in memory, a reload starts empty.
+
+```bash
+cd web
+npm ci
+npm run build        # transpile + bundle into web/build
+npm run serve        # http://localhost:8081/test/
+npm test             # the browser smoke
+```
+
+The workflow `pages` builds and smoke-tests the site on every pull request and publishes it
+from `main` with GitHub Pages - once Pages is switched on in the repository settings (source
+"GitHub Actions").
+
 ## The classes
 
 | Class | Purpose |
