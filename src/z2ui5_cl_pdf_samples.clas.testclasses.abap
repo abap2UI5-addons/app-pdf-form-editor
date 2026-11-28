@@ -3,7 +3,8 @@ CLASS ltcl_samples DEFINITION FINAL
 
   PRIVATE SECTION.
 
-    METHODS five_samples            FOR TESTING.
+    METHODS nine_samples            FOR TESTING.
+    METHODS logistics_scan          FOR TESTING.
     METHODS every_sample_is_a_class FOR TESTING.
     METHODS every_form_fits_its_class FOR TESTING.
     METHODS every_sample_prints     FOR TESTING.
@@ -13,19 +14,54 @@ ENDCLASS.
 
 CLASS ltcl_samples IMPLEMENTATION.
 
-  METHOD five_samples.
+  METHOD nine_samples.
     DATA(lt_sample) = z2ui5_cl_pdf_samples=>list( ).
-    cl_abap_unit_assert=>assert_equals( exp = 5 act = lines( lt_sample ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 9 act = lines( lt_sample ) ).
     LOOP AT lt_sample INTO DATA(ls_sample).
       cl_abap_unit_assert=>assert_not_initial( ls_sample-id ).
       cl_abap_unit_assert=>assert_not_initial( ls_sample-title ).
       cl_abap_unit_assert=>assert_not_initial( ls_sample-info ).
+      cl_abap_unit_assert=>assert_true( xsdbool( ls_sample-group = `Office` OR ls_sample-group = `Logistics` ) ).
     ENDLOOP.
     " two layouts: forms that flow and forms that are drawn
     DATA(ls_flow) = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-delivery ).
     DATA(ls_drawn) = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-invoice ).
     cl_abap_unit_assert=>assert_false( ls_flow-absolute ).
     cl_abap_unit_assert=>assert_true( ls_drawn-absolute ).
+  ENDMETHOD.
+
+  METHOD logistics_scan.
+    " the documents of a warehouse carry barcodes - the pallet label GS1
+    " data, its SSCC last - and the logo, as bytes of a PNG
+    DATA lv_barcodes TYPE i.
+    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO DATA(ls_sample) WHERE group = `Logistics`.
+      DATA(ls_form) = z2ui5_cl_pdf_samples=>form( ls_sample-id ).
+      cl_abap_unit_assert=>assert_true(
+          act = xsdbool( line_exists( ls_form-t_element[ type = z2ui5_cl_pdf_form=>cs_type-barcode ] ) )
+          msg = ls_sample-id ).
+      cl_abap_unit_assert=>assert_true(
+          act = xsdbool( line_exists( ls_form-t_element[ type = z2ui5_cl_pdf_form=>cs_type-image ] ) )
+          msg = ls_sample-id ).
+      LOOP AT ls_form-t_element TRANSPORTING NO FIELDS WHERE type = z2ui5_cl_pdf_form=>cs_type-barcode.
+        lv_barcodes = lv_barcodes + 1.
+      ENDLOOP.
+    ENDLOOP.
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_barcodes >= 6 ) ).
+
+    DATA(ls_label) = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-pallet_label ).
+    DATA(ls_last) = ls_label-t_element[ lines( ls_label-t_element ) ].
+    cl_abap_unit_assert=>assert_equals( exp = `(00){SSCC}`
+                                        act = ls_last-text ).
+    cl_abap_unit_assert=>assert_equals( exp = `A5`
+                                        act = ls_label-format ).
+
+    DATA(lv_logo) = z2ui5_cl_pdf_samples=>logo( ).
+    cl_abap_unit_assert=>assert_equals( exp = `89504E47`
+                                        act = |{ lv_logo(4) }| ).
+    DATA(lo_logo) = NEW z2ui5_cl_pdf_image( content  = lv_logo
+                                            resource = `Im1` ).
+    cl_abap_unit_assert=>assert_equals( exp = 160
+                                        act = lo_logo->width( ) ).
   ENDMETHOD.
 
   METHOD every_sample_is_a_class.

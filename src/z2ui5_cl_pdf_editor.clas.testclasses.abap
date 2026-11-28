@@ -54,6 +54,15 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS printout_instead_of_canvas FOR TESTING RAISING cx_static_check.
     METHODS layout_is_a_form_property FOR TESTING RAISING cx_static_check.
     METHODS add_on_the_canvas         FOR TESTING RAISING cx_static_check.
+    METHODS barcode_and_image         FOR TESTING RAISING cx_static_check.
+    METHODS image_upload              FOR TESTING RAISING cx_static_check.
+    METHODS image_upload_refused      FOR TESTING RAISING cx_static_check.
+    METHODS unknown_placeholder       FOR TESTING RAISING cx_static_check.
+    METHODS flow_to_canvas_places     FOR TESTING RAISING cx_static_check.
+    METHODS definition_is_checked     FOR TESTING RAISING cx_static_check.
+    METHODS export_for_702            FOR TESTING RAISING cx_static_check.
+    METHODS draft_is_stored           FOR TESTING RAISING cx_static_check.
+    METHODS draft_comes_back          FOR TESTING RAISING cx_static_check.
 
     "! The position of a field in the list of the data fields, 0 for none
     METHODS field_index
@@ -124,7 +133,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<l:Splitter` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `ADD_TABLE` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<SegmentedButton` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = 5 act = count( val = lv_view sub = `<MenuItem` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 9 act = count( val = lv_view sub = `<MenuItem` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<core:HTML` ) ).
 
 
@@ -772,9 +781,10 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( xsdbool( lv_call CS |INSERT VALUE #( posnr = 1\n| ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_call CS |DATA(lv_pdf) = z2ui5_cl_pdf_form=>print( lo_form ).\n| ) ).
 
-    " both on screen as source, each with its copy button
+    " on screen as source, each with its copy button - the call also for
+    " a release before 7.40
     DATA(lv_popup) = mo_test->popup_xml( ).
-    cl_abap_unit_assert=>assert_equals( exp = 2 act = count( val = lv_popup sub = `<code:CodeEditor` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 3 act = count( val = lv_popup sub = `<code:CodeEditor` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `CODE_COPY` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `CALL_COPY` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `type="Information"` ) ).
@@ -1058,6 +1068,176 @@ CLASS ltcl_editor IMPLEMENTATION.
     lv_code = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->code( ).
     cl_abap_unit_assert=>assert_false( xsdbool( lv_code CS `METHOD read.` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS `CLASS zcl_letter IMPLEMENTATION.` ) ).
+  ENDMETHOD.
+
+
+  METHOD barcode_and_image.
+    " the two kinds of element a warehouse document needs
+    mo_test->event( `NEW` ).
+    mo_test->event( `ADD_BARCODE` ).
+    DATA(ls_form) = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `BARCODE` act = ls_form-t_element[ 1 ]-type ).
+    " the first value of the class is what it encodes
+    cl_abap_unit_assert=>assert_equals( exp = `{VBELN}` act = ls_form-t_element[ 1 ]-text ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/BARCODE` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/TEXT` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/HEIGHT` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `sap-icon://bar-code` act = mo_test->model( `/MT_LIST/0/ICON` ) ).
+
+    mo_test->event( `ADD_IMAGE` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `IMAGE` act = ls_form-t_element[ 2 ]-type ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/IMAGE` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/BYTES` ) ).
+    " the view has the picker of a file
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<z2ui5:FileUploader` ) ).
+    " and the form prints: an image without bytes is left out
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MV_PREVIEW` ) CS `data:application/pdf;base64,` ) ).
+  ENDMETHOD.
+
+  METHOD image_upload.
+    " a PNG picked in the browser: its bytes into the form, a size that
+    " keeps its proportions
+    DATA(lv_logo) = z2ui5_cl_pdf_samples=>logo( ).
+    mo_test->event( `NEW` ).
+    mo_test->event( `ADD_IMAGE` ).
+    mo_test->set_model( path = `/MV_UPLOAD`
+                        val  = |data:image/png;base64,{ z2ui5_cl_pdf_context=>conv_encode_x_base64( lv_logo ) }| ).
+    mo_test->set_model( path = `/MV_UPLOAD_NAME`
+                        val  = `logo.png` ).
+    mo_test->event( `IMAGE_UPLOAD` ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+    DATA(ls_form) = form( ).
+    DATA(ls_image) = ls_form-t_element[ 1 ].
+    cl_abap_unit_assert=>assert_equals( exp = lv_logo act = ls_image-image ).
+    cl_abap_unit_assert=>assert_equals( exp = `logo.png` act = ls_image-name ).
+    " 160 pixels at 96 per inch
+    cl_abap_unit_assert=>assert_equals( exp = `42.33` act = |{ ls_image-w }| ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_image-w act = ls_image-h ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/BYTES` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MS_EDIT/IMAGE_INFO` ) CS `PNG, 160 x 160 pixels` ) ).
+
+    mo_test->event( `IMAGE_CLEAR` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_initial( ls_form-t_element[ 1 ]-image ).
+  ENDMETHOD.
+
+  METHOD image_upload_refused.
+    " a file that is no image: the user is told, the element stays as it was
+    mo_test->event( `NEW` ).
+    mo_test->event( `ADD_IMAGE` ).
+    mo_test->set_model( path = `/MV_UPLOAD`
+                        val  = `data:image/gif;base64,R0lGODlhAQABAAAAACw=` ).
+    mo_test->set_model( path = `/MV_UPLOAD_NAME`
+                        val  = `anim.gif` ).
+    mo_test->event( `IMAGE_UPLOAD` ).
+    DATA(ls_form) = form( ).
+    cl_abap_unit_assert=>assert_initial( ls_form-t_element[ 1 ]-image ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->response( ) CS `anim.gif` ) ).
+  ENDMETHOD.
+
+  METHOD unknown_placeholder.
+    " a name the class does not have is marked in the list, in the
+    " properties and in the export - and still prints as it is written
+    DATA(lv_index) = 0.
+    DATA(ls_form) = form( ).
+    LOOP AT ls_form-t_element INTO DATA(ls_element).
+      IF ls_element-name = `Headline`.
+        lv_index = sy-tabix - 1.
+      ENDIF.
+    ENDLOOP.
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE #( ( |{ lv_index }| ) ) ).
+    mo_test->set_model( path = `/MS_EDIT/TEXT`
+                        val  = `Delivery note {VBELNX}` ).
+    mo_test->event( `APPLY` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Warning` act = mo_test->model( |/MT_LIST/{ lv_index }/STATE| ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `VBELNX` act = mo_test->model( |/MT_LIST/{ lv_index }/STATUS| ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/UNKNOWN` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MV_UNKNOWN` ) CS `VBELNX` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `None` act = mo_test->model( `/MT_LIST/0/STATE` ) ).
+    mo_test->event( `CODE` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MV_UNKNOWN_ALL` ) CS `{VBELNX}` ) ).
+  ENDMETHOD.
+
+  METHOD flow_to_canvas_places.
+    " the flow sample on the canvas: every element where the flow put it,
+    " the spaces gone - the headline below the address window, the table
+    " below the headline
+    mo_test->set_model( path = `/MS_HEAD/ABSOLUTE`
+                        val  = abap_true ).
+    mo_test->event( `LAYOUT` ).
+    DATA(ls_form) = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = 0 act = first_of( z2ui5_cl_pdf_form=>cs_type-space ) ).
+    DATA(ls_headline) = ls_form-t_element[ name = `Headline` ].
+    DATA(ls_table) = ls_form-t_element[ first_of( z2ui5_cl_pdf_form=>cs_type-table ) ].
+    cl_abap_unit_assert=>assert_true( xsdbool( ls_headline-y > 85 ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( ls_table-y > ls_headline-y + ls_headline-h ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 170 act = ls_table-w ).
+    " and back: the flow follows the page from the top
+    mo_test->set_model( path = `/MS_HEAD/ABSOLUTE`
+                        val  = abap_false ).
+    mo_test->event( `LAYOUT` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_false( ls_form-absolute ).
+  ENDMETHOD.
+
+  METHOD definition_is_checked.
+    " a definition that is not closed is said so above the code
+    DATA(lv_definition) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_definition.
+    mo_test->set_model( path = `/MV_TAB`
+                        val  = `CLASS` ).
+    mo_test->event( `TAB` ).
+    cl_abap_unit_assert=>assert_false( xsdbool( mo_test->view_xml( ) CS `type="Error"` ) ).
+    mo_test->set_model( path = `/MV_DEFINITION`
+                        val  = replace( val  = lv_definition
+                                        sub  = `ENDCLASS.`
+                                        with = `` ) ).
+    mo_test->event( `MODEL` ).
+    " the strip is drawn again with the view, as an error
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `ENDCLASS. is missing` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `type="Error"` ) ).
+  ENDMETHOD.
+
+  METHOD export_for_702.
+    " the call for a release before 7.40: no NEW, no VALUE, a work area
+    mo_test->event( `CODE` ).
+    DATA(lv_call) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_call_classic.
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_call CS `CREATE OBJECT lo_form.` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_call CS `DATA ls_t_items LIKE LINE OF lo_form->t_items.` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_call CS `APPEND ls_t_items TO lo_form->t_items.` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_call CS `NEW ` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_call CS `VALUE #` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_call CS `DATA(` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `CALL_COPY_CLASSIC` ) ).
+    mo_test->event( `CALL_COPY_CLASSIC` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->response( ) CS `CREATE OBJECT lo_form` ) ).
+  ENDMETHOD.
+
+  METHOD draft_is_stored.
+    " after a change the class goes into the storage of the browser
+    mo_test->event( `ADD_TEXT` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->response( ) CS `STORE_DATA` ) ).
+    DATA(lo_app) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lo_app->code( ) act = lo_app->ms_draft-value ).
+    cl_abap_unit_assert=>assert_equals( exp = `local` act = lo_app->ms_draft-type ).
+    " the first view reads the draft, a view drawn again does not
+    DATA(lo_fresh) = z2ui5_cl_ui5_test=>start( NEW z2ui5_cl_pdf_editor( ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_fresh->view_xml( ) CS `<z2ui5:Storage` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( mo_test->view_xml( ) CS `<z2ui5:Storage` ) ).
+  ENDMETHOD.
+
+  METHOD draft_comes_back.
+    " the storage hands the class of the last session over: it is opened
+    mo_test->event( val   = `DRAFT`
+                    t_arg = VALUE #( ( a_class( ) ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `PDF Form Editor: zcl_not_here` act = mo_test->model( `/MV_TITLE` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( mo_test->messages( ) ) ).
+    " what is no form changes nothing
+    mo_test->event( val   = `DRAFT`
+                    t_arg = VALUE #( ( `no class at all` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `PDF Form Editor: zcl_not_here` act = mo_test->model( `/MV_TITLE` ) ).
   ENDMETHOD.
 
 ENDCLASS.

@@ -9,6 +9,11 @@ CLASS z2ui5_cl_pdf_samples DEFINITION
     " the model somebody would maintain - and the form that prints it. None
     " of the classes exists; a sample is its source, like a class somebody
     " imports.
+    "
+    " Office documents, and the documents of a warehouse: a pick list, a
+    " goods receipt, the label of a pallet and that of a storage bin - with
+    " barcodes to scan (Code 128, GS1-128 for the SSCC) and the logo of
+    " abap2UI5, which the form carries as bytes.
 
     CONSTANTS:
       BEGIN OF cs_id,
@@ -17,6 +22,10 @@ CLASS z2ui5_cl_pdf_samples DEFINITION
         invoice         TYPE string VALUE `INVOICE`,
         letter          TYPE string VALUE `LETTER`,
         certificate     TYPE string VALUE `CERTIFICATE`,
+        pick_list       TYPE string VALUE `PICK_LIST`,
+        goods_receipt   TYPE string VALUE `GOODS_RECEIPT`,
+        pallet_label    TYPE string VALUE `PALLET_LABEL`,
+        bin_label       TYPE string VALUE `BIN_LABEL`,
       END OF cs_id.
 
     TYPES:
@@ -24,12 +33,19 @@ CLASS z2ui5_cl_pdf_samples DEFINITION
         id    TYPE string,
         title TYPE string,
         info  TYPE string,
+        "! Office or Logistics
+        group TYPE string,
       END OF ty_s_sample.
     TYPES ty_t_sample TYPE STANDARD TABLE OF ty_s_sample WITH EMPTY KEY.
 
     CLASS-METHODS list
       RETURNING
         VALUE(result) TYPE ty_t_sample.
+
+    "! The logo of abap2UI5 as a PNG, what the samples print in their corner
+    CLASS-METHODS logo
+      RETURNING
+        VALUE(result) TYPE xstring.
 
     "! The definition part of the class of a sample
     "! @parameter id | one of cs_id; any other is the first sample
@@ -74,6 +90,18 @@ CLASS z2ui5_cl_pdf_samples DEFINITION
     CLASS-METHODS form_certificate
       RETURNING
         VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
+    CLASS-METHODS form_pick_list
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
+    CLASS-METHODS form_goods_receipt
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
+    CLASS-METHODS form_pallet_label
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
+    CLASS-METHODS form_bin_label
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
 
 ENDCLASS.
 
@@ -83,16 +111,24 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   METHOD list.
 
     result = VALUE #(
-        ( id = cs_id-delivery        title = `Delivery note`
+        ( id = cs_id-delivery        title = `Delivery note`              group = `Office`
           info = `Flow: texts and a table follow each other down the page` )
-        ( id = cs_id-delivery_canvas title = `Delivery note, drawn`
+        ( id = cs_id-delivery_canvas title = `Delivery note, drawn`       group = `Office`
           info = `Canvas: the same note with every element at its position` )
-        ( id = cs_id-invoice         title = `Invoice`
-          info = `Canvas: a table of amounts, and totals that follow where it ends` )
-        ( id = cs_id-letter          title = `Business letter`
+        ( id = cs_id-invoice         title = `Invoice with a logo`        group = `Office`
+          info = `Canvas: a logo, a table of amounts, and totals that follow where it ends` )
+        ( id = cs_id-letter          title = `Business letter`            group = `Office`
           info = `Flow: an address window and paragraphs, no table` )
-        ( id = cs_id-certificate     title = `Certificate`
-          info = `Canvas: A4 landscape, a frame, centred texts in several sizes` ) ).
+        ( id = cs_id-certificate     title = `Certificate`                group = `Office`
+          info = `Canvas: A4 landscape, a frame, centred texts in several sizes` )
+        ( id = cs_id-pick_list       title = `Pick list`                  group = `Logistics`
+          info = `Canvas: bins in the order of the way, barcodes of the list and the delivery` )
+        ( id = cs_id-goods_receipt   title = `Goods receipt and put-away` group = `Logistics`
+          info = `Flow: a barcode in the flow, handling units and their destination bins` )
+        ( id = cs_id-pallet_label    title = `Pallet label (SSCC)`        group = `Logistics`
+          info = `Canvas: A5, sender and ship-to, GS1-128 barcodes of the SSCC and the content` )
+        ( id = cs_id-bin_label       title = `Storage bin label`          group = `Logistics`
+          info = `Canvas: A5 landscape, the bin large and as a barcode to scan` ) ).
 
   ENDMETHOD.
 
@@ -206,6 +242,92 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
               |    DATA issuer         TYPE string.\n| &&
               |    DATA certificate_no TYPE string.\n| ).
 
+      WHEN cs_id-pick_list.
+        result = class_of(
+            name         = `zcl_pick_list`
+            declarations =
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_item,\n| &&
+              |        pos      TYPE i,\n| &&
+              |        bin      TYPE string,\n| &&
+              |        matnr    TYPE string,\n| &&
+              |        maktx    TYPE string,\n| &&
+              |        batch    TYPE string,\n| &&
+              |        quantity TYPE p LENGTH 8 DECIMALS 2,\n| &&
+              |        unit     TYPE string,\n| &&
+              |      END OF ty_s_item.\n| &&
+              |    TYPES ty_t_item TYPE STANDARD TABLE OF ty_s_item WITH DEFAULT KEY.\n\n| &&
+              |    " the rows in the order of the way through the warehouse\n| &&
+              |    DATA pick_list TYPE string.\n| &&
+              |    DATA warehouse TYPE string.\n| &&
+              |    DATA delivery  TYPE string.\n| &&
+              |    DATA ship_to   TYPE string.\n| &&
+              |    DATA route     TYPE string.\n| &&
+              |    DATA gate      TYPE string.\n| &&
+              |    DATA pick_date TYPE d.\n| &&
+              |    DATA t_items   TYPE ty_t_item.\n| ).
+
+      WHEN cs_id-goods_receipt.
+        result = class_of(
+            name         = `zcl_goods_receipt`
+            declarations =
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_item,\n| &&
+              |        pos      TYPE i,\n| &&
+              |        matnr    TYPE string,\n| &&
+              |        maktx    TYPE string,\n| &&
+              |        quantity TYPE p LENGTH 8 DECIMALS 2,\n| &&
+              |        unit     TYPE string,\n| &&
+              |        batch    TYPE string,\n| &&
+              |        hu       TYPE string,\n| &&
+              |        to_bin   TYPE string,\n| &&
+              |      END OF ty_s_item.\n| &&
+              |    TYPES ty_t_item TYPE STANDARD TABLE OF ty_s_item WITH DEFAULT KEY.\n\n| &&
+              |    DATA receipt         TYPE string.\n| &&
+              |    DATA purchase_order  TYPE string.\n| &&
+              |    DATA vendor          TYPE string.\n| &&
+              |    DATA vendor_delivery TYPE string.\n| &&
+              |    DATA received_on     TYPE d.\n| &&
+              |    DATA plant           TYPE string.\n| &&
+              |    DATA t_items         TYPE ty_t_item.\n| ).
+
+      WHEN cs_id-pallet_label.
+        result = class_of(
+            name         = `zcl_pallet_label`
+            declarations =
+              |    TYPES:\n| &&
+              |      BEGIN OF ty_s_party,\n| &&
+              |        name   TYPE string,\n| &&
+              |        street TYPE string,\n| &&
+              |        city   TYPE string,\n| &&
+              |      END OF ty_s_party.\n\n| &&
+              |    " the serial shipping container code: 18 digits of GS1\n| &&
+              |    DATA sscc           TYPE n LENGTH 18.\n| &&
+              |    DATA gtin           TYPE n LENGTH 14.\n| &&
+              |    DATA count          TYPE i.\n| &&
+              |    DATA batch          TYPE string.\n| &&
+              |    " YYMMDD, as GS1 writes a date\n| &&
+              |    DATA best_before    TYPE n LENGTH 6.\n| &&
+              |    DATA content        TYPE string.\n| &&
+              |    DATA gross_weight   TYPE p LENGTH 8 DECIMALS 2.\n| &&
+              |    DATA delivery       TYPE string.\n| &&
+              |    DATA purchase_order TYPE string.\n| &&
+              |    DATA sender         TYPE ty_s_party.\n| &&
+              |    DATA ship_to        TYPE ty_s_party.\n| ).
+
+      WHEN cs_id-bin_label.
+        result = class_of(
+            name         = `zcl_bin_label`
+            declarations =
+              |    DATA warehouse    TYPE string.\n| &&
+              |    DATA storage_type TYPE string.\n| &&
+              |    DATA bin          TYPE string.\n| &&
+              |    DATA aisle        TYPE string.\n| &&
+              |    DATA level        TYPE string.\n| &&
+              |    DATA section      TYPE string.\n| &&
+              |    DATA bin_type     TYPE string.\n| &&
+              |    DATA max_weight   TYPE i.\n| ).
+
       WHEN OTHERS.
         result = class_of( name         = `zcl_delivery_note`
                            declarations = lv_delivery ).
@@ -225,6 +347,14 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
         result = form_letter( ).
       WHEN cs_id-certificate.
         result = form_certificate( ).
+      WHEN cs_id-pick_list.
+        result = form_pick_list( ).
+      WHEN cs_id-goods_receipt.
+        result = form_goods_receipt( ).
+      WHEN cs_id-pallet_label.
+        result = form_pallet_label( ).
+      WHEN cs_id-bin_label.
+        result = form_bin_label( ).
       WHEN OTHERS.
         result = form_delivery( ).
     ENDCASE.
@@ -316,6 +446,8 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 
     " the totals and the payment line stand below the table and follow it
     result-t_element = VALUE #(
+        ( type = z2ui5_cl_pdf_form=>cs_type-image name = `Logo` every_page = abap_true
+          x = 20 y = 10 w = 20 h = 20 image = logo( ) )
         ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Sender` every_page = abap_true
           x = 120 y = 12 w = 70 h = 6 font = `Helvetica-Bold` size = 12 align = `R` color = `003366`
           text = `ACME Corporation` )
@@ -434,6 +566,369 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
         ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Number`
           x = 197 y = 172 w = 60 h = 5 font = `Helvetica` size = 9 align = `R` color = `666666`
           text = `No. {CERTIFICATE_NO}` ) ).
+
+  ENDMETHOD.
+
+  METHOD form_pick_list.
+
+    result = z2ui5_cl_pdf_form=>new_form( ).
+    result-title = `Pick list`.
+    result-footer = `Pick list {PICK_LIST} - page {page} of {pages}`.
+    result-absolute = abap_true.
+
+    " the barcode of the list starts the picking on the scanner, the one of
+    " the delivery closes it at the gate; the bins come first in the table,
+    " in the order of the way. The table is as high as the canvas draws it,
+    " and what stands below it follows where its rows end
+    result-t_element = VALUE #(
+        ( type = z2ui5_cl_pdf_form=>cs_type-image name = `Logo` every_page = abap_true
+          x = 20 y = 12 w = 16 h = 16 image = logo( ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Headline`
+          x = 40 y = 13 w = 80 h = 8 font = `Helvetica-Bold` size = 18 align = `L`
+          text = `Pick list` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Warehouse`
+          x = 40 y = 22 w = 80 h = 5 font = `Helvetica` size = 10 align = `L` color = `666666`
+          text = `Warehouse {WAREHOUSE}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-barcode name = `Pick list barcode`
+          x = 130 y = 12 w = 60 h = 16 font = `Helvetica` size = 8
+          text = `{PICK_LIST}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-rect name = `Info box`
+          x = 20 y = 34 w = 170 h = 24 color = `BBBBBB` fill = `F2F2F2` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Delivery`
+          x = 24 y = 37 w = 70 h = 18 font = `Helvetica` size = 10 align = `L`
+          text = |Delivery \{DELIVERY\}\nShip-to \{SHIP_TO\}\nPick date \{PICK_DATE\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Route and gate`
+          x = 96 y = 37 w = 44 h = 12 font = `Helvetica-Bold` size = 10 align = `L`
+          text = |Route \{ROUTE\}\nGate \{GATE\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-barcode name = `Delivery barcode`
+          x = 142 y = 37 w = 44 h = 17 font = `Helvetica` size = 7
+          text = `{DELIVERY}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-table name = `Items` source = `T_ITEMS`
+          x = 20 y = 64 w = 170 h = '32.5' font = `Helvetica` size = 9
+          t_column = VALUE #( ( name = `POS`      title = `Pos`         width = 10 align = `R` )
+                              ( name = `BIN`      title = `Bin`         width = 28 align = `L` )
+                              ( name = `MATNR`    title = `Material`    width = 28 align = `L` )
+                              ( name = `MAKTX`    title = `Description` width = 0  align = `L` )
+                              ( name = `BATCH`    title = `Batch`       width = 22 align = `L` )
+                              ( name = `QUANTITY` title = `Quantity`    width = 20 align = `R` )
+                              ( name = `UNIT`     title = `Unit`        width = 12 align = `L` ) ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `How to pick`
+          x = 20 y = 101 w = 170 h = 10 font = `Helvetica` size = 9 align = `L` color = `666666`
+          text = |Scan the bin, then the material: the rows follow the way through the warehouse. | &&
+                 |Scan the delivery at the gate when the last one is picked.| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-line name = `Picked by line`
+          x = 20 y = 128 w = 70 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Picked by`
+          x = 20 y = 130 w = 70 h = 5 font = `Helvetica` size = 8 align = `L`
+          text = `Picked by, date` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-line name = `Checked line`
+          x = 120 y = 128 w = 70 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Checked`
+          x = 120 y = 130 w = 70 h = 5 font = `Helvetica` size = 8 align = `L`
+          text = `Checked at gate {GATE}` ) ).
+
+  ENDMETHOD.
+
+  METHOD form_goods_receipt.
+
+    result = z2ui5_cl_pdf_form=>new_form( ).
+    result-title = `Goods receipt`.
+    result-margin_top = 35.
+    result-footer = `Goods receipt {RECEIPT} - page {page} of {pages}`.
+
+    " in the flow: the barcode is where the headline ends, the table where
+    " the text ends - and the logo and the sender on every page
+    result-t_element = VALUE #(
+        ( type = z2ui5_cl_pdf_form=>cs_type-image name = `Logo` fixed = abap_true every_page = abap_true
+          x = 172 y = 10 w = 18 h = 18 image = logo( ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Sender` fixed = abap_true every_page = abap_true
+          x = 20 y = 14 w = 140 font = `Helvetica-Bold` size = 11 align = `L` color = `003366`
+          text = `ACME Corporation - central warehouse, plant {PLANT}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Headline`
+          font = `Helvetica-Bold` size = 16 align = `L` text = `Goods receipt {RECEIPT}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 2 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-barcode name = `Receipt barcode`
+          h = 14 font = `Helvetica` size = 8 text = `{RECEIPT}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 4 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Delivered`
+          font = `Helvetica` size = 10 align = `L`
+          text = |Purchase order \{PURCHASE_ORDER\}, delivered by \{VENDOR\} with their delivery note | &&
+                 |\{VENDOR_DELIVERY\} on \{RECEIVED_ON\}.| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 5 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Put away`
+          font = `Helvetica-Bold` size = 11 align = `L` text = `Put away` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-space h = 2 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-table name = `Items` source = `T_ITEMS`
+          font = `Helvetica` size = 9
+          t_column = VALUE #( ( name = `POS`      title = `Pos`           width = 10 align = `R` )
+                              ( name = `MATNR`    title = `Material`      width = 26 align = `L` )
+                              ( name = `MAKTX`    title = `Description`   width = 0  align = `L` )
+                              ( name = `QUANTITY` title = `Quantity`      width = 18 align = `R` )
+                              ( name = `UNIT`     title = `Unit`          width = 10 align = `L` )
+                              ( name = `BATCH`    title = `Batch`         width = 20 align = `L` )
+                              ( name = `HU`       title = `Handling unit` width = 26 align = `L` )
+                              ( name = `TO_BIN`   title = `To bin`        width = 22 align = `L` ) ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-line )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `How to put away`
+          font = `Helvetica` size = 9 align = `L` color = `666666`
+          text = `Scan each handling unit and then its destination bin: the bin confirms the put-away.` ) ).
+
+  ENDMETHOD.
+
+  METHOD form_pallet_label.
+
+    result = z2ui5_cl_pdf_form=>new_form( ).
+    result-title = `Pallet label`.
+    result-format = `A5`.
+    result-margin_left = 8.
+    result-margin_top = 8.
+    result-margin_right = 8.
+    result-margin_bottom = 8.
+    result-absolute = abap_true.
+
+    " the label of a logistic unit as GS1 lays it out: the parties at the
+    " top, what is on the pallet in words, the same as barcodes - the SSCC
+    " lowest. A5 is 148 x 210 mm. Left and right of every barcode ten of its
+    " modules stay free, or a scanner does not find where it begins
+    result-t_element = VALUE #(
+        ( type = z2ui5_cl_pdf_form=>cs_type-rect name = `Frame`
+          x = 6 y = 6 w = 136 h = 198 size = 1 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-image name = `Logo`
+          x = 10 y = 10 w = 16 h = 16 image = logo( ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `From`
+          x = 30 y = 10 w = 44 h = 22 font = `Helvetica` size = 8 align = `L`
+          text = |FROM\n\{SENDER-NAME\}\n\{SENDER-STREET\}\n\{SENDER-CITY\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `To`
+          x = 78 y = 10 w = 60 h = 26 font = `Helvetica-Bold` size = 11 align = `L`
+          text = |TO\n\{SHIP_TO-NAME\}\n\{SHIP_TO-STREET\}\n\{SHIP_TO-CITY\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-line name = `Below the parties`
+          x = 6 y = 40 w = 136 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `SSCC`
+          x = 10 y = 44 w = 128 h = 14 font = `Helvetica` size = 8 align = `L`
+          text = |SSCC\n\{SSCC\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Content`
+          x = 10 y = 58 w = 128 h = 6 font = `Helvetica-Bold` size = 12 align = `L`
+          text = `{CONTENT}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Data`
+          x = 10 y = 66 w = 62 h = 22 font = `Helvetica` size = 9 align = `L`
+          text = |GTIN \{GTIN\}\nCount \{COUNT\}\nBatch \{BATCH\}\nBest before \{BEST_BEFORE\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `References`
+          x = 76 y = 66 w = 62 h = 22 font = `Helvetica` size = 9 align = `L`
+          text = |Gross weight \{GROSS_WEIGHT\} kg\nDelivery \{DELIVERY\}\nOrder \{PURCHASE_ORDER\}| )
+        ( type = z2ui5_cl_pdf_form=>cs_type-line name = `Above the barcodes`
+          x = 6 y = 92 w = 136 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-barcode name = `Content barcode`
+          x = 14 y = 98 w = 120 h = 26 font = `Helvetica` size = 8
+          text = `(02){GTIN}(37){COUNT}(10){BATCH}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-barcode name = `Order barcode`
+          x = 14 y = 130 w = 90 h = 20 font = `Helvetica` size = 8
+          text = `(15){BEST_BEFORE}(400){PURCHASE_ORDER}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-barcode name = `SSCC barcode`
+          x = 22 y = 158 w = 104 h = 36 font = `Helvetica-Bold` size = 10
+          text = `(00){SSCC}` ) ).
+
+  ENDMETHOD.
+
+  METHOD form_bin_label.
+
+    result = z2ui5_cl_pdf_form=>new_form( ).
+    result-title = `Storage bin label`.
+    result-format = `A5`.
+    result-orientation = `L`.
+    result-margin_left = 8.
+    result-margin_top = 8.
+    result-margin_right = 8.
+    result-margin_bottom = 8.
+    result-absolute = abap_true.
+
+    " A5 landscape is 210 x 148 mm: the bin as large as it is read from the
+    " aisle, and as the barcode the scanner reads from arm's length
+    result-t_element = VALUE #(
+        ( type = z2ui5_cl_pdf_form=>cs_type-rect name = `Frame`
+          x = 8 y = 8 w = 194 h = 132 size = 2 )
+        ( type = z2ui5_cl_pdf_form=>cs_type-image name = `Logo`
+          x = 14 y = 14 w = 14 h = 14 image = logo( ) )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Warehouse`
+          x = 32 y = 17 w = 164 h = 6 font = `Helvetica` size = 12 align = `L`
+          text = `Warehouse {WAREHOUSE} - storage type {STORAGE_TYPE}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Bin`
+          x = 14 y = 34 w = 182 h = 20 font = `Helvetica-Bold` size = 48 align = `C`
+          text = `{BIN}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-barcode name = `Bin barcode`
+          x = 35 y = 62 w = 140 h = 38 font = `Helvetica` size = 10
+          text = `{BIN}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Place`
+          x = 14 y = 108 w = 182 h = 6 font = `Helvetica-Bold` size = 13 align = `C`
+          text = `Aisle {AISLE}    Level {LEVEL}    Section {SECTION}` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Bin type`
+          x = 14 y = 118 w = 182 h = 5 font = `Helvetica` size = 10 align = `C` color = `666666`
+          text = `Bin type {BIN_TYPE} - at most {MAX_WEIGHT} kg` )
+        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `How to scan`
+          x = 14 y = 128 w = 182 h = 5 font = `Helvetica` size = 9 align = `C`
+          text = `Scan the bin before you put away or pick.` ) ).
+
+  ENDMETHOD.
+
+  METHOD logo.
+
+    " the logo of abap2UI5, 160 x 160 pixels: a PNG with transparency, as
+    " a form carries an image - its bytes, in the text of the form
+    DATA lv_base64 TYPE string.
+
+    lv_base64 = `iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAYAAACLz2ctAAAQAElEQVR4AexdB3wUxRr/ZpOQOzqCgBTpUkOSp88nBBUbkGDv/dmf` &&
+                `KOhTUMAOiopdUeyKiM+C7akkoD5FSbBLAoggvUlRSJCECyk3b/6bbLLZm9m73N1e7sLt7+Z26jffzH47M1+ZWY3iV50e2DxkiHvp` &&
+                `kBH9lmZkZi4ZNuq6JRmZ05YMy5yZPyzzzfxhWTn5GZnfCLcyPyNruwhz3cGfkSniRBryiLwoU1V21HWABZh1KooH9B44YAlw/fDh` &&
+                `rvyhmSMEMU1dMizrP+IuCCtr+66ENvu8CYm/ehnLZqQ9wxi7jREbQ8TOJ6JRxNhRwvUlRh1EuOoHP2MiTqQhj8iLMlVltWcACzBB` &&
+                `rIIwfxf15Yn65gg3BTgAlypAB97/AUOAnM5JyB8y8siCjKzJYjT7fE+Fu5A0toAYu5MRXSDugrBMROUQLTBihzCioaK+i4S7CzgA` &&
+                `F+AE3JYMHfV34OpQ9VEHtlET4LKjRvcXI8y4JRlZH+ZnFO+ihITvOKP7idgJwrkoai4mcGEnADemad8DV0GQH+RnZI5FG6IGTQcQ` &&
+                `aXQE+MuQkQcVZIy6Ujy8BRWJ3qWksacYo9MYY60c6D9HQFbhyk4XI+QMtAFtEQR5xdrDT4yZNgTaMY2CAPFgDKIrS9B2cKa9JB7e` &&
+                `CEYsMdCOiNZ8ehsYG0HEXt7rarIzf1jWJ8JdgjZTI7himgBXDM3qJkaHZ/e6k7bXm+hi8eExaiLQHi3cbLRZMDPPFBw5oocIx+xP` &&
+                `i0XMfz46c4Do/P/s12itGOmuJcIaig6wi7kY0XXeJomrxUs4Z+mQrJRY7ICYIsCCjMyjhGxtnsbZL6LzLxAuIRY7PZw4633A2EXe` &&
+                `BFoqpuZP8jNGDQsnfKdhxQQBLjtmRNf8jKy3OWPfiAV6FsUvVQ+MJqYtQl+hz1SZoik+qglwde/MZDHi3VZRmbiSGJ0bTR0X1biI` &&
+                `vkKfidFwEh8+PKoZsaglwPyM0ccVd6BfGGPTGKOmUf3AoxA5vc+Y9kB+hbsAfRmFKOooRR0BYurIF9MtMf4FY6yXjmX8L+geYMQG` &&
+                `oC/Rp+hbIgoalhMFo4YA49OtE4/XBJPRudE4LUcFARYMHdG+pAN9JEa8+HRroplwexmWMmJaLih3z1uSNrx1uOEHA6/BCXDJ0ZkZ` &&
+                `nCUuJV3aH0wT4mXq3QOir1lz91L0fb3LhrlAgxEgLD7yMzLvIs6+Iua8FUqY+60RgGNd0ffiGdyJZ9FQDWoQAsSUW5BRvJAYm8KI` &&
+                `DnhhckM9fEai7xmbimeBZ9IQeEScAKFG41rCT4L4Ykpi3xAPJ2J1MjZMPJMfC4aOHhSxOqsriigBLh2adQzz0mIi1oXiV5T1AOvK` &&
+                `Nb4IBrGRRCxiBFgwLGuUV+Ofshiyy4vkg4iSulozjX25ZOjI0ZHCJyIEmD8063Iv0SdELJniV5T3AGtGmvZhQUbWVZFA1HECFCPf` &&
+                `jaTRK4zEgjcSLYrXEXIPMGKJnNGL+cMyx4cMzA8ARwmwICPzcU70BMWvGO0B9siSjMyHnUTeMQLMzxg1iTP2byeRj8N2vgfEmn0C` &&
+                `nqVTNTlCgAVDR51PQuXjFNKxBzfGMRbPUoyEFznRirATIDgor8ZedwLZOMwG7AFGswqGZZ4SbgzCSoBLj848lmnau0wsYsONaBxe` &&
+                `w/YAnqlYz78Tbjlh2AgQGg6vl31MB+QGITpALuYSGqyc/IyRA8PV4LAQIPaoMi/LJkYtwoVYHE509gBjrC2R9gmeeTgwDAsB7nUl` &&
+                `vc4YdQsHQnEYMdADjHX/y9XktXBgGjIB6iw6Y2FfnIajcXEYzvWAGHBOE5yxXzGbPwxCIkAwHWI4nuavknh6o+2Bh5YMGzU8lNYF` &&
+                `TYCwHxNMx9ti3Rc0jFAQj5dt+B5gjCUxrr0FWggWm6CIR7Djot4EEF/tIY3BYhAvF9s9wKgDZ4lvgSaCaUhQBCgEkg8QsZCGXopf` &&
+                `jacHGB2XPyzr7mAaVG8CFBUdJioKefEpYMR/jagHGPFJBRmj+ta3SfUmQCL+FFHcro/il6UHWDJn7ElLpN9gvQhwyZDM04nYSIqF` &&
+                `K45jA/QAG1lFI4FXHTABLh8+vDlLIDH6BQ48nvPA6wHQyPIB5+AgzYAaHzABVlS47yBiXSl+xXvAtgdY1/KDSm6zzWJKDIgA44yH` &&
+                `qcfiXr89UB+GJCACJM6nUpzxoFi5WHIyNRs8kJoO6EtaU3cDoC0YEmJTAqlY85dpyT9O6sMZneUvXzy94Xug/YVnUb85z9Hgz9+n` &&
+                `3s88RH2ef4xSFrxLfWfPpEP+9U9KbNsmYkiCZn7OOKmTvwr9EiBLTBrP4gam/voxYumunt2ozcjjKan9wTV1Nj8infq/9RIdMuYK` &&
+                `Su7WtSbe8Lh6dKP2F59LAz+cQx3+eb4R7egdNMN44q3+KrElwBVHjzxEqFgu9Qcknu5MDyS0aE5tT82kLjdfR31eeJxSF82jvq/N` &&
+                `pEPvGC+m2AF6pU0H9adej99HTTofoof9/XW86hLqOulGf9nCk87YNf6OgbMlwDKu3cgYNcQiIuAOSDyoDTVLGyQe1Cg65NrLqefD` &&
+                `U6jff16gTtdHZF91wHgGkzGhZQvqcstYanvGaGra/7A6IDCqsSZJdOhtN9WJDyRw0OgRBEIMJG8oeXTaad7033YwlAS4fvhwFxG7` &&
+                `hqL8GvjfOdR7xnTxoMZR+4vOphZHHUHJXTuTu0/PKMfcP3plW7cRLyuTZnSLafXgs0/V2yrN4CcSU7G7Xx8/uUJPZkQ3VNGSHJaS` &&
+                `AIvK3deKIpFbtYrKgvmVrtsoLebu1UMaH4lIED8Ygh4P3aOvuzB1Gi4l5x3q9dQD1O6Mk0lzJftFx7N2gzQP6sBIZk7c8/Vi2vHq` &&
+                `f3RXmPO5OUnq7zw2IrNEm2pakuIgJcDqAwtvkZaIssjSdfIHlNC6JSW2juy3/Tpceh4N+vhNOuyVGQSGoOWQv/twnlrzZtQ8fTB1` &&
+                `vnmMYBxephb/ONy2R0vXrpemJ3VsT8mHVh0yVvnXXlo9ZgJtuH0abX/lDd1tuv9xWnnxtaQqD6DNUgdR04H94HXUMWITqmnKpx4p` &&
+                `AS4dVnISY8wvC+0DrQEiStfLR0Cg4uodmWm4SaeOOtF1vPpSShCEj7oDcRCL9HxkKrU+7mhldtUIaC6w9sbbaN/yX81Run//xs20` &&
+                `5obJVLGrUA/L/tqeMlIWHd44Rp3zh+2VNlJKgF7Og+LVw4t1YNA8a+QjBEq7hcgCdycdRpC+s54Jac3ZVTASKi5WNcIbbdr98QLy` &&
+                `rFlnBH3uGB23Pv2iT7wR0ebEYw2vs3fOLpNV4EOAPx5+SlPG6GxZ5miMs3tArp7dpShj6mp7WqbOQfae8SB1u/tW6nD5hfWejpoc` &&
+                `0kHnujW34NekNQUWibVgl5vGSDN7bF4wFCj87EvcbF3R51/R/s1bpXkMrYk0MYyRjNiZMGixgvQhwITkynOJWDOKkats+07yekql` &&
+                `2EJoa06AyKbzTWOo3xvPU5cJY6lN5olChJNCrcUo0PGKi6jPc49S/7df1kU65nIq/6F3TiDI6mTpe77+htbdcjcVHD1ad79deQPt` &&
+                `+ihHllWPw1pQNgpiBKvYtVvPI/sr3SQnLGvePQvzrFE14RZHpNX4HfMwalFZ5jrZCt+HAJkWO9Ov0RjVQtvdq3YEhBwNaqp2Z/r0` &&
+                `gQFGv2M91+WWcdRtyiQ9rPprnp5CzVKqhMHWPFsff5Y23H4f7f32x5okz29racvDT9Of735UE2f1gGmxxiHsUXD6SPN6PLj5dXt/` &&
+                `LlDmSe7WVZkWzgQv03yWdnUIcNXhp7TjnI4PZ6WRgOVZJ+eEWZMm1KRLJ8IU2f2+25SjlQzH1scfTT0evEuWpMe1PkG+dtq3YhX9` &&
+                `+f4neh7Z366P58ui9TgYD+gey5/qBUM2zRXY9O9ZvQ7ZpS4pYjpinmXdQVeHAPe5Ki5mjCVJsYziyFKFrAwou3t2p0Ou+Wcd3Sni` &&
+                `A3EtM/5B4GxleXlFBZXkL/Nxf8z9ryx7bRxjtX6LD7haovSg3TrQ1T2w0atyz186LNlfUtuDZNFhj2OCtjhLPNMMuA4BEqPTKcKX` &&
+                `1qypLguDFgPrMDgwBG2Ewh3TYSDoqEZAlG0qpP3thMYA/mAcZHtgNqxltz7xHK0ZN6na1d6x4LfmNcKtjhlKPe6/0wj63F2mJYM5` &&
+                `0U7U5O7bx5zV1s/375emc69XGu9EJCcaZYZbQ4D4WKB4N/9hTnTK7+rVQx+VDnvpSUqZP5cgC4MeF4QHByKEwh0MQe+Zj1BToXC3` &&
+                `w8VuBGx7eladon/lfksb7riflp5whs4crJ98L6k4RKMg8DH89bmDQWl76ijqNnUSDXhvFnWfdjv5e6mg47XWgfWjNc4IYy1q+O3u` &&
+                `mttN4Hhlebz7AltHysrWP44P4ySGOqq6agiwuCMfQg4fraYJcQU0AH1nPU3tLzmX3H17k7+rWUp/6vPsI3TwOacps1buLRbCVjmn` &&
+                `CCIwCm574TUCwe35Kq9GxwqCXHXZWCpestTI5nNvM+qEgNePaCNG3N5PT6dB2W9TF8HQQNBsNp/yqcAU4VKMgvs3bDblqvWCcUkM` &&
+                `YA2HmaC2VF1fuQ2XXTdn6CExDbfNH5qVakCqIUAibbgR6cQ9WaxVDnv5KYIONBj4nW64htqcpEbRbp2E+qAb3fn6O/D6OCj8N97z` &&
+                `EIGQfRKrI9qcqK4bWRKEig0WJrC563zjvwhqLsTX1ynXgevkjBbgd7r2ctxsXZsRavxLlv5iWzbsiYzXIKPVAq+NrI0Ljy+pQ3vq` &&
+                `/eQDBCuVUCBiNFG97aU2Dwh1bnv5DdyUrmJ3Ie2Y/bYyvcVRap0tlgiQLcLCxJ8J/N7vfqK1N05W1qMaAe04YYzQrY7NUMKEef5B` &&
+                `J49Upu/9SS2iURYKKYHVJUCn13/d751MEAKrcMbIAyHtH299QHbiAkxveMgyOHY601IhRyvfsVNWrE7c7uzP6oTNgeZpKeZgjd99` &&
+                `WC/xct1v276ybTto+4uzacWZl9K6CXdR8c9LSTWlKkdAG04fyEDMhL6B6Alhw7U+4Rjq+ei9RtDnXrphE3lWrfGJdzaidh2oj4BO` &&
+                `rv8w5UIILGsQFtdr/30bLc86TxfS/v7MS/TbFeNo84NPyLLrca2Pkb/pdpxi2bbtell/f9A6lCxbIc2Gkc0tMW7ofu9tZH3oBgAQ` &&
+                `/oa7HqBfz71CH13L/9hlJJFn/YYav9kDKxdIBsxx8Jf6GeGRB0uAAXNfIagX4Qa89xp1u2ciQdWHdJnb9cE8WXTAccFkNK8DdQIk` &&
+                `B9d/bc+oy4UaCOPNg3qqWDL87573WR0tglEGd0zBru6HwlvHAV6dCFOAl1eYQvbekmW+ViVGiaQOBxte/Q57PBVX+8c7H9Kqf15H` &&
+                `e77M1fNa/7wl+6xRNWEZJ1wmRlGVyrGmoPBgpmkmRmu4pPbtRIz6h+WAndBcXTIMKdXrwCoC5LxWZxUG2AYIcKCyzkT61idfwE3p` &&
+                `ShQjEQq4evsam/KyK2Ir6AAAEABJREFUctq/aQuSfVxCqxY+caoIO5FMUruD6hRrprClg+729xkv1slrDcAgwhpnhFXTsN06cMes` &&
+                `N43iAd2xDMDoHFBmZzLpCugqAmTkCAFCW7D2hkkkc8U/LiHVldCqJbU+/hhVMqkekEdhvKnKL6ugsqREFq3HJbaqa+CK0VhPsPyV` &&
+                `bpS/CEY2MC1gDIyw9e7qLX8cdgL3ooV5hDW0FZYsvHPOOwRGKLLyPwsm1TSnEyDjrJ8lOSxBTBnFS5aRzFkrwDoKD6XjlRfTgHdn` &&
+                `kYobRDlVWqlgNpBudSBomTbDmg9hTeiPcZc5r2V/hkq91WxgX4JYRgYDU3YPoZeWpRlxqhemdI183YhysH3EGnrtDZNJ9nLjWez+` &&
+                `ZAFhPbrt+bCcL45qg3YGzWlL0oa3FnLpDkFDCqEgCKPNiON0pf/g/32gb6bucNkFtotmVGe2ckHYcKU2C3WYOxn57O7Jh3ZWJltH`.
+    lv_base64 = lv_base64 &&
+                `jP1bfpfmhcahx/S7qUnH9jXpEEFhczi0O4nVulduIWgjs8qO0W4ENEzPioVAfe1Nd+ianpWXXEtrxQy0ZtxEWn7KhbR5+lOEtaRR` &&
+                `T4PeGXVYImhP05q5HRn97BrnFtwk1FODPnmTYFMHpb9dfmtakpAryjhFO1FMu9MyrWCk4ZZHquV9+7fWJbjiArUAF6N5/7mvErQ+` &&
+                `2JCEraLYHG6udOvTL5mDNX6snZMOblsTNjx2L5iVaEHc+4X2pFjMQCX5y4kr9MAG7Aa5N23aXfM6NP3KGoQ1U48H7qTDXp1BUE/J` &&
+                `8pjjPCtXm4N1/K4e3eqEEdC3MSo6GvtD2p5qT4TN0gaR3VbFkuUrUU2NKylYTnZMCzK6hN4bd6sr/PRL2vPVYmt0TdhKUEiAvLR8` &&
+                `55/w+jjVtO2TMYoiNPL200ij7hSBC9xw31efppbDjrKtDeKUbc+9Sr+IKWPHnLnKvKpp2KNYBwJQp3FXk8rmDoQCmR7yyRy4Rtko` &&
+                `suXRZ2TZbeMg/9zyyNME7QuICpnLd/5BEIv88fYHukxUNdqp4nX5odsNUDHjvJrWT2OcOjqNMaZLrIkS27RWVgUzptX/uplWXTKG` &&
+                `dr7xLlUU7SFVZwOIS6G0tyujuZIJB/Yccu1lOpOAcIu/pxOsXTBVJtps41QZkkKOufHuB4FSQO6vxd/T2pvvqNlGgO2Uy046k1ac` &&
+                `dZmuJfldTMvQCpmF1mbAnrVqRsQVgU1YZlxC9YP2BBfM1VQRag3V5TsKxkLFheKt//W8K2njlIcI1sTVRfSb3fSmmnLsTLN0oOKv` &&
+                `/UXn0KCcdyjls/ep52P3EUzARLTyBzXenq/V02XRF4to5YXX0F+LvpXCKN++UxdIg1DXT5xCZu4ZWye9pXI7PRkwO1mgalaQwYmO` &&
+                `ON5aExyw4wSosmIBwa0TutGy3wNTlZk7za1YW3ls9glX2OyPNcM2+zHtrps4lbgQdJvjrX68LOtvu5eWjTqH1lx3i859ggNdfsoF` &&
+                `tOKcywlCXxCqtVx9wx4bTh/LnPrCa9D8jAQBEnOUADH9GmIHa2N3CbmUNc4cbqrQNCAPThiQqZrsRsCiLxfRHiGwRflAXEVhkb6x` &&
+                `227UscKBig1aHHCfcJVFalN4a9lAwnbtkzEugcBsuDxMECDnjhIghWDu3em6K8juknU4iEb10KFD3nDn/RSIAr7ws4W06vKxPssC` &&
+                `O3wilCbWxvLTIFTLkkjhVd96OCeXxh22goYEHk6G3EGZJ8mi9WNlsVm82eCB0nQjEtJ/w2++exQnBRiL9C2PzSQYQhTO/x8ZazCY` &&
+                `gWE9uv2l12nVZdfTpqkPUzBTthkPp/wqRiuhdUuyY/ScwidYuIy4S2NEge3rC7YWUc6zSi7Pg7k9bNXAiWJvA0767AhV3NuvEDaL` &&
+                `i6IE7UOZYo0oGwFRRrVOqizZV6NlgShk07TH9AN8wIXCDAzr0R2vvUV20xzgN7Qzc8JoByxuYIyw6b5HqT4MTUO3g8TyTzAh3Nkp` &&
+                `mIj25H0n/uW/Fkf+TedEez31oH7SZwfBMSeIN9nIjW2Oe7//2QjWubslVjHIAJnd7uzPadtzs2i94DpxShROKACnGlsPCK3xdbpO` &&
+                `VzA2aBNGcjA421+eQ4ULvqBAN6r7Qm2AGAYuOAL17vp4AanWZXbVg7OEYNazeq08m1hEyBL+EgS/+YHHhTxxLkHuhmlWli9W4yqE` &&
+                `jBRHktQXf1iUY9bBTkHsW8FB5v3feaW+YMKaXyPOisIKUQIMnCHe0vqMPlA5rRMCW2gK9v36G0F1te2F12jD7dP0aRNv/6rLx0lq` &&
+                `i0ehB1xCTIVlTMerLyEoAQa8+yqlfPoeYZtrl/HXE3buYY0N+SyMWFEm4k7QnmBCSH6yT5ixKV6ylFZfO55U6zlzdZhiYMlhvOVg` &&
+                `EDbd+wjtfP0dgkC4sY1o5rbX1w+jBVj64ERWGHZg5yGMH/rOerrq1K9Lz6eWQ48kGHCoYKvW0qr84YrnRKWCCeEBE2CoFUOeBq0H` &&
+                `pkeMaCWmoy3AgUIN9atY28BsCMxHqPU11vLY+9F7xnTCvuMB78+mno9M1U9khWmb+7Be9W62W2EAW29A9SwguOBSwYQ4PwVb8QKD` &&
+                `gBHNfLQFOFCs94xRz1rmQAnDbtBfW1sdO5RguQOzLX95A0l39YiIPYovKowVaUTc8TUgxS9pD8AyBwdlgiHA2YTQTcNuMLlbV2l+` &&
+                `I7Ky6C/DG9Id1jiwnvb8tiYkOMEX5kUa5yxiU3DwiDa+kjrRPf8YdZkwlsAQQO2ouZL1hvrTaFQILljPGOAfFAHQu+M4361PPi/0` &&
+                `1JP1rbC/nHYxwXr6z/c+DhBSmLNxKoroGjDM6EcdOOwDaX5EGh18/hmEw5X6znpGebybWZhsbYirl/2UCHWjtYwervTqmh3ovKHR` &&
+                `2XDbvYQ197IRZxFM3TY/9JR+QCYYQkgX9DIN+MfBhBAjtYEZxa9AegDrtgEfzCaYePV6fJr+laY2I4/XN1a5FcJylToN9bl6HIqb` &&
+                `0qlGwMLPF+oiqo13PUjQ6OxZ9G1AUgdlRQ4nMEbbNe5lde3MHa40NsHbY13+x5+U1K6tNFMwBIg9M1Jg1ZEqAgwXU1JdjeM30J6m` &&
+                `MR4nwOquxkgGbUF1MOAbBOwq+WZS+4MJJmlWYHqZrdus0XoYWzfxHTg9IPkrL5TzjQktAt+ALwEb8SjQnuYt8RxwBIjT6MF9dhp7` &&
+                `la4l6P/miwThLTjQYI9Vs5tSlVY7a9WrH5XBLaikUsGEJLZsjuSYcaA9LT1/YRHnfE/MYB0GRPGprC6C+zz4vDN0LQEOMjfAqojF` &&
+                `SFfdbZmKnnKmwu5AJcN0TFZfRaH8ceHrmtb8GNFbDvm7Lqju9cT9utAaqjjsEFQtG6wwHAlz2gHaE3JAIsYOrHWg3Wjl6t2Tgrls` &&
+                `YSq4WtVRIqjfbgQsLypCFh9ntgXE5njogaH/7fHQPdT+wrOo+eGp+nncMEbocstYAuMELYrq9DKfCsIYwauXfjoBihEw6qdh/euQ` &&
+                `J48kyM96CU6z94wHCWfiwWq67Rmj9Q8ABto/diOPPxmcqg6VDSLyq2Da2R26JPueAQuuskgtiMaIh6OP+82eSR2EHhj57Rz0yPgY` &&
+                `tuprAHZlQ0ljvGrQ0wlQ6OSikgCxeMdpAgM/eoPwBcquE28gCG0ha2uWlkKtjs2ggy84S/+iOD6BimMv2p5a5xB2aR9BMKtiGvzJ` &&
+                `4KQAReT+DfIznEUSufv0ws3HqU7zQkZ/Ol0VEUK70vvph/weho46zA5fA4Ds0hwHv1OOUxXzqxMg59p8pyoKFi42sPd/6yXCeSrm` &&
+                `qcUOHrjHLreMI3wRCVYidnltR58g99eWKrYC4HBLFT6w9JHhifVcos0+ZdU0fOjt42usvmVw7eIgu8RUbZcnbGmcLQQsnQDTFmcX` &&
+                `EOe7EREN7pAxVxCO8LB7AHZ4QpeKUSChVUtlNrv1V7DmSUExInbbLHvJmRc0SsUJWwmdl5VRScFyKln2K5WbTmgFDJlD38NGUJYW` &&
+                `xrii9MXZ+YCnEyAjQX7EFiGioR3WIuF4CzEa2h2DVmpzhIdbob3w1zelNsTkVhCTHdGq1o7Ao8JmHYh0z29rCXtElp98Aa0ZO5HW` &&
+                `XDeBcEY1HPaQII/KtRfLGlVaOOI5p68MODoBVgW4PiRW+RvmHxuTsBaxqx1rLdgR4mBtvN12ebFObH5EujSLHdMQCyNgeWGhtF2I` &&
+                `xAkN2CtStUekrq0JRkFYp+/6r/rLnW0yTwQYB10trdUSIGcNToBdbr5e2eiS/OX02+XjCJbSsCP87aob9TPwoGDH4eKqggcrvo5p` &&
+                `Z1Xt7tVDBc42vtTmVAa3agS0+R6w2wYPvIB4Ea0O+2E2Tn3IFk8kbn3qecJpYvBbneZKJljnWOPDFjbRmmYAbeh1ILi35O5dDXTq` &&
+                `3P/65gfCIYuy/b4wMcJ3eesUMAVaHn0UJbSQawgwTZmy1niT2reTqs9qMig82MeisuR2KeSLFbt2k8oyxWVjlICD3PEiWt36SVMD` &&
+                `2prJy8rJzgyrWUp/RStDjq5Z/wFSDQGyBl4HQqQChGqcybP5/sdNIV8vbN3+fPcj34TqGNXbbDtiKQimGqTyptzBJ0q4JKf7i2jl` &&
+                `PmQIk6E2RB4nXOHnNUsxH/BJbeXGFT4Z6xlhXv+haA0BIiCIsMHEMa6unYGCjysRHFyFQvdpzoyjNMxhsz9RwQ3bMQB2qjAzbKvf` &&
+                `dm2pEC7blXErpm5rvcGEKwqLCE5WNrEeXxaQlVfFWWmsLgHyiveFVqRcVdjJeOs3OIy6KnbL1U5GunHHqQeG33pXbda251qDXAfa` &&
+                `cNcqITc2a1lxNsIum3WgkceJu7c8/GQA2vJq/D0zvnUIMHXxpzuJWDY1wKVaO1UG+ClRLbmJEutSxfdDPLYMgFoGp6xIJNgRk0qs` &&
+                `4rEjWpt1oKgupJ8u7G4jPxij7PcdIcGWF2bZf1uU84c5rQ4BIkHj3rdwj7Tbv3UbYQP6nx98QlsenkHgcrH53O6zXWYcWw490hys` &&
+                `8WOKgeimJsLksWUAgpz6bIlJAdOWaAMYAbFORPth3QNNENSTpmYqvQfZiFs8Cq2OElggCV4+y5rNhwATmpR+Qpz2WjM6HQahrb7m` &&
+                `Jtr62LO066P5BDFDfepse4pcB4wTsOzgqFRymttNwWgEvCX7COc9y+qEcBxwrWnQTeMUVWs8wnZfVMJxw7BjhMoSpx/AvhG68I6X` &&
+                `X6Dk/AETDkSrkrmCK8c+beQLn+PFacmeT6zwfAhw0MKFxZz4+9aM0RzGGw/RiQzHnW9/KIuuifPYaC+cEEgnd+1UU7fZY8LDHK37` &&
+                `3YrN5hD76BksfyByqCKtajkjG0QsfZ59hDAFG3HmuxPfjxPc73ts4cIKcz3w+xAgIon5DpV6fBT+4fRVvPEy1DCdY5qVpRlx9tNf` &&
+                `cOvAsm3q9VOiwsBANRIDT5eCe/7TRpsBLh6nJnS+eQzByADHJMOwo/fMh/XzYVQGHhW7CmnnnHdQbXidgqakBJieO3+hmNZNAjAA` &&
+                `AAuvSURBVIbVvRhe1EKC1nX89YQ33goE08j2l9+wRvuEPXYMQK/gOGHvPvWXMFWjjsdmJFaJYrCp3N9U2e6Mk/UtoofedQvBtK1Z` &&
+                `ygCfPjBHbHrg8YAE2eYyAfjX6TQlySglQOQT0/CDuEeza3XMEIKmQ4bjthdnk/k0elkexNmJYpoqpj6Us3NJ1Z/ikuXBiyGLtx0B` &&
+                `e6pH4o33TCc7u0JZXbI4bJJaN/5O/VslsvRQ4oT4ZYaqvJIAWyd5nhOFCoWLyh/WN4dOvkmKGzZeB3IONAp7hZgHn2GA3+qwV8Tu` &&
+                `VClrfiOsMoBAepnitFd7rYx6JK4sLiFYu9jptlGvnUP7V197M+1VHARqVzaAtKJqWpJmVRJgj4ULSznRU9JSURDZbcokwkn5VlQg` &&
+                `dIYZkjXeLmz9BJc5b/uLzjIH/fpbn3AM4eWQZfQKYtm/eassSY9TjYJY5yYo9NkoCFHTqitvpN9nvqLUbCCf1cGIY8fst2nVZWOV` &&
+                `6kBrmfqGBQ09CVpSlVMSoF6geN8Tgnvx6P4o+sNmG9VaBh/CVnGHqiZgxFSlYQ3VLG2QKrlOfLJQJ3adMLZOnDlQ+MXX5qCP324U` &&
+                `dClkiAYQfM/kjzffo19OvYg2P/gk7f32R58PFIJQ9/6wRGcyNtx+H/1yxqW0HUsV8WIYcMJ8L2rpKbNV5NchQGvl2DZHnL9gjW/I` &&
+                `MKY31WYbTCG7531ab/RgbWNXqOfDUwlbG+3ytD7uaOoz8xHpqGyUg3zT8MvuHjvNjM060AoLfQALoaUnnkkQ5hsOxIlTZ7c9/xrt` &&
+                `+fob4mVl1qJhDvPne/30uXwPaXVNtgSIPMkJ3umCIfGR3yAt0g5HyXa/+1ZptVjLbX7gCWmav0iMmHZfMYJ9HLY29n1tZtX2xvQU` &&
+                `gvFs878NJozGA+a+St2mTqIE0+Hq1jrx/Td/wnU7hsjfCGitr6HDmDkT97Mn/OHhlwAHLFqwTYhk3vAHKBLp3adMVD7kzQ/PoPI/`.
+    lv_base64 = lv_base64 &&
+                `dwWNxvaX5/hMWVZgkK1hz4R+oj9O9X/yAX3rI75Uac1rDsPw8/dnXjZHSf0eiUgIXDNO/VdtXpICioJIRjR70A/Z2/2h4pcAASAx` &&
+                `ofJOQYQRV8+hbsPhg4LN0lKMYJ07vrQJVyeynoH9m7bQxmmP1bOU/+wQSsOYFiO0v9zgRtEOvAyYQvEFzeVZ59HaGyfTrg+z/RWP` &&
+                `nnShymUV/L5AENICyZTy9aebibz3B5LXiTyY7vBJVRlsPDSMfrK0+sZhs04w3/9V1VOybAWtue4Wwj4MVR5rPL4aumPWmzoTodIp` &&
+                `W8tEX9h7f+p3OVsCwSsgAgSgxMIWj4m14Ar4I+mwrup290RllRunPEyq0QUnTMHU/6BTRlLnm8YQTlPA5wqUwETCLjHS4Hy9il27` &&
+                `RSi4H4wL8EkJnfhCWBYEV3sDl+K0ErQSKBYBE+CgFXPLNGLjAwUcrnzd7rqVEtu2kYLbMfstwiiDRFiuwCQJX1rCl89x0tXg/32o` &&
+                `f6C66603ULszTyZM4RAs+x7KAwi1DieMrjjvKsJUqCLu2ty1vpJlvwoRyBO0/JQL9U9K1KYcOD7G6CbQSqAt1gLNiHypudnzifgC` &&
+                `+CPh2l90DuE7cqq6IJzF135wAA+++AOTJHxrrtXwDIJMTlUuEI4ScjVMhSvOvoywJwXbGEtMn5WAH19h2vnGXMJGoGUjzhbT7QTa` &&
+                `Pe8zv8yMCq9Yjxec73+raCTwltSLAAE2oUIT+i++H34nHQTNHa+51LYKXUg8eCBpbpdtPmuiSrlvzYcwuNDdOZ/TlkeeJp8daBOn` &&
+                `EL5Hh62Q0MAg/4Hr+H6tgqul8IqOqTcBpnw771cBy698R+QJ+seaNKFu90wkptUbvYDqDNbOLyDgB2gmTuzBQBkPcxcF9YRTc3Mm` &&
+                `CyDfC+fIDxJ6lYFpKBVW7CokmDDtW7k6FDDxstYe4PRlWm72FGt0IOGgCFAIGXkTL50rKigSzpFf6YZNQcPFtFkiRCDgaGHiDznc` &&
+                `8sxz6ZfTq7+LYbOHOOhKD9SCnHYwXnE+aCKYLgiKAFHRgMXZG3klvxx+J1ypjV7UqA8jJdRb2PcBSxB87guH70B4CxEIZHqwisax` &&
+                `HjBbMsrF77U9EKqPM+/5Vbspg4MUNAGiuvRvcj7kXv4k/OF2nnUbakFWf4AFgmKIRjbcPo1WXngNQdmO3XObhAYDliCwDq6P0Le2` &&
+                `grgvmB7As1dZOgcKLyQCRCWV+3feIu5hXw/ihCfY9f12xTgqGH4Krbz4WsKpThCN7Pl6Me2HXZ3g+0Xd8V8D9ADn/Ie0Jp4JoVYd` &&
+                `MgEe8dNP5U6sB7EGLFzwBcWaEj7UBxIj5YuSOTuHSXa51Rf/kAkQFWI9qDF+uhBS1z2MDolx18h6gJfiWeOZh6NhYSFAIDJ4Uc5X` &&
+                `3Os9W+iLo8J2EDjFXXh7AM8WzxjPOlyQw0aAQCh98YJ5mpdfQpy8CMddI+oB8UzxbPGMw9mqsBIgEEtdPP8tTty/0QIyx10s9cB1` &&
+                `eLbhRjjsBAgE0/NyhKqOT4c/7hpBD3Dv5LS87OedaIkjBAhE03JzJhHnz8Efd7HcA3x6Wt58xw4pcIwA0eVpeTljBGccsqwIsOIu` &&
+                `wj0gBH1CvfZvfSBxsGpHCRB4iwY8yjhdLdaFce4YHRIDjhNVimd2bmputiNaLnMXOE6AqCw1L/sl8nohJyxBOO6itweEcmmfIIqT` &&
+                `UxfnvBsJLEVdkaiGCOw79/LjRG2OWdAI2LHwi1ocxSz1RwJjx4iRb36kkIwYAaJB6Yvn/8C87GixLtyMcNxFUw/wLQmkHTU4d95P` &&
+                `kcRKi2RlqCt18bzlCeVlfxdvm/ojFcgYd5HrAc4/Zd7KwwXxrYtcpVU1RZwAUW3Kd//bkZbb/ARBhHdgwYu4uIt8D+h9z/ndqXk5` &&
+                `o0Kx6QsF8wYhQCDMaG5lem7OtAQvHS/Cfo9wEHniv7D2AN9MjB8rRGVThbhF0GJYgQcMrMEI0MBw8OLsrxPK96cJsVOOERe/O9wD` &&
+                `YsrlxZ7B6Yty8hyuyS/4BidAYKhPyXk5o+NTMnrDOSde8nLy0nhMuen5CyMvjZA0LSoIEHhhGsCUnKhV9CBO7yAu7sLXA2KOnatV` &&
+                `UM+0xdmPoa/DBzk0SFFDgEYzcBBSWl72ecTZ8WJEjPhZNAYejebOaaXmpWPTc7PPDWbfrtP9EHUEaDQ4LW/el2mJnlTi3smQzhvx` &&
+                `8XtgPSCm279E392cmrQvBevswEpFPlfUEiC6AnsOYImRmFDRj3h8WkafBOL06ZZX9hF99zj6MJAyDZUnqgnQ6BRjWk7gBAH2u4IY` &&
+                `vUZa/F7dA1ywF5zeQx/p0+1ifPm0Oi2KbzFBgEb/peRl/5iem3MOI+8A4vwN8aZXGmkH6l1MteVCtfkK+kSsnc9GH8VSX8QUARod` &&
+                `m5o3f1VaXs7FWllFH0GEM8UD8LMbzyjZmO4c33GZqXO2uTlXok9isXUxSYBGR6d+/+n69Nzs6zXSOnEvv0YwK1+LkVHQpJGjkd3F` &&
+                `cIc2itn2X2gz2h6NnG19ej2mCdBoqFCiF6YvznkxPS/72ISEym6CGCeKUXGZkR77dy7awiehbWhjeu78F9Dm2G8XUaMgQPODAMMi` &&
+                `iPGhtNycwczLcKw+zrbeZs4TC34x0m0SL9F0tAFtEW462hYLuNcHx0ZHgObGpy6etzwtN3t8Wm5O54QKNoBx71Xiob4iuOiVUTVV` &&
+                `i6lV4LNK4PYq43S1l/GBaXnZ3QXek9AGc5sam79RE6DxsJh4sjjZVSzUXxYP9UrxcPsneb3tGPFThfDiPpH8gU6URgGn70I7odfp` &&
+                `pfvES3EacEnLy+kncLsiNS/7pb8tylnBRAan0YgG+AcEAco6euA3C3an5uZ8LHSjd4oHf2ZaXnb/tNxsMePxgcxLZ4syd3KiN8VU` &&
+                `+LUYoH4gTsvFfY2giy0i/k9xLxZ5qn+8uDpui56nKu8PKCvKzRFxtxN5z9QqK/Q6qurKORN1i5fiI+BSDSjst2gH+H8AAAD//1BL` &&
+                `V+4AAAAGSURBVAMAXMr4Mr8z8tcAAAAASUVORK5CYII=`.
+    result = z2ui5_cl_pdf_context=>conv_decode_x_base64( lv_base64 ).
 
   ENDMETHOD.
 

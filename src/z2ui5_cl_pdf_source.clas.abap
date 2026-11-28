@@ -18,7 +18,37 @@ CLASS z2ui5_cl_pdf_source DEFINITION
     "
     " It reads declarations, not ABAP: DATA and TYPES with TYPE, BEGIN OF /
     " END OF and TABLE OF, in chains or one by one. A type the source does
-    " not declare - a data element, a type of another class - is a value.
+    " not declare is looked up in the dictionary of the system - a data
+    " element, a structure, a table type; where there is none (the editor
+    " without a system) it is a value.
+
+    TYPES:
+      BEGIN OF ty_s_message,
+        "! Error, Warning or Information - the types of a MessageStrip
+        type TYPE string,
+        text TYPE string,
+      END OF ty_s_message.
+    TYPES ty_t_message TYPE STANDARD TABLE OF ty_s_message WITH EMPTY KEY.
+
+    "! What keeps a definition from being the model of a form: no class,
+    "! no public section, no interface of a form, a structure that is not
+    "! closed, an attribute declared twice - and, as information, a type
+    "! that is neither declared in the class nor known to the system, which
+    "! is printed as a single value. Not a syntax check: what the reader of
+    "! declarations does not see, the activation of the class finds
+    CLASS-METHODS check
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE ty_t_message.
+
+    "! The names a text puts in braces - {NAME}, {ADDRESS-CITY} -, in upper
+    "! case, each once, in the order they come
+    CLASS-METHODS placeholders
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string_table.
 
     "! The name of the class a source defines, in upper case; empty when the
     "! text is no class
@@ -65,10 +95,14 @@ CLASS z2ui5_cl_pdf_source DEFINITION
     "! attribute the source declares, one call
     "! @parameter val        | the source of the class
     "! @parameter form_class | the class that prints (z2ui5_cl_pdf_form)
+    "! @parameter classic    | statements a release before 7.40 compiles:
+    "!                         CREATE OBJECT, a work area per table row, no
+    "!                         inline declaration
     CLASS-METHODS call_example
       IMPORTING
         val           TYPE string
         form_class    TYPE string
+        classic       TYPE abap_bool DEFAULT abap_false
       RETURNING
         VALUE(result) TYPE string.
 
@@ -138,6 +172,8 @@ CLASS z2ui5_cl_pdf_source DEFINITION
     CONSTANTS c_lines TYPE i VALUE 100.
 
     CONSTANTS c_name_characters TYPE string VALUE `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_/`.
+    "! the types of the language, and those every system has: not looked up
+    CONSTANTS c_builtin TYPE string VALUE ` C N STRING I INT1 INT2 INT8 P F D T X XSTRING DECFLOAT16 DECFLOAT34 UTCLONG ABAP_BOOL `.
 
     " what the declarations of a class say, as far as a form needs it
     CONSTANTS:
@@ -225,13 +261,50 @@ CLASS z2ui5_cl_pdf_source DEFINITION
         VALUE(result) TYPE REF TO cl_abap_datadescr.
 
     "! The statements that give a declared type a value, for call_example( )
-    "! @parameter target | what is assigned to: lo_form->address-city
+    "! @parameter target  | what is assigned to: lo_form->address-city
+    "! @parameter classic | a row through a work area, as 7.02 takes it
     CLASS-METHODS call_lines
       IMPORTING
         declared      TYPE ty_s_declared
         type          TYPE string
         target        TYPE string
         depth         TYPE i
+        classic       TYPE abap_bool
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! A type of the dictionary of the system by its name: a data element,
+    "! a structure, a table type. Unbound for a type of the language, and
+    "! where the system has no such type - the editor without a system has
+    "! none
+    CLASS-METHODS ddic
+      IMPORTING
+        name          TYPE string
+      RETURNING
+        VALUE(result) TYPE REF TO cl_abap_datadescr.
+
+    "! The fields of a type of the dictionary, as fields_of( ) lists the
+    "! declared ones
+    CLASS-METHODS fields_of_ddic
+      IMPORTING
+        descriptor TYPE REF TO cl_abap_datadescr
+        path       TYPE string
+        depth      TYPE i
+      CHANGING
+        result     TYPE z2ui5_cl_pdf_form=>ty_t_field.
+
+    "! The length of a numeric text as type_of( ) names it - N18 -, 0 for any
+    "! other type
+    CLASS-METHODS numeric_length
+      IMPORTING
+        type          TYPE string
+      RETURNING
+        VALUE(result) TYPE i.
+
+    "! A literal for a field of a type kind of the dictionary
+    CLASS-METHODS kind_literal
+      IMPORTING
+        kind          TYPE clike
       RETURNING
         VALUE(result) TYPE string.
 
@@ -589,6 +662,13 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
                               sub = `=>`
                               occ = -1 ).
 
+    " a numeric text has a length that matters - 18 digits of an SSCC, 14 of
+    " a GTIN: N18, N14
+    IF result = `N` AND lv_index + 3 <= lv_count AND tokens[ lv_index + 2 ] = `LENGTH`
+        AND tokens[ lv_index + 3 ] CO `0123456789`.
+      result = |N{ tokens[ lv_index + 3 ] }|.
+    ENDIF.
+
   ENDMETHOD.
 
   METHOD resolve.
@@ -659,10 +739,230 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
         ENDIF.
 
       WHEN OTHERS.
+        " a type of the dictionary has its fields there
+        DATA(lo_ddic) = ddic( type ).
+        IF lo_ddic IS BOUND.
+          fields_of_ddic( EXPORTING descriptor = lo_ddic
+                                    path       = path
+                                    depth      = depth
+                          CHANGING  result     = result ).
+          RETURN.
+        ENDIF.
         INSERT VALUE #( path = path
                         kind = z2ui5_cl_pdf_form=>cs_field_kind-value ) INTO TABLE result.
 
     ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD fields_of_ddic.
+
+    DATA lo_structure TYPE REF TO cl_abap_structdescr.
+    DATA lo_table     TYPE REF TO cl_abap_tabledescr.
+
+    CASE descriptor->kind.
+
+      WHEN cl_abap_typedescr=>kind_struct.
+        IF depth >= 3.
+          RETURN.
+        ENDIF.
+        lo_structure ?= descriptor.
+        LOOP AT lo_structure->get_components( ) INTO DATA(ls_component).
+          IF ls_component-as_include = abap_true.
+            " the fields of an include are fields of the structure
+            fields_of_ddic( EXPORTING descriptor = ls_component-type
+                                      path       = path
+                                      depth      = depth
+                            CHANGING  result     = result ).
+          ELSE.
+            fields_of_ddic( EXPORTING descriptor = ls_component-type
+                                      path       = |{ path }-{ ls_component-name }|
+                                      depth      = depth + 1
+                            CHANGING  result     = result ).
+          ENDIF.
+        ENDLOOP.
+
+      WHEN cl_abap_typedescr=>kind_table.
+        INSERT VALUE #( path = path
+                        kind = z2ui5_cl_pdf_form=>cs_field_kind-table ) INTO TABLE result.
+        lo_table ?= descriptor.
+        DATA(lo_row) = lo_table->get_table_line_type( ).
+        IF lo_row->kind = cl_abap_typedescr=>kind_struct.
+          lo_structure ?= lo_row.
+          LOOP AT lo_structure->get_components( ) INTO ls_component WHERE as_include = abap_false.
+            INSERT VALUE #( path   = ls_component-name
+                            kind   = z2ui5_cl_pdf_form=>cs_field_kind-column
+                            parent = path ) INTO TABLE result.
+          ENDLOOP.
+        ENDIF.
+
+      WHEN cl_abap_typedescr=>kind_elem.
+        INSERT VALUE #( path = path
+                        kind = z2ui5_cl_pdf_form=>cs_field_kind-value ) INTO TABLE result.
+
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD ddic.
+
+    DATA lo_type TYPE REF TO cl_abap_typedescr.
+
+    IF is_name( name ) = abap_false OR c_builtin CS | { name } | OR numeric_length( name ) > 0.
+      RETURN.
+    ENDIF.
+    TRY.
+        cl_abap_typedescr=>describe_by_name( EXPORTING  p_name         = name
+                                             RECEIVING  p_descr_ref    = lo_type
+                                             EXCEPTIONS type_not_found = 1
+                                                        OTHERS         = 2 ).
+        IF sy-subrc = 0 AND lo_type IS BOUND
+            AND ( lo_type->kind = cl_abap_typedescr=>kind_elem
+               OR lo_type->kind = cl_abap_typedescr=>kind_struct
+               OR lo_type->kind = cl_abap_typedescr=>kind_table ).
+          result ?= lo_type.
+        ENDIF.
+      CATCH cx_root.
+        CLEAR result.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD numeric_length.
+
+    IF strlen( type ) >= 2 AND type(1) = `N`.
+      DATA(lv_digits) = substring( val = type
+                                   off = 1 ).
+      IF lv_digits CO `0123456789` AND strlen( lv_digits ) <= 3.
+        result = lv_digits.
+      ENDIF.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD kind_literal.
+
+    CASE kind.
+      WHEN cl_abap_typedescr=>typekind_int OR cl_abap_typedescr=>typekind_int1
+          OR cl_abap_typedescr=>typekind_int2 OR cl_abap_typedescr=>typekind_int8
+          OR cl_abap_typedescr=>typekind_packed OR cl_abap_typedescr=>typekind_float
+          OR cl_abap_typedescr=>typekind_decfloat16 OR cl_abap_typedescr=>typekind_decfloat34
+          OR cl_abap_typedescr=>typekind_num.
+        result = `1`.
+      WHEN cl_abap_typedescr=>typekind_date.
+        result = `sy-datum`.
+      WHEN cl_abap_typedescr=>typekind_time.
+        result = `sy-uzeit`.
+      WHEN cl_abap_typedescr=>typekind_char OR cl_abap_typedescr=>typekind_string.
+        result = '`...`'.
+      WHEN OTHERS.
+        CLEAR result.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD check.
+
+    DATA lt_seen  TYPE string_table.
+    DATA lt_typed TYPE string_table.
+    DATA lv_open  TYPE i.
+
+    IF class_name( val ) IS INITIAL.
+      INSERT VALUE #( type = `Error`
+                      text = `There is no CLASS ... DEFINITION: without a class a form has no fields.` ) INTO TABLE result.
+      RETURN.
+    ENDIF.
+
+    DATA(lt_all) = statements( to_upper( val ) ).
+    IF NOT line_exists( lt_all[ table_line = `ENDCLASS` ] ).
+      INSERT VALUE #( type = `Error`
+                      text = `ENDCLASS. is missing at the end of the definition.` ) INTO TABLE result.
+    ENDIF.
+    IF NOT line_exists( lt_all[ table_line = `PUBLIC SECTION` ] ).
+      INSERT VALUE #( type = `Error`
+                      text = `There is no PUBLIC SECTION: what a form prints are the public attributes.` ) INTO TABLE result.
+      RETURN.
+    ENDIF.
+    IF has_interface( val ) = abap_false.
+      INSERT VALUE #( type = `Warning`
+                      text = `The public section names no interface of a form (INTERFACES ...if_pdf_data.): the class is no form.` )
+             INTO TABLE result.
+    ENDIF.
+
+    LOOP AT statements( public_section( val ) ) INTO DATA(lv_statement).
+      IF lv_statement CP `* BEGIN OF *`.
+        lv_open = lv_open + 1.
+      ELSEIF lv_statement CP `* END OF *`.
+        lv_open = lv_open - 1.
+      ENDIF.
+    ENDLOOP.
+    IF lv_open <> 0.
+      INSERT VALUE #( type = `Error`
+                      text = `A BEGIN OF has no END OF, or an END OF no BEGIN OF.` ) INTO TABLE result.
+    ENDIF.
+
+    DATA(ls_declared) = declared( val ).
+    IF ls_declared-t_attribute IS INITIAL.
+      INSERT VALUE #( type = `Warning`
+                      text = `The public section declares no attribute: there is nothing a form could print.` ) INTO TABLE result.
+    ENDIF.
+    LOOP AT ls_declared-t_attribute INTO DATA(ls_attribute).
+      IF line_exists( lt_seen[ table_line = ls_attribute-name ] ).
+        INSERT VALUE #( type = `Error`
+                        text = |{ ls_attribute-name } is declared twice.| ) INTO TABLE result.
+      ENDIF.
+      INSERT ls_attribute-name INTO TABLE lt_seen.
+    ENDLOOP.
+
+    " a type that is neither the class's nor the system's is a value
+    DATA(lt_typed_by) = ls_declared-t_attribute.
+    INSERT LINES OF ls_declared-t_component INTO TABLE lt_typed_by.
+    LOOP AT lt_typed_by INTO DATA(ls_typed).
+      DATA(lv_type) = ls_typed-type.
+      IF lv_type IS INITIAL OR lv_type(1) = `%` OR c_builtin CS | { lv_type } | OR numeric_length( lv_type ) > 0
+          OR line_exists( lt_typed[ table_line = lv_type ] ).
+        CONTINUE.
+      ENDIF.
+      INSERT lv_type INTO TABLE lt_typed.
+      IF resolve( declared = ls_declared
+                  type     = lv_type ) IS INITIAL AND ddic( lv_type ) IS NOT BOUND.
+        INSERT VALUE #( type = `Information`
+                        text = |{ lv_type } is no type of the class, and the system does not know it: { ls_typed-name } prints as one value.| )
+               INTO TABLE result.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD placeholders.
+
+    DATA lv_rest  TYPE string.
+    DATA lv_name  TYPE string.
+    DATA lv_open  TYPE i.
+    DATA lv_close TYPE i.
+
+    lv_rest = val.
+    DO.
+      lv_open = find( val = lv_rest
+                      sub = `{` ).
+      IF lv_open < 0.
+        EXIT.
+      ENDIF.
+      lv_close = find( val = lv_rest
+                       sub = `}`
+                       off = lv_open ).
+      IF lv_close < 0.
+        EXIT.
+      ENDIF.
+      lv_name = to_upper( condense( substring( val = lv_rest
+                                               off = lv_open + 1
+                                               len = lv_close - lv_open - 1 ) ) ).
+      IF lv_name IS NOT INITIAL AND NOT line_exists( result[ table_line = lv_name ] ).
+        INSERT lv_name INTO TABLE result.
+      ENDIF.
+      lv_rest = substring( val = lv_rest
+                           off = lv_close + 1 ).
+    ENDDO.
 
   ENDMETHOD.
 
@@ -1224,14 +1524,26 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
                                                             depth    = depth + 1 ) ).
 
       WHEN OTHERS.
-        " a type of the language by its name; anything else - a data
-        " element, a type of another class - prints as a text
+        " a type of the dictionary, where the system has it
+        result = ddic( type ).
+        IF result IS BOUND.
+          RETURN.
+        ENDIF.
+        " a numeric text of its length
+        IF numeric_length( type ) > 0.
+          result = cl_abap_elemdescr=>get_n( numeric_length( type ) ).
+          RETURN.
+        ENDIF.
+        " a type of the language by its name; anything else - a type of
+        " another class, a data element of another system - prints as a text
         CASE type.
           WHEN `I` OR `INT8` OR `INT1` OR `INT2`.
             result = cl_abap_elemdescr=>get_i( ).
           WHEN `P` OR `DECFLOAT16` OR `DECFLOAT34` OR `F`.
             result = cl_abap_elemdescr=>get_p( p_length   = 8
                                                p_decimals = 2 ).
+          WHEN `N`.
+            result = cl_abap_elemdescr=>get_n( 10 ).
           WHEN `D`.
             result = cl_abap_elemdescr=>get_d( ).
           WHEN `T`.
@@ -1284,6 +1596,10 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
 
   METHOD call_literal.
 
+    IF numeric_length( type ) > 0.
+      result = `1`.
+      RETURN.
+    ENDIF.
     CASE type.
       WHEN `I` OR `INT8` OR `INT1` OR `INT2` OR `P` OR `F` OR `DECFLOAT16` OR `DECFLOAT34` OR `N`.
         result = `1`.
@@ -1316,7 +1632,8 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
           result = result && call_lines( declared = declared
                                          type     = ls_component-type
                                          target   = |{ target }-{ to_lower( ls_component-name ) }|
-                                         depth    = depth + 1 ).
+                                         depth    = depth + 1
+                                         classic  = classic ).
         ENDLOOP.
 
       WHEN cs_kind-table.
@@ -1336,7 +1653,20 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
             ENDIF.
             lv_row = |{ lv_row }{ to_lower( ls_component-name ) } = { lv_value }|.
           ENDLOOP.
-          IF lv_row IS NOT INITIAL.
+          IF lv_row IS NOT INITIAL AND classic = abap_true.
+            " a work area of the row type, filled, appended: named after the
+            " table, ls_t_items for lo_form->t_items
+            DATA(lv_area) = |ls_{ replace( val  = substring_after( val = target
+                                                                    sub = `->` )
+                                           sub  = `-`
+                                           with = `_`
+                                           occ  = 0 ) }|.
+            lv_row = replace( val  = lv_row
+                              sub  = |\n                |
+                              with = |.\n{ lv_area }-|
+                              occ  = 0 ).
+            result = |CLEAR { lv_area }.\n{ lv_area }-{ lv_row }.\nAPPEND { lv_area } TO { target }.\n|.
+          ELSEIF lv_row IS NOT INITIAL.
             result = |INSERT VALUE #( { lv_row } ) INTO TABLE { target }.\n|.
           ENDIF.
         ELSEIF ls_row-kind IS INITIAL.
@@ -1347,7 +1677,25 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
         ENDIF.
 
       WHEN OTHERS.
-        lv_value = call_literal( type ).
+        " a structure of the dictionary: its fields one by one
+        DATA(lo_ddic) = ddic( type ).
+        IF lo_ddic IS BOUND AND lo_ddic->kind = cl_abap_typedescr=>kind_struct.
+          DATA(lo_structure) = CAST cl_abap_structdescr( lo_ddic ).
+          LOOP AT lo_structure->components INTO DATA(ls_ddic).
+            lv_value = kind_literal( ls_ddic-type_kind ).
+            IF lv_value IS NOT INITIAL.
+              result = result && |{ target }-{ to_lower( ls_ddic-name ) } = { lv_value }.\n|.
+            ENDIF.
+          ENDLOOP.
+          RETURN.
+        ELSEIF lo_ddic IS BOUND AND lo_ddic->kind = cl_abap_typedescr=>kind_table.
+          result = |" { target }: the rows of { to_lower( type ) }\n|.
+          RETURN.
+        ELSEIF lo_ddic IS BOUND.
+          lv_value = kind_literal( lo_ddic->type_kind ).
+        ELSE.
+          lv_value = call_literal( type ).
+        ENDIF.
         IF lv_value IS NOT INITIAL.
           result = |{ target } = { lv_value }.\n|.
         ENDIF.
@@ -1359,6 +1707,7 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
   METHOD call_example.
 
     DATA lv_lines TYPE string.
+    DATA lv_rows  TYPE string.
 
     DATA(lv_class) = to_lower( class_name( val ) ).
     IF lv_class IS INITIAL.
@@ -1367,13 +1716,43 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
 
     DATA(ls_declared) = declared( val ).
     LOOP AT ls_declared-t_attribute INTO DATA(ls_attribute).
-      lv_lines = lv_lines && call_lines( declared = ls_declared
-                                         type     = ls_attribute-type
-                                         target   = |lo_form->{ to_lower( ls_attribute-name ) }|
-                                         depth    = 0 ).
+      DATA(lv_attribute) = call_lines( declared = ls_declared
+                                       type     = ls_attribute-type
+                                       target   = |lo_form->{ to_lower( ls_attribute-name ) }|
+                                       depth    = 0
+                                       classic  = classic ).
+      lv_lines = lv_lines && lv_attribute.
     ENDLOOP.
+
+    " a work area for every table a row is appended to
+    IF classic = abap_true.
+      DATA(lv_line_feed) = |\n|.
+      SPLIT lv_lines AT lv_line_feed INTO TABLE DATA(lt_line).
+      LOOP AT lt_line INTO DATA(lv_line) WHERE table_line CP `APPEND *`.
+        SPLIT lv_line AT ` ` INTO TABLE DATA(lt_word).
+        IF lines( lt_word ) = 4.
+          lv_rows = |{ lv_rows }DATA { lt_word[ 2 ] } LIKE LINE OF { replace( val  = lt_word[ 4 ]
+                                                                            sub  = `.`
+                                                                            with = `` ) }.\n|.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
     IF lv_lines IS NOT INITIAL.
       lv_lines = |" the data of this print\n{ lv_lines }\n|.
+    ENDIF.
+
+    IF classic = abap_true.
+      " for a release before 7.40: no NEW, no inline declaration, a work
+      " area per row - and a table of two tables is one work area each
+      result = |" Print the form { lv_class }: an instance, its attributes, one call.\n| &&
+               |DATA lo_form TYPE REF TO { lv_class }.\n| &&
+               |DATA lv_pdf TYPE xstring.\n| &&
+               lv_rows &&
+               |\nCREATE OBJECT lo_form.\n\n| &&
+               lv_lines &&
+               |" the file, as an xstring - to download, to mail, to store\n| &&
+               |lv_pdf = { to_lower( form_class ) }=>print( lo_form ).\n|.
+      RETURN.
     ENDIF.
 
     result = |" Print the form { lv_class }: an instance, its attributes, one call.\n| &&

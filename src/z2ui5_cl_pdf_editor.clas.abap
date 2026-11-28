@@ -29,8 +29,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "   implementation with the form in get( ) - and the statements that
     "   print it: z2ui5_cl_pdf_form=>print( NEW zcl_my_form( ) ).
     "
-    " Nothing is stored: a form leaves the editor as source and comes back
-    " as source.
+    " Nothing is stored on the system: a form leaves the editor as source
+    " and comes back as source. The browser keeps a draft - the class as
+    " Export would show it - and the editor takes it up again when it starts.
 
     INTERFACES z2ui5_if_app.
 
@@ -60,6 +61,10 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         info      TYPE string,
         icon      TYPE string,
         highlight TYPE string,
+        "! a placeholder of the element that is no field of the class
+        status    TYPE string,
+        "! None, or Warning when there is one
+        state     TYPE string,
       END OF ty_s_row.
     TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
 
@@ -80,6 +85,8 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         align      TYPE string,
         fill       TYPE string,
         source     TYPE string,
+        "! of an image: what the form carries, as the editor says it
+        image_info TYPE string,
       END OF ty_s_edit.
 
     " which properties the selected element has
@@ -94,6 +101,13 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         height   TYPE abap_bool,
         fill     TYPE abap_bool,
         table    TYPE abap_bool,
+        align    TYPE abap_bool,
+        image    TYPE abap_bool,
+        "! an image that carries its bytes, which can be removed
+        bytes    TYPE abap_bool,
+        barcode  TYPE abap_bool,
+        "! the element names what the class does not have
+        unknown  TYPE abap_bool,
       END OF ty_s_show.
 
     " a field of the data class, as the list offers it
@@ -127,6 +141,8 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         fill       TYPE string,
         source     TYPE string,
         columns    TYPE string,
+        "! the bytes of an image as a data URI, for the canvas to draw
+        image      TYPE string,
       END OF ty_s_design.
     TYPES ty_t_design TYPE STANDARD TABLE OF ty_s_design WITH EMPTY KEY.
 
@@ -137,6 +153,16 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         value TYPE string,
       END OF ty_s_value.
     TYPES ty_t_value TYPE STANDARD TABLE OF ty_s_value WITH EMPTY KEY.
+
+    " the draft in the storage of the browser, as the control z2ui5.cc.Storage
+    " reads it and the frontend action STORE_DATA writes it
+    TYPES:
+      BEGIN OF ty_s_draft,
+        type   TYPE string,
+        prefix TYPE string,
+        key    TYPE string,
+        value  TYPE string,
+      END OF ty_s_draft.
 
     " ONLY bound data here
     DATA ms_head   TYPE ty_s_head.
@@ -162,6 +188,16 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     DATA mv_call    TYPE string.
     "! what was pasted into the Import dialog
     DATA mv_paste   TYPE string.
+    "! the statements that print the form on a release before 7.40
+    DATA mv_call_classic TYPE string.
+    "! the placeholders of the selected element that are no field of the class
+    DATA mv_unknown TYPE string.
+    "! of the whole form, as the Export dialog says it
+    DATA mv_unknown_all TYPE string.
+    "! a file the user picked, as a data URI, and its name
+    DATA mv_upload      TYPE string.
+    DATA mv_upload_name TYPE string.
+    DATA ms_draft       TYPE ty_s_draft.
 
     "! The form as the editor holds it now, as ABAP source: the whole class
     "! - the definition as it is on screen, and an implementation with the
@@ -172,7 +208,10 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         VALUE(result) TYPE string.
 
     "! The statements that print the form on a system
+    "! @parameter classic | for a release before 7.40
     METHODS call
+      IMPORTING
+        classic       TYPE abap_bool DEFAULT abap_false
       RETURNING
         VALUE(result) TYPE string.
 
@@ -201,6 +240,20 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     DATA mv_implementation TYPE string.
     "! the name of a class for a form that has none
     CONSTANTS c_class TYPE string VALUE `ZCL_MY_FORM`.
+    "! what keeps the definition from being the model of a form, and how
+    "! many messages there were when the class was put on screen - the strip
+    "! above the code is drawn with the view
+    DATA mt_check       TYPE z2ui5_cl_pdf_source=>ty_t_message.
+    DATA mv_check_count TYPE i.
+    "! the first view, which reads the draft, is drawn
+    DATA mv_draft_read  TYPE abap_bool.
+    " where the draft is kept: the storage of this browser, for good
+    CONSTANTS:
+      BEGIN OF cs_draft,
+        type   TYPE string VALUE `local`,
+        prefix TYPE string VALUE `z2ui5_pdf_editor`,
+        key    TYPE string VALUE `form`,
+      END OF cs_draft.
 
     METHODS view_display.
     METHODS view_elements
@@ -253,6 +306,30 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     METHODS element_move
       IMPORTING
         offset TYPE i.
+    "! The file the user picked, as the image of the selected element
+    METHODS image_upload.
+    "! The other layout: the elements of the flow where the flow puts them,
+    "! or the drawn ones in the order they stand on the page
+    METHODS layout_switch.
+    "! The placeholders of a text that are no field of the class
+    METHODS unknown
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE string_table.
+    "! What of an element is no field of the class: its placeholders, its
+    "! table and columns, the component of its image
+    METHODS unknown_of
+      IMPORTING
+        element       TYPE z2ui5_cl_pdf_form=>ty_s_element
+      RETURNING
+        VALUE(result) TYPE string_table.
+    "! The class as it is now into the storage of the browser
+    METHODS draft_store.
+    "! The class of the last session, from the storage of the browser
+    METHODS draft_restore
+      IMPORTING
+        val TYPE string.
 
     "! A click on a field of the data class: a value goes into the selected
     "! text, a table becomes the source of a table element, a column is added
@@ -270,6 +347,14 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         val TYPE z2ui5_cl_pdf_form=>ty_s_form.
     "! The class and the form of what is in the Import dialog
     METHODS form_paste.
+    "! The class and the form of a source
+    "! @parameter val    | the source of a class, or of its method get( )
+    "! @parameter result | false when the text is no form
+    METHODS form_source
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
     "! One of the forms of z2ui5_cl_pdf_samples, with its class
     METHODS sample_set
       IMPORTING
@@ -307,6 +392,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `xmlns:l`      v = `sap.ui.layout`
             )->a( n = `xmlns:f`      v = `sap.ui.layout.form`
             )->a( n = `xmlns:code`   v = `sap.ui.codeeditor`
+            )->a( n = `xmlns:z2ui5`  v = `z2ui5.cc`
             )->a( n = `displayBlock` v = `true`
             )->a( n = `height`       v = `100%` ).
 
@@ -333,11 +419,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         )->a( n = `icon` v = `sap-icon://example`
         )->ele( `menu`
             )->ele( `Menu` ).
+    DATA(lv_group) = ``.
     LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO DATA(ls_sample).
+      " a line between the office forms and the documents of a warehouse
       menu->tag( `MenuItem`
-          )->a( n = `text`  t = ls_sample-title
-          )->a( n = `press` v = client->_event( val   = `SAMPLE`
-                                                arg = ls_sample-id ) ).
+          )->a( n = `text`          t = ls_sample-title
+          )->a( n = `startsSection` b = xsdbool( lv_group IS NOT INITIAL AND ls_sample-group <> lv_group )
+          )->a( n = `press`         v = client->_event( val = `SAMPLE`
+                                                        arg = ls_sample-id ) ).
+      lv_group = ls_sample-group.
     ENDLOOP.
 
     bar->tag( `Button`
@@ -371,6 +461,21 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `text`  v = `Download PDF`
             )->a( n = `icon`  v = `sap-icon://download`
             )->a( n = `press` v = client->_event( `DOWNLOAD` ) ).
+
+    " the draft of the last session: read when the first view is drawn, and
+    " handed over as the argument of the event. Only then - a view drawn
+    " again would read the draft before the one the event just stored has
+    " arrived, and put the form of the last event back
+    IF mv_draft_read = abap_false.
+      mv_draft_read = abap_true.
+      page->tag( n = `Storage` ns = `z2ui5`
+          )->a( n = `type`     v = cs_draft-type
+          )->a( n = `prefix`   v = cs_draft-prefix
+          )->a( n = `key`      v = cs_draft-key
+          )->a( n = `value`    v = client->_bind( ms_draft-value )
+          )->a( n = `finished` v = client->_event( val = `DRAFT`
+                                                   arg = `${$parameters>/value}` ) ).
+    ENDIF.
 
     DATA(splitter) = page->ele( n = `Splitter` ns = `l`
         )->a( n = `height` v = `100%` ).
@@ -437,13 +542,50 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD view_class.
 
+    DATA lv_type TYPE string.
+    DATA lv_text TYPE string.
+
+    " what the check of the definition found, above the code: the most
+    " severe kind of it, and every message
+    DATA(box) = parent->ele( `FlexBox`
+        )->a( n = `direction`  v = `Column`
+        )->a( n = `height`     v = `100%`
+        )->a( n = `renderType` v = `Bare` ).
+    mv_check_count = lines( mt_check ).
+    IF mt_check IS NOT INITIAL.
+      lv_type = `Information`.
+      LOOP AT mt_check INTO DATA(ls_check).
+        IF ls_check-type = `Error`.
+          lv_type = `Error`.
+        ELSEIF ls_check-type = `Warning` AND lv_type <> `Error`.
+          lv_type = `Warning`.
+        ENDIF.
+        IF lv_text IS NOT INITIAL.
+          lv_text = lv_text && ` `.
+        ENDIF.
+        lv_text = lv_text && ls_check-text.
+      ENDLOOP.
+      box->ele( `MessageStrip`
+          )->a( n = `text`     t = lv_text
+          )->a( n = `type`     v = lv_type
+          )->a( n = `showIcon` v = `true`
+          )->a( n = `class`    v = `sapUiTinyMargin`
+          )->ele( `layoutData`
+              )->tag( `FlexItemData`
+                  )->a( n = `shrinkFactor` v = `0` ).
+    ENDIF.
+
     " the definition part of the class, as source: what is declared here is
     " what the form can print. Taken over when the editor is left
-    parent->tag( n = `CodeEditor` ns = `code`
+    box->ele( n = `CodeEditor` ns = `code`
         )->a( n = `type`   v = `abap`
         )->a( n = `value`  v = client->_bind( mv_definition )
         )->a( n = `height` v = `100%`
-        )->a( n = `change` v = client->_event( `MODEL` ) ).
+        )->a( n = `change` v = client->_event( `MODEL` )
+        )->ele( n = `layoutData` ns = `code`
+            )->tag( `FlexItemData`
+                )->a( n = `growFactor` v = `1`
+                )->a( n = `baseSize`   v = `0` ).
 
   ENDMETHOD.
 
@@ -494,6 +636,17 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `icon`  v = `sap-icon://add`
             )->a( n = `press` v = client->_event( `ADD_RECT` )
         )->tag( `Button`
+            )->a( n = `text`  v = `Image`
+            )->a( n = `icon`  v = `sap-icon://add`
+            )->a( n = `press` v = client->_event( `ADD_IMAGE` )
+        )->tag( `Button`
+            )->a( n = `text`  v = `Barcode`
+            )->a( n = `icon`  v = `sap-icon://add`
+            )->a( n = `press` v = client->_event( `ADD_BARCODE` ) ).
+
+    area->ele( `Toolbar`
+        )->a( n = `visible` b = xsdbool( ms_head-absolute = abap_false )
+        )->tag( `Button`
             )->a( n = `text`    v = `Space`
             )->a( n = `icon`    v = `sap-icon://add`
             )->a( n = `visible` b = xsdbool( ms_head-absolute = abap_false )
@@ -515,6 +668,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                 )->a( n = `description` v = `{INFO}`
                 )->a( n = `icon`        v = `{ICON}`
                 )->a( n = `highlight`   v = `{HIGHLIGHT}`
+                )->a( n = `info`        v = `{STATUS}`
+                )->a( n = `infoState`   v = `{= ${STATE} || 'None' }`
                 )->a( n = `type`        v = `Active`
                 )->a( n = `press`       v = client->_event(
                                               val = `SELECT`
@@ -591,6 +746,52 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `visible` v = client->_bind( ms_show-text )
             )->a( n = `change`  v = client->_event( `APPLY` )
         )->tag( `Label`
+            )->a( n = `text`    v = `Data`
+            )->a( n = `visible` v = client->_bind( ms_show-barcode )
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( ms_edit-text )
+            )->a( n = `placeholder` v = `\{SSCC\}, or GS1 data: (00)\{SSCC\}`
+            )->a( n = `tooltip`     v = `Code 128 of the text; (AI)value(AI)value is GS1-128`
+            )->a( n = `visible`     v = client->_bind( ms_show-barcode )
+            )->a( n = `change`      v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `visible` v = client->_bind( ms_show-unknown )
+        )->tag( `MessageStrip`
+            )->a( n = `text`     v = client->_bind( mv_unknown )
+            )->a( n = `type`     v = `Warning`
+            )->a( n = `showIcon` v = `true`
+            )->a( n = `visible`  v = client->_bind( ms_show-unknown )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Image`
+            )->a( n = `visible` v = client->_bind( ms_show-image )
+        )->tag( n = `FileUploader` ns = `z2ui5`
+            )->a( n = `value`             v = client->_bind( mv_upload )
+            )->a( n = `path`              v = client->_bind( mv_upload_name )
+            )->a( n = `buttonText`        v = `PNG or JPEG`
+            )->a( n = `fileType`          v = `png,jpg,jpeg`
+            )->a( n = `checkDirectUpload` v = `true`
+            )->a( n = `visible`           v = client->_bind( ms_show-image )
+            )->a( n = `upload`            v = client->_event( `IMAGE_UPLOAD` )
+        )->tag( `Label`
+            )->a( n = `visible` v = client->_bind( ms_show-image )
+        )->tag( `Text`
+            )->a( n = `text`    v = client->_bind( ms_edit-image_info )
+            )->a( n = `visible` v = client->_bind( ms_show-image )
+        )->tag( `Button`
+            )->a( n = `text`    v = `Remove the image`
+            )->a( n = `icon`    v = `sap-icon://delete`
+            )->a( n = `type`    v = `Transparent`
+            )->a( n = `visible` v = client->_bind( ms_show-bytes )
+            )->a( n = `press`   v = client->_event( `IMAGE_CLEAR` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Or the bytes of`
+            )->a( n = `visible` v = client->_bind( ms_show-image )
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( ms_edit-source )
+            )->a( n = `placeholder` v = `a field of type xstring: LOGO`
+            )->a( n = `visible`     v = client->_bind( ms_show-image )
+            )->a( n = `change`      v = client->_event( `APPLY` )
+        )->tag( `Label`
             )->a( n = `text`    v = `Rows from`
             )->a( n = `visible` v = client->_bind( ms_show-table )
         )->tag( `Input`
@@ -661,11 +862,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `change`      v = client->_event( `APPLY` )
         )->tag( `Label`
             )->a( n = `text`    v = `Align`
-            )->a( n = `visible` v = client->_bind( ms_show-text ) ).
+            )->a( n = `visible` v = client->_bind( ms_show-align ) ).
 
     content->ele( `Select`
         )->a( n = `selectedKey` v = client->_bind( ms_edit-align )
-        )->a( n = `visible`     v = client->_bind( ms_show-text )
+        )->a( n = `visible`     v = client->_bind( ms_show-align )
         )->a( n = `change`      v = client->_event( `APPLY` )
 
         )->tag( n = `Item` ns = `core`
@@ -931,6 +1132,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                     )->a( n = `showIcon` v = `true`
                     )->a( n = `class`    v = `sapUiTinyMargin`
 
+                )->tag( `MessageStrip`
+                    )->a( n = `text`     v = client->_bind( mv_unknown_all )
+                    )->a( n = `type`     v = `Warning`
+                    )->a( n = `showIcon` v = `true`
+                    )->a( n = `visible`  b = xsdbool( mv_unknown_all IS NOT INITIAL )
+                    )->a( n = `class`    v = `sapUiTinyMargin`
+
                 )->ele( `IconTabBar`
                     )->a( n = `expandable`          v = `false`
                     )->a( n = `applyContentPadding` v = `false`
@@ -957,6 +1165,16 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                                 )->a( n = `height`   v = `28rem`
                         )->end(
 
+                        )->ele( `IconTabFilter`
+                            )->a( n = `key`  v = `CALL_702`
+                            )->a( n = `text` v = `Print it, 7.02`
+                            )->tag( n = `CodeEditor` ns = `code`
+                                )->a( n = `type`     v = `abap`
+                                )->a( n = `value`    v = client->_bind( mv_call_classic )
+                                )->a( n = `editable` v = `false`
+                                )->a( n = `height`   v = `28rem`
+                        )->end(
+
                     )->end(
                 )->end(
 
@@ -970,6 +1188,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                         )->a( n = `text`  v = `Copy call`
                         )->a( n = `icon`  v = `sap-icon://copy`
                         )->a( n = `press` v = client->_event( `CALL_COPY` )
+                    )->tag( `Button`
+                        )->a( n = `text`    v = `Copy 7.02 call`
+                        )->a( n = `icon`    v = `sap-icon://copy`
+                        )->a( n = `tooltip` v = `For a release before 7.40: no NEW, no VALUE, no inline declarations`
+                        )->a( n = `press`   v = client->_event( `CALL_COPY_CLASSIC` )
                     )->tag( `Button`
                         )->a( n = `text`  v = `Close`
                         )->a( n = `press` v = client->follow_up_action( z2ui5_if_client=>cs_event-popup_close ) ).
@@ -1023,13 +1246,26 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA(event) = client->get_event( ).
     CASE event.
       WHEN `SELECT` OR `ADD_TEXT` OR `ADD_TABLE` OR `ADD_LINE` OR `ADD_RECT` OR `ADD_SPACE` OR `ADD_PAGE_BREAK`
+          OR `ADD_IMAGE` OR `ADD_BARCODE` OR `IMAGE_UPLOAD` OR `IMAGE_CLEAR`
           OR `DELETE` OR `UP` OR `DOWN` OR `COLUMN_ADD` OR `COLUMN_DELETE` OR `FIELD` OR `APPLY` OR `DESIGN`
           OR `MODEL`.
         on_event_element( ).
         refresh( ).
+        " the strip above the code is drawn with the view: a new message
+        " draws it again
+        IF event = `MODEL` AND mv_tab = `CLASS` AND lines( mt_check ) <> mv_check_count.
+          view_display( ).
+        ENDIF.
       WHEN OTHERS.
         on_event_form( ).
     ENDCASE.
+
+    " what is on screen now is the draft of this browser - unless the
+    " event was the draft itself, or nothing changed
+    IF event <> `DRAFT` AND event <> `TAB` AND event <> `CODE_COPY` AND event <> `CALL_COPY`
+        AND event <> `CALL_COPY_CLASSIC` AND event <> `DOWNLOAD` AND event <> `PASTE`.
+      draft_store( ).
+    ENDIF.
 
   ENDMETHOD.
 
@@ -1056,6 +1292,19 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         element_add( z2ui5_cl_pdf_form=>cs_type-space ).
       WHEN `ADD_PAGE_BREAK`.
         element_add( z2ui5_cl_pdf_form=>cs_type-page_break ).
+      WHEN `ADD_IMAGE`.
+        element_add( z2ui5_cl_pdf_form=>cs_type-image ).
+      WHEN `ADD_BARCODE`.
+        element_add( z2ui5_cl_pdf_form=>cs_type-barcode ).
+
+      WHEN `IMAGE_UPLOAD`.
+        image_upload( ).
+
+      WHEN `IMAGE_CLEAR`.
+        IF mv_selected >= 1 AND mv_selected <= lines( mt_element ).
+          ASSIGN mt_element[ mv_selected ] TO FIELD-SYMBOL(<image>).
+          CLEAR <image>-image.
+        ENDIF.
 
       WHEN `DELETE`.
         IF mv_selected >= 1 AND mv_selected <= lines( mt_element ).
@@ -1123,8 +1372,12 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       WHEN `LAYOUT`.
         " the other layout is another third pane, and other buttons
         mv_show_pdf = abap_false.
+        layout_switch( ).
         refresh( ).
         view_display( ).
+
+      WHEN `DRAFT`.
+        draft_restore( client->get_event_arg( ) ).
 
       WHEN `SHOW_PDF`.
         mv_show_pdf = abap_true.
@@ -1139,6 +1392,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       WHEN `CODE`.
         mv_code = code( ).
         mv_call = call( ).
+        mv_call_classic = call( abap_true ).
         popup_code( ).
 
       WHEN `CODE_COPY`.
@@ -1150,6 +1404,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         client->follow_up_action( val   = z2ui5_if_client=>cs_event-clipboard_copy
                                   t_arg = VALUE #( ( mv_call ) ) ).
         client->message_toast_display( `The call is copied` ).
+
+      WHEN `CALL_COPY_CLASSIC`.
+        client->follow_up_action( val   = z2ui5_if_client=>cs_event-clipboard_copy
+                                  t_arg = VALUE #( ( mv_call_classic ) ) ).
+        client->message_toast_display( `The 7.02 call is copied` ).
 
       WHEN `PASTE`.
         CLEAR mv_paste.
@@ -1175,11 +1434,24 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     DATA ls_row TYPE ty_s_row.
 
+    " the class as the editor has it: its name, and sample values for what
+    " it declares - for the fields the form is offered and for the printout
+    ms_head-data_class = z2ui5_cl_pdf_source=>class_name( mv_definition ).
+    mv_title = `PDF Form Editor`.
+    IF ms_head-data_class IS NOT INITIAL.
+      mv_title = |PDF Form Editor: { to_lower( ms_head-data_class ) }|.
+    ENDIF.
+    mt_check = z2ui5_cl_pdf_source=>check( mv_definition ).
+    DATA(lr_data) = z2ui5_cl_pdf_source=>sample_data( mv_definition ).
+    field_list( lr_data ).
+
     CLEAR mt_list.
+    CLEAR mv_unknown_all.
     LOOP AT mt_element ASSIGNING FIELD-SYMBOL(<element>).
       CLEAR ls_row.
       ls_row-title = <element>-name.
       ls_row-highlight = `None`.
+      ls_row-state = `None`.
       IF sy-tabix = mv_selected.
         ls_row-highlight = `Information`.
       ENDIF.
@@ -1197,6 +1469,18 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         WHEN z2ui5_cl_pdf_form=>cs_type-rect.
           ls_row-icon = `sap-icon://border`.
           ls_row-info = |Box { <element>-w } x { <element>-h } mm|.
+        WHEN z2ui5_cl_pdf_form=>cs_type-image.
+          ls_row-icon = `sap-icon://picture`.
+          IF <element>-image IS NOT INITIAL.
+            ls_row-info = |Image, { xstrlen( <element>-image ) } bytes|.
+          ELSEIF <element>-source IS NOT INITIAL.
+            ls_row-info = |Image from { <element>-source }|.
+          ELSE.
+            ls_row-info = `Image - none yet`.
+          ENDIF.
+        WHEN z2ui5_cl_pdf_form=>cs_type-barcode.
+          ls_row-icon = `sap-icon://bar-code`.
+          ls_row-info = |Barcode { <element>-text }|.
         WHEN z2ui5_cl_pdf_form=>cs_type-space.
           ls_row-icon = `sap-icon://resize-vertical`.
           ls_row-info = |Space { <element>-h } mm|.
@@ -1215,21 +1499,33 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       IF <element>-fixed = abap_true AND ls_row-info IS NOT INITIAL.
         ls_row-info = |{ ls_row-info } (fixed)|.
       ENDIF.
+
+      " what the element names and the class does not have
+      DATA(lt_unknown) = unknown_of( <element> ).
+      IF lt_unknown IS NOT INITIAL.
+        ls_row-state = `Warning`.
+        ls_row-status = concat_lines_of( table = lt_unknown
+                                         sep   = `, ` ).
+        LOOP AT lt_unknown INTO DATA(lv_unknown).
+          IF mv_unknown_all NS |\{{ lv_unknown }\}|.
+            mv_unknown_all = |{ mv_unknown_all } \{{ lv_unknown }\}|.
+          ENDIF.
+        ENDLOOP.
+      ENDIF.
       INSERT ls_row INTO TABLE mt_list.
     ENDLOOP.
+    " the header and the footer have the page numbers besides
+    LOOP AT unknown( |{ ms_head-header } { ms_head-footer }| ) INTO lv_unknown.
+      IF lv_unknown <> `PAGE` AND lv_unknown <> `PAGES` AND mv_unknown_all NS |\{{ lv_unknown }\}|.
+        mv_unknown_all = |{ mv_unknown_all } \{{ lv_unknown }\}|.
+      ENDIF.
+    ENDLOOP.
+    IF mv_unknown_all IS NOT INITIAL.
+      mv_unknown_all = |The form names what the class does not declare:{ mv_unknown_all }. It prints as it is written.|.
+    ENDIF.
 
     edit_load( ).
     design_load( ).
-
-    " the class as the editor has it: its name, and sample values for what
-    " it declares - for the fields the form is offered and for the printout
-    ms_head-data_class = z2ui5_cl_pdf_source=>class_name( mv_definition ).
-    mv_title = `PDF Form Editor`.
-    IF ms_head-data_class IS NOT INITIAL.
-      mv_title = |PDF Form Editor: { to_lower( ms_head-data_class ) }|.
-    ENDIF.
-    DATA(lr_data) = z2ui5_cl_pdf_source=>sample_data( mv_definition ).
-    field_list( lr_data ).
     preview( lr_data ).
 
   ENDMETHOD.
@@ -1453,6 +1749,14 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                                       to   = `  ` ).
           ls_row-columns = ls_row-columns && |{ <column>-name }\|{ lv_title }\|{ <column>-width }\|{ <column>-align }|.
         ENDLOOP.
+        " the canvas draws an image from a data URI
+        IF <element>-image IS NOT INITIAL.
+          DATA(lv_mime) = `image/png`.
+          IF xstrlen( <element>-image ) >= 2 AND <element>-image(2) = 'FFD8'.
+            lv_mime = `image/jpeg`.
+          ENDIF.
+          ls_row-image = |data:{ lv_mime };base64,{ z2ui5_cl_pdf_context=>conv_encode_x_base64( <element>-image ) }|.
+        ENDIF.
         INSERT ls_row INTO TABLE mt_design.
       ENDLOOP.
     ENDIF.
@@ -1502,6 +1806,12 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       ls_element-fill = <row>-fill.
       ls_element-source = <row>-source.
       ls_element-t_column = design_columns( <row>-columns ).
+      " an image the canvas was given or the user put on it
+      IF <row>-image CS `;base64,`.
+        ls_element-image = z2ui5_cl_pdf_context=>conv_decode_x_base64(
+                               substring_after( val = <row>-image
+                                                sub = `;base64,` ) ).
+      ENDIF.
       INSERT ls_element INTO TABLE lt_element.
     ENDLOOP.
 
@@ -1543,6 +1853,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     CLEAR ms_edit.
     CLEAR ms_show.
+    CLEAR mv_unknown.
     CLEAR mt_column.
     CLEAR ms_edit_sent.
     CLEAR mt_column_sent.
@@ -1567,8 +1878,33 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ms_edit-fill = <element>-fill.
     ms_edit-source = <element>-source.
     mt_column = <element>-t_column.
+
+    " an image says what it is: its file, or the field it comes from
+    IF <element>-type = z2ui5_cl_pdf_form=>cs_type-image.
+      ms_edit-image_info = `No image yet: upload one, or name a field of the class that holds its bytes.`.
+      IF <element>-image IS NOT INITIAL.
+        TRY.
+            DATA(lo_image) = NEW z2ui5_cl_pdf_image( content  = <element>-image
+                                                     resource = `Im1` ).
+            ms_edit-image_info = |{ lo_image->format( ) }, { lo_image->width( ) } x { lo_image->height( ) } pixels, | &&
+                                 |{ xstrlen( <element>-image ) } bytes in the form|.
+          CATCH z2ui5_cx_pdf_error INTO DATA(lx_image).
+            ms_edit-image_info = lx_image->get_text( ).
+        ENDTRY.
+      ELSEIF <element>-source IS NOT INITIAL.
+        ms_edit-image_info = |The bytes of { <element>-source } - the form carries none|.
+      ENDIF.
+    ENDIF.
     ms_edit_sent = ms_edit.
     mt_column_sent = mt_column.
+
+    " what it names and the class does not declare
+    DATA(lt_unknown) = unknown_of( <element> ).
+    IF lt_unknown IS NOT INITIAL.
+      ms_show-unknown = abap_true.
+      mv_unknown = |{ concat_lines_of( table = lt_unknown
+                                       sep   = `, ` ) }: not in the class, printed as written|.
+    ENDIF.
 
     " a box is always at its position; a text or a line may be, and in an
     " absolute form everything is
@@ -1581,10 +1917,26 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     CASE <element>-type.
       WHEN z2ui5_cl_pdf_form=>cs_type-text.
         ms_show-text = abap_true.
+        ms_show-align = abap_true.
         ms_show-font = abap_true.
         ms_show-fixed = lv_choice.
         ms_show-position = lv_fixed.
         ms_show-width = lv_fixed.
+      WHEN z2ui5_cl_pdf_form=>cs_type-barcode.
+        " the size is that of the text below the bars
+        ms_show-barcode = abap_true.
+        ms_show-font = abap_true.
+        ms_show-fixed = lv_choice.
+        ms_show-position = lv_fixed.
+        ms_show-width = abap_true.
+        ms_show-height = abap_true.
+      WHEN z2ui5_cl_pdf_form=>cs_type-image.
+        ms_show-image = abap_true.
+        ms_show-bytes = xsdbool( <element>-image IS NOT INITIAL ).
+        ms_show-fixed = lv_choice.
+        ms_show-position = lv_fixed.
+        ms_show-width = abap_true.
+        ms_show-height = abap_true.
       WHEN z2ui5_cl_pdf_form=>cs_type-table.
         ms_show-font = abap_true.
         ms_show-table = abap_true.
@@ -1631,6 +1983,20 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ls_element-h = 25.
       WHEN z2ui5_cl_pdf_form=>cs_type-space.
         ls_element-h = 5.
+      WHEN z2ui5_cl_pdf_form=>cs_type-image.
+        ls_element-name = `Image`.
+        ls_element-w = 40.
+      WHEN z2ui5_cl_pdf_form=>cs_type-barcode.
+        " the first field of the class, or a number
+        ls_element-name = `Barcode`.
+        ls_element-text = `4711`.
+        LOOP AT mt_field INTO DATA(ls_field) WHERE kind = z2ui5_cl_pdf_form=>cs_field_kind-value.
+          ls_element-text = |\{{ ls_field-path }\}|.
+          EXIT.
+        ENDLOOP.
+        ls_element-font = `Helvetica`.
+        ls_element-size = 8.
+        ls_element-h = 15.
     ENDCASE.
 
     " on a canvas an element needs a place and a size to be seen: at the
@@ -1648,6 +2014,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           ls_element-w = 100.
         WHEN z2ui5_cl_pdf_form=>cs_type-rect.
           ls_element-fixed = abap_false.
+        WHEN z2ui5_cl_pdf_form=>cs_type-image.
+          ls_element-h = 40.
+        WHEN z2ui5_cl_pdf_form=>cs_type-barcode.
+          ls_element-w = 50.
       ENDCASE.
     ENDIF.
 
@@ -1721,24 +2091,196 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
   METHOD form_paste.
 
     TRY.
-        DATA(ls_form) = z2ui5_cl_pdf_form=>parse( z2ui5_cl_pdf_source=>form_text( mv_paste ) ).
+        z2ui5_cl_pdf_form=>parse( z2ui5_cl_pdf_source=>form_text( mv_paste ) ).
       CATCH z2ui5_cx_pdf_error INTO DATA(lx_paste).
         client->message_box_display( text = lx_paste
                                      type = `error` ).
+        RETURN.
+    ENDTRY.
+    client->popup_destroy( ).
+    form_source( mv_paste ).
+    view_display( ).
+
+  ENDMETHOD.
+
+  METHOD form_source.
+
+    TRY.
+        DATA(ls_form) = z2ui5_cl_pdf_form=>parse( z2ui5_cl_pdf_source=>form_text( val ) ).
+      CATCH z2ui5_cx_pdf_error.
         RETURN.
     ENDTRY.
 
     " a class: its definition is the model from now on, and its
     " implementation is kept for the export. A method or a text alone is a
     " form for the class that is there
-    DATA(lv_definition) = z2ui5_cl_pdf_source=>definition( mv_paste ).
+    DATA(lv_definition) = z2ui5_cl_pdf_source=>definition( val ).
     IF lv_definition IS NOT INITIAL.
       mv_definition = lv_definition.
-      mv_implementation = z2ui5_cl_pdf_source=>implementation( mv_paste ).
+      mv_implementation = z2ui5_cl_pdf_source=>implementation( val ).
     ENDIF.
-    client->popup_destroy( ).
     form_set( ls_form ).
+    result = abap_true.
+
+  ENDMETHOD.
+
+  METHOD draft_store.
+
+    ms_draft-type = cs_draft-type.
+    ms_draft-prefix = cs_draft-prefix.
+    ms_draft-key = cs_draft-key.
+    ms_draft-value = code( ).
+    client->follow_up_action( val   = z2ui5_if_client=>cs_event-store_data
+                              t_arg = VALUE #( ( |${ client->_bind( ms_draft ) }| ) ) ).
+
+  ENDMETHOD.
+
+  METHOD draft_restore.
+
+    " the draft is what the editor shows already, or nothing a form is made of
+    IF val IS INITIAL OR val = code( ).
+      RETURN.
+    ENDIF.
+    IF form_source( val ) = abap_false.
+      RETURN.
+    ENDIF.
+    ms_draft-value = val.
+    client->message_toast_display( `The form of your last session is back - Samples and New start another one` ).
     view_display( ).
+
+  ENDMETHOD.
+
+  METHOD layout_switch.
+
+    FIELD-SYMBOLS <data> TYPE any.
+
+    " the checkbox has set the new layout already
+    IF ms_head-absolute = abap_true.
+      " on the canvas every element of the flow where the flow put it - laid
+      " out with the sample values, as the preview printed it
+      DATA(ls_flow) = form( ).
+      ls_flow-absolute = abap_false.
+      DATA(lr_data) = z2ui5_cl_pdf_source=>sample_data( mv_definition ).
+      TRY.
+          IF lr_data IS BOUND.
+            ASSIGN lr_data->* TO <data>.
+            DATA(ls_drawn) = z2ui5_cl_pdf_form=>to_absolute( val  = ls_flow
+                                                             data = <data> ).
+          ELSE.
+            ls_drawn = z2ui5_cl_pdf_form=>to_absolute( ls_flow ).
+          ENDIF.
+          mt_element = ls_drawn-t_element.
+        CATCH z2ui5_cx_pdf_error INTO DATA(lx_layout).
+          client->message_toast_display( lx_layout->get_text( ) ).
+      ENDTRY.
+    ELSE.
+      " the flow runs down the page: what stood higher comes first, and
+      " what was on every page stays there, at its position
+      SORT mt_element STABLE BY y.
+      LOOP AT mt_element ASSIGNING FIELD-SYMBOL(<element>) WHERE every_page = abap_true.
+        <element>-fixed = abap_true.
+      ENDLOOP.
+    ENDIF.
+
+    mv_selected = 0.
+    IF mt_element IS NOT INITIAL.
+      mv_selected = 1.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD image_upload.
+
+    DATA lv_mm TYPE p LENGTH 8 DECIMALS 2.
+
+    IF mv_selected < 1 OR mv_selected > lines( mt_element ) OR mv_upload IS INITIAL.
+      RETURN.
+    ENDIF.
+    ASSIGN mt_element[ mv_selected ] TO FIELD-SYMBOL(<element>).
+    IF <element>-type <> z2ui5_cl_pdf_form=>cs_type-image.
+      client->message_toast_display( `Select an image to put the file into` ).
+      RETURN.
+    ENDIF.
+
+    " data:image/png;base64,... - what the form prints is what it carries
+    DATA(lv_bytes) = z2ui5_cl_pdf_context=>conv_decode_x_base64( substring_after( val = mv_upload
+                                                                                  sub = `base64,` ) ).
+    CLEAR mv_upload.
+    TRY.
+        DATA(lo_image) = NEW z2ui5_cl_pdf_image( content  = lv_bytes
+                                                 resource = `Im1` ).
+      CATCH z2ui5_cx_pdf_error INTO DATA(lx_image).
+        client->message_box_display( text = |{ mv_upload_name }: { lx_image->get_text( ) }|
+                                     type = `error` ).
+        RETURN.
+    ENDTRY.
+    <element>-image = lv_bytes.
+    CLEAR <element>-source.
+    IF <element>-name IS INITIAL OR <element>-name = `Image`.
+      <element>-name = mv_upload_name.
+    ENDIF.
+
+    " as large as a screen would show it, at most as wide as 60 mm, and as
+    " high as its proportions make it
+    IF lo_image->width( ) > 0.
+      lv_mm = lo_image->width( ) * 254 / 960.
+      IF lv_mm > 60.
+        lv_mm = 60.
+      ENDIF.
+      <element>-w = lv_mm.
+      <element>-h = lv_mm * lo_image->height( ) / lo_image->width( ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD unknown.
+
+    " without a class nothing is known, and there is nothing to say
+    IF ms_head-data_class IS INITIAL.
+      RETURN.
+    ENDIF.
+    LOOP AT z2ui5_cl_pdf_source=>placeholders( val ) INTO DATA(lv_name).
+      IF NOT line_exists( mt_field[ path = lv_name
+                                    kind = z2ui5_cl_pdf_form=>cs_field_kind-value ] ).
+        INSERT lv_name INTO TABLE result.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD unknown_of.
+
+    IF ms_head-data_class IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    CASE element-type.
+
+      WHEN z2ui5_cl_pdf_form=>cs_type-text OR z2ui5_cl_pdf_form=>cs_type-barcode.
+        result = unknown( element-text ).
+
+      WHEN z2ui5_cl_pdf_form=>cs_type-table.
+        DATA(lv_source) = to_upper( element-source ).
+        IF NOT line_exists( mt_field[ path = lv_source
+                                      kind = z2ui5_cl_pdf_form=>cs_field_kind-table ] ).
+          INSERT COND #( WHEN lv_source IS INITIAL THEN `no table` ELSE lv_source ) INTO TABLE result.
+          RETURN.
+        ENDIF.
+        LOOP AT element-t_column INTO DATA(ls_column).
+          IF NOT line_exists( mt_field[ path   = to_upper( ls_column-name )
+                                        kind   = z2ui5_cl_pdf_form=>cs_field_kind-column
+                                        parent = lv_source ] ).
+            INSERT |{ lv_source }-{ to_upper( ls_column-name ) }| INTO TABLE result.
+          ENDIF.
+        ENDLOOP.
+
+      WHEN z2ui5_cl_pdf_form=>cs_type-image.
+        IF element-source IS NOT INITIAL AND NOT line_exists( mt_field[ path = to_upper( element-source )
+                                                                         kind = z2ui5_cl_pdf_form=>cs_field_kind-value ] ).
+          INSERT to_upper( element-source ) INTO TABLE result.
+        ENDIF.
+
+    ENDCASE.
 
   ENDMETHOD.
 
@@ -1783,7 +2325,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     " the class that prints, by its name in this installation
     result = z2ui5_cl_pdf_source=>call_example( val        = code( )
-                                                form_class = z2ui5_cl_pdf_context=>rtti_get_ref_type_name( lo_form ) ).
+                                                form_class = z2ui5_cl_pdf_context=>rtti_get_ref_type_name( lo_form )
+                                                classic    = classic ).
 
   ENDMETHOD.
 

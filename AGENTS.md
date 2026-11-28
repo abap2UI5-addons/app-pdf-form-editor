@@ -87,7 +87,22 @@ two plain functions `toTemplate( )` and `toRows( )` are everything that is decid
 - **The abap2UI5 linter does not see the canvas**: its render gate cannot load a control from a
   BSP, and `z2ui5_cl_pdf_designer=>render( )` is a call it does not follow. The canvas is
   checked by `npm run check:js` and by the browser smoke of `web/`.
+- **An image travels as a data URI** (`IMAGE` of the row); the grey square of an image that
+  takes its bytes from the data is no picture and never comes back as one. A barcode shows its
+  text with the sample values (`values`) in it, and its text goes back only when the user typed
+  another one on the canvas - the placeholders stay.
+- The same control lives on as `z2ui5_cci.cc.PdfDesigner` in abap2UI5-addons/custom-controls,
+  served out of ABAP classes instead of a BSP: a change here belongs there as well.
 - The licence notices of the bundle are written to `THIRD_PARTY_LICENSES.txt` by the build.
+
+## The draft in the browser
+
+`draft_store( )` puts the class as `Export` shows it into the local storage of the browser
+after every event that changes something (the frontend action `STORE_DATA`), and the control
+`z2ui5.cc.Storage` reads it back - **on the first view only**. A view drawn again would read
+the storage before the draft the same event just stored has arrived, and the event `DRAFT`
+would put the form of the event before back. `draft_restore( )` opens a draft that is a form
+and differs from what is on screen.
 
 ## The static site
 

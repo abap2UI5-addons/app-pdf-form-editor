@@ -26,6 +26,11 @@ CLASS ltcl_source DEFINITION FINAL
     METHODS sample_data_of_a_source FOR TESTING.
     METHODS sample_data_that_is_none FOR TESTING.
     METHODS call_of_a_class        FOR TESTING.
+    METHODS call_for_702           FOR TESTING.
+    METHODS numeric_text_length    FOR TESTING.
+    METHODS placeholders_of_a_text FOR TESTING.
+    METHODS check_a_good_class     FOR TESTING.
+    METHODS check_finds_problems   FOR TESTING.
 
 ENDCLASS.
 
@@ -438,6 +443,86 @@ CLASS ltcl_source IMPLEMENTATION.
                                                  form_class = `zcl_print` ) ).
     cl_abap_unit_assert=>assert_initial( z2ui5_cl_pdf_source=>call_example( val        = `<form></form>`
                                                                             form_class = `zcl_print` ) ).
+  ENDMETHOD.
+
+  METHOD numeric_text_length.
+    " TYPE n LENGTH 18 is 18 digits in the preview: an SSCC a scanner reads
+    DATA(lr_data) = z2ui5_cl_pdf_source=>sample_data(
+        |CLASS zcl_label DEFINITION PUBLIC.\n  PUBLIC SECTION.\n| &&
+        |    DATA sscc TYPE n LENGTH 18.\n    DATA plain TYPE n.\nENDCLASS.\n| ).
+    ASSIGN lr_data->* TO FIELD-SYMBOL(<data>).
+    ASSIGN COMPONENT `SSCC` OF STRUCTURE <data> TO FIELD-SYMBOL(<sscc>).
+    cl_abap_unit_assert=>assert_equals( exp = `000000000000000001` act = |{ <sscc> }| ).
+    ASSIGN COMPONENT `PLAIN` OF STRUCTURE <data> TO FIELD-SYMBOL(<plain>).
+    cl_abap_unit_assert=>assert_equals( exp = 10 act = strlen( |{ <plain> }| ) ).
+    " and the call of the class gives it a number
+    cl_abap_unit_assert=>assert_true( xsdbool( z2ui5_cl_pdf_source=>call_example(
+        val        = |CLASS zcl_label DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    DATA sscc TYPE n LENGTH 18.\nENDCLASS.\n|
+        form_class = `zcl_form` ) CS |lo_form->sscc = 1.\n| ) ).
+  ENDMETHOD.
+
+  METHOD call_for_702.
+    " CREATE OBJECT, declarations up front, a work area per table
+    DATA(lv_call) = z2ui5_cl_pdf_source=>call_example( val        = mv_class
+                                                       form_class = `zcl_pdf_form`
+                                                       classic    = abap_true ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_call CS |DATA lo_form TYPE REF TO zcl_my_note.\n| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_call CS |DATA ls_t_items LIKE LINE OF lo_form->t_items.\n| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_call CS |CREATE OBJECT lo_form.\n| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_call CS |CLEAR ls_t_items.\nls_t_items-posnr = 1.\nls_t_items-arktx = `...`.\n| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_call CS |APPEND ls_t_items TO lo_form->t_items.\n| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_call CS |lv_pdf = zcl_pdf_form=>print( lo_form ).\n| ) ).
+    " the declarations come before the first statement
+    cl_abap_unit_assert=>assert_true( xsdbool( find( val = lv_call sub = `DATA ls_t_items` )
+                                                 < find( val = lv_call sub = `CREATE OBJECT` ) ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_call CS `VALUE #` OR lv_call CS `NEW ` OR lv_call CS `DATA(` ) ).
+  ENDMETHOD.
+
+  METHOD placeholders_of_a_text.
+    cl_abap_unit_assert=>assert_equals(
+        exp = VALUE string_table( ( `NAME` ) ( `ADDRESS-CITY` ) ( `PAGE` ) )
+        act = z2ui5_cl_pdf_source=>placeholders( |Dear \{name\}, \{ADDRESS-CITY\}\n\{NAME\} \{page\} \{\}| ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_pdf_source=>placeholders( `no braces { here` ) ).
+  ENDMETHOD.
+
+  METHOD check_a_good_class.
+    " a class with the interface of a form: only what the reader does not
+    " know - vbak-vbeln is no type it could look up
+    LOOP AT z2ui5_cl_pdf_source=>check( mv_class ) INTO DATA(ls_message).
+      cl_abap_unit_assert=>assert_equals( exp = `Information`
+                                          act = ls_message-type
+                                          msg = ls_message-text ).
+    ENDLOOP.
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_pdf_source=>check( z2ui5_cl_pdf_samples=>definition( `INVOICE` ) ) ).
+  ENDMETHOD.
+
+  METHOD check_finds_problems.
+    DATA(lt_none) = z2ui5_cl_pdf_source=>check( `DATA x TYPE i.` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Error` act = lt_none[ 1 ]-type ).
+
+    DATA(lt_message) = z2ui5_cl_pdf_source=>check(
+        |CLASS zcl_x DEFINITION PUBLIC.\n  PUBLIC SECTION.\n| &&
+        |    TYPES: BEGIN OF ty_s, a TYPE i.\n| &&
+        |    DATA a TYPE ty_s.\n    DATA a TYPE string.\n    DATA b TYPE zno_such_type.\n| ).
+    DATA(lv_all) = ``.
+    LOOP AT lt_message INTO DATA(ls_message).
+      lv_all = |{ lv_all }{ ls_message-type }: { ls_message-text }\n|.
+    ENDLOOP.
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_all CS `Error: ENDCLASS. is missing` )
+                                      msg = lv_all ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_all CS `Warning: The public section names no interface` )
+                                      msg = lv_all ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_all CS `Error: A BEGIN OF has no END OF` )
+                                      msg = lv_all ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_all CS `Information: ZNO_SUCH_TYPE is no type of the class` )
+                                      msg = lv_all ).
+
+    " a structure that is closed: what is declared twice is found
+    lt_message = z2ui5_cl_pdf_source=>check(
+        |CLASS zcl_x DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    INTERFACES zif_pdf_data.\n| &&
+        |    DATA a TYPE i.\n    DATA a TYPE string.\nENDCLASS.\n| ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( lt_message ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `A is declared twice.` act = lt_message[ 1 ]-text ).
   ENDMETHOD.
 
 ENDCLASS.
