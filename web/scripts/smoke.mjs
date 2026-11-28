@@ -1,8 +1,9 @@
 /*
  * Browser smoke of the static build: the backend boots in the browser, the
- * editor opens, a roundtrip answers, the preview holds a PDF, the canvas of
- * an absolute form draws and takes a drag, and a pasted class comes back out
- * with its form.
+ * editor opens on the class of a sample, a roundtrip answers, the preview
+ * holds a PDF, an attribute typed into the definition becomes a field, the
+ * canvas of a drawn sample takes a drag, Export shows the whole class and a
+ * call, and an imported class comes back out with its form.
  *
  *   node scripts/smoke.mjs
  *
@@ -27,15 +28,34 @@ try {
   });
 
   await page.goto(`http://localhost:${PORT}/test/`, {waitUntil: "load", timeout: 120000});
-  await page.waitForSelector("text=Elements", {timeout: 120000});
 
+  // the page opens like a playground: the class of the form as source on
+  // the left, its printout on the right
+  await page.waitForSelector(".ace_editor", {timeout: 120000});
+  const source = (inDialog) => page.evaluate((dialog) => {
+    const editors = [...document.querySelectorAll(dialog ? ".sapMDialog .ace_editor" : ".ace_editor")];
+    return editors.map((element) => element.env.editor.getValue());
+  }, inDialog);
+  if (!(await source(false))[0].startsWith("CLASS zcl_delivery_note DEFINITION")) {
+    problems.push("the editor does not open on the definition of the sample's class");
+  }
   const pdf = () => page.evaluate(() => document.querySelector("iframe")?.src || "");
   const first = await pdf();
   if (!first.startsWith("data:application/pdf;base64,JVBERi0")) {
     problems.push("the preview holds no PDF after the start");
   }
+  const tab = async (name) => {
+    await page.click(`.sapMSegBBtn:has-text("${name}")`);
+    await page.waitForTimeout(1200);
+  };
+  const sample = async (title) => {
+    await page.click('button:has-text("Samples")');
+    await page.click(`[role="menuitem"]:has-text("${title}")`);
+    await page.waitForTimeout(1500);
+  };
 
   // one roundtrip that has to change the document
+  await tab("Elements");
   await page.click("text=Headline");
   await page.waitForSelector("textarea", {timeout: 30000});
   await page.fill("textarea", "Smoke {VBELN}");
@@ -45,10 +65,23 @@ try {
     return now !== "" && now !== before;
   }, first, {timeout: 30000}).catch(() => problems.push("the preview did not change after an edit"));
 
-  // the canvas of an absolute form: the designer control and pdfme load,
-  // draw the form, and what is dragged stays where it was dropped after the
-  // roundtrip that follows
-  await page.click("text=Designer sample");
+  // the model is the source: an attribute typed into the definition is a
+  // field of the form
+  await tab("Class");
+  await page.evaluate(() => {
+    const editor = document.querySelector(".ace_editor").env.editor;
+    editor.setValue(editor.getValue().replace("    DATA name    TYPE string.", "    DATA name    TYPE string.\n    DATA route   TYPE string."), -1);
+    editor.focus();
+    editor.blur();
+  });
+  await page.waitForTimeout(1500);
+  await tab("Fields");
+  await page.waitForSelector("text=ROUTE", {timeout: 30000})
+    .catch(() => problems.push("an attribute added to the definition is no field of the form"));
+
+  // a drawn sample: the designer control and pdfme load, draw the form, and
+  // what is dragged stays where it was dropped after the roundtrip
+  await sample("Delivery note, drawn");
   await page.waitForSelector('.selectable[title="Closing"]', {timeout: 60000});
   const top = () => page.evaluate(() => {
     const element = document.querySelector('.selectable[title="Closing"]');
@@ -68,6 +101,26 @@ try {
   const after = await top();
   if (!(after > before + 40)) problems.push(`the canvas did not keep a dragged element (top ${before} -> ${after})`);
 
+  // Export: the whole class - the definition and an implementation with the
+  // form in its get( ) - and the statements that print it
+  await page.click('button:has-text("Export")');
+  await page.waitForSelector(".sapMDialog .ace_editor", {timeout: 30000});
+  await page.waitForTimeout(800);
+  const exported = (await source(true))[0] || "";
+  if (!exported.startsWith("CLASS zcl_delivery_note_drawn DEFINITION")
+      || !exported.includes("    DATA vbeln   TYPE string.")
+      || !exported.includes("CLASS zcl_delivery_note_drawn IMPLEMENTATION.")
+      || !exported.includes('result = `<form version="1">')) {
+    problems.push("Export is not the whole class of the sample with its form");
+  }
+  await page.click('.sapMDialog .sapMITBItem:has-text("Print it"), .sapMDialog .sapMITBFilter:has-text("Print it")');
+  await page.waitForTimeout(800);
+  if (!(await source(true)).some((text) => text.includes("=>print( lo_form )"))) {
+    problems.push("Export shows no call that prints the form");
+  }
+  await page.click('.sapMDialog button:has-text("Close")');
+  await page.waitForTimeout(500);
+
   // and the printout of that form is a PDF again
   await page.click("text=Printout");
   await page.waitForSelector("iframe", {timeout: 30000});
@@ -75,23 +128,9 @@ try {
     problems.push("the printout of the absolute form is no PDF");
   }
 
-  // Export is a whole class, also for the sample: the demo class, written
-  // from its public attributes
-  await page.click('button:has-text("Sample")');
-  await page.waitForTimeout(1500);
-  await page.click('button:has-text("Export")');
-  await page.waitForSelector(".sapMDialog textarea", {timeout: 30000});
-  const sample = await page.evaluate(() => document.querySelector(".sapMDialog textarea").value);
-  if (!sample.startsWith("CLASS z2ui5_cl_pdf_data_demo DEFINITION") || !sample.includes("DATA vbeln TYPE string.")) {
-    problems.push("Export of the sample is not the demo class with its attributes");
-  }
-  await page.click('.sapMDialog button:has-text("Close")');
-  await page.waitForTimeout(500);
-
   // a class goes in, a class comes out: the source of a class the page does
-  // not have is imported, its fields are listed, and Export hands the class
-  // back with a form in its get( )
-  const source = [
+  // not have is imported, and Export hands it back with a form in its get( )
+  const imported = [
     "CLASS zcl_smoke DEFINITION PUBLIC.",
     "  PUBLIC SECTION.",
     "    INTERFACES z2ui5_if_pdf_data.",
@@ -105,15 +144,17 @@ try {
   ].join("\n");
   await page.click('button:has-text("Import")');
   await page.waitForSelector(".sapMDialog textarea", {timeout: 30000});
-  await page.fill(".sapMDialog textarea", source);
+  await page.fill(".sapMDialog textarea", imported);
   await page.keyboard.press("Tab");
   await page.click('.sapMDialog button:has-text("Import")');
-  await page.waitForSelector("text=ORDER_ID", {timeout: 30000});
+  await page.waitForSelector("text=PDF Form Editor: zcl_smoke", {timeout: 30000});
+  await tab("Elements");
   await page.click('button:has-text("Text")');
   await page.waitForTimeout(1500);
   await page.click('button:has-text("Export")');
-  await page.waitForSelector(".sapMDialog textarea", {timeout: 30000});
-  const code = await page.evaluate(() => document.querySelector(".sapMDialog textarea").value);
+  await page.waitForSelector(".sapMDialog .ace_editor", {timeout: 30000});
+  await page.waitForTimeout(800);
+  const code = (await source(true))[0] || "";
   if (!code.startsWith("CLASS zcl_smoke DEFINITION PUBLIC.") || !code.includes('result = `<form version="1">')) {
     problems.push("Export did not hand back the imported class with a form in its get( )");
   }
@@ -129,4 +170,4 @@ if (problems.length > 0) {
   for (const problem of problems) console.error(`  ${problem}`);
   process.exit(1);
 }
-console.log("smoke: the editor boots, prints, draws on the canvas and turns a pasted class into a form");
+console.log("smoke: the editor boots, prints, reads its model from source, draws on the canvas and exports a class");

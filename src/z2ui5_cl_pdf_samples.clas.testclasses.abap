@@ -1,0 +1,137 @@
+CLASS ltcl_samples DEFINITION FINAL
+  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+
+  PRIVATE SECTION.
+
+    METHODS five_samples            FOR TESTING.
+    METHODS every_sample_is_a_class FOR TESTING.
+    METHODS every_form_fits_its_class FOR TESTING.
+    METHODS every_sample_prints     FOR TESTING.
+    METHODS unknown_is_the_first    FOR TESTING.
+
+ENDCLASS.
+
+CLASS ltcl_samples IMPLEMENTATION.
+
+  METHOD five_samples.
+    DATA(lt_sample) = z2ui5_cl_pdf_samples=>list( ).
+    cl_abap_unit_assert=>assert_equals( exp = 5 act = lines( lt_sample ) ).
+    LOOP AT lt_sample INTO DATA(ls_sample).
+      cl_abap_unit_assert=>assert_not_initial( ls_sample-id ).
+      cl_abap_unit_assert=>assert_not_initial( ls_sample-title ).
+      cl_abap_unit_assert=>assert_not_initial( ls_sample-info ).
+    ENDLOOP.
+    " two layouts: forms that flow and forms that are drawn
+    DATA(ls_flow) = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-delivery ).
+    DATA(ls_drawn) = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-invoice ).
+    cl_abap_unit_assert=>assert_false( ls_flow-absolute ).
+    cl_abap_unit_assert=>assert_true( ls_drawn-absolute ).
+  ENDMETHOD.
+
+  METHOD every_sample_is_a_class.
+    " a definition somebody can maintain: a class with the interface of a
+    " form and fields, each sample its own
+    DATA lt_name TYPE string_table.
+    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO DATA(ls_sample).
+      DATA(lv_definition) = z2ui5_cl_pdf_samples=>definition( ls_sample-id ).
+      DATA(lv_name) = z2ui5_cl_pdf_source=>class_name( lv_definition ).
+      cl_abap_unit_assert=>assert_not_initial( act = lv_name
+                                               msg = ls_sample-id ).
+      cl_abap_unit_assert=>assert_false( act = xsdbool( line_exists( lt_name[ table_line = lv_name ] ) )
+                                         msg = lv_name ).
+      INSERT lv_name INTO TABLE lt_name.
+      cl_abap_unit_assert=>assert_true( act = z2ui5_cl_pdf_source=>has_interface( lv_definition )
+                                        msg = ls_sample-id ).
+      cl_abap_unit_assert=>assert_not_initial( act = z2ui5_cl_pdf_source=>fields( lv_definition )
+                                               msg = ls_sample-id ).
+      cl_abap_unit_assert=>assert_equals( exp = lv_definition
+                                          act = z2ui5_cl_pdf_source=>definition( lv_definition )
+                                          msg = ls_sample-id ).
+      " no line a source could not hold, nothing a system would trim
+      DATA(lv_line_feed) = |\n|.
+      SPLIT lv_definition AT lv_line_feed INTO TABLE DATA(lt_line).
+      LOOP AT lt_line INTO DATA(lv_line).
+        cl_abap_unit_assert=>assert_true( act = xsdbool( strlen( lv_line ) <= 100 )
+                                          msg = lv_line ).
+      ENDLOOP.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD every_form_fits_its_class.
+    " what a form names, its class declares: every placeholder a value,
+    " every table a table, every column a column of it
+    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO DATA(ls_sample).
+      DATA(lv_definition) = z2ui5_cl_pdf_samples=>definition( ls_sample-id ).
+      DATA(lt_field) = z2ui5_cl_pdf_source=>fields( lv_definition ).
+      DATA(ls_form) = z2ui5_cl_pdf_samples=>form( ls_sample-id ).
+      DATA(lr_data) = z2ui5_cl_pdf_source=>sample_data( lv_definition ).
+      cl_abap_unit_assert=>assert_bound( act = lr_data
+                                         msg = ls_sample-id ).
+      ASSIGN lr_data->* TO FIELD-SYMBOL(<data>).
+
+      DATA(lt_text) = VALUE string_table( ( ls_form-header ) ( ls_form-footer ) ).
+      LOOP AT ls_form-t_element ASSIGNING FIELD-SYMBOL(<element>).
+        INSERT <element>-text INTO TABLE lt_text.
+        IF <element>-type <> z2ui5_cl_pdf_form=>cs_type-table.
+          CONTINUE.
+        ENDIF.
+        DATA(lv_source) = to_upper( <element>-source ).
+        cl_abap_unit_assert=>assert_true(
+            act = xsdbool( line_exists( lt_field[ path = lv_source
+                                                  kind = z2ui5_cl_pdf_form=>cs_field_kind-table ] ) )
+            msg = |{ ls_sample-id }: { lv_source }| ).
+        LOOP AT <element>-t_column ASSIGNING FIELD-SYMBOL(<column>).
+          cl_abap_unit_assert=>assert_true(
+              act = xsdbool( line_exists( lt_field[ path   = to_upper( <column>-name )
+                                                    kind   = z2ui5_cl_pdf_form=>cs_field_kind-column
+                                                    parent = lv_source ] ) )
+              msg = |{ ls_sample-id }: { lv_source }-{ <column>-name }| ).
+        ENDLOOP.
+      ENDLOOP.
+
+      " a placeholder that is no field stays as it is written
+      LOOP AT lt_text INTO DATA(lv_text).
+        DATA(lv_resolved) = z2ui5_cl_pdf_form=>resolve( val  = lv_text
+                                                        data = <data> ).
+        lv_resolved = replace( val = lv_resolved sub = `{page}` with = `` occ = 0 ).
+        lv_resolved = replace( val = lv_resolved sub = `{pages}` with = `` occ = 0 ).
+        cl_abap_unit_assert=>assert_false( act = xsdbool( lv_resolved CS `{` )
+                                           msg = |{ ls_sample-id }: { lv_resolved }| ).
+      ENDLOOP.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD every_sample_prints.
+    " with the sample values of its class, on one page, and its text reads
+    " as the form again
+    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO DATA(ls_sample).
+      DATA(ls_form) = z2ui5_cl_pdf_samples=>form( ls_sample-id ).
+      DATA(lr_data) = z2ui5_cl_pdf_source=>sample_data( z2ui5_cl_pdf_samples=>definition( ls_sample-id ) ).
+      ASSIGN lr_data->* TO FIELD-SYMBOL(<data>).
+      DATA(lo_pdf) = z2ui5_cl_pdf_form=>build( val  = ls_form
+                                               data = <data> ).
+      cl_abap_unit_assert=>assert_equals( exp = 1
+                                          act = lo_pdf->page_count( )
+                                          msg = ls_sample-id ).
+      DATA(lv_file) = lo_pdf->render( ).
+      cl_abap_unit_assert=>assert_equals( exp = `255044462D`
+                                          act = |{ lv_file(5) }|
+                                          msg = ls_sample-id ).
+      cl_abap_unit_assert=>assert_equals(
+          exp = ls_form
+          act = z2ui5_cl_pdf_form=>parse( z2ui5_cl_pdf_form=>stringify( ls_form ) )
+          msg = ls_sample-id ).
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD unknown_is_the_first.
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_pdf_samples=>definition( z2ui5_cl_pdf_samples=>cs_id-delivery )
+                                        act = z2ui5_cl_pdf_samples=>definition( `no such sample` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-delivery )
+                                        act = z2ui5_cl_pdf_samples=>form( `` ) ).
+    " lower case is the same sample
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-letter )
+                                        act = z2ui5_cl_pdf_samples=>form( `letter` ) ).
+  ENDMETHOD.
+
+ENDCLASS.

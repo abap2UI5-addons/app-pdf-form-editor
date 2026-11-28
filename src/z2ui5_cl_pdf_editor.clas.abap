@@ -17,16 +17,20 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "
     " A form is a class: one that implements z2ui5_if_pdf_data, with the
     " data as its public attributes and the form as the text its method
-    " get( ) returns. Open reads the form of the class named in the toolbar.
+    " get( ) returns. The editor works on its source, like a playground:
     "
-    " Export shows the form as ABAP source - always a whole class: the one
-    " that was imported, with the form of the moment in its get( ); or, for
-    " a class the system has, one written from its public attributes; or,
-    " for a form without a class, one whose attributes are the fields the
-    " form names. Import takes the source of a class back: the fields come
-    " from the declarations of its public section, the form from its
-    " get( ). A class goes in, a class comes out, and it prints with
-    " z2ui5_cl_pdf_form=>print( NEW zcl_my_form( ) ).
+    " - the definition part of the class is in a code editor on the left,
+    "   and is the model: the fields a form can name are read from its
+    "   declarations, and the preview prints with sample values for them.
+    "   The class need not exist anywhere
+    " - Samples starts from one of the forms of z2ui5_cl_pdf_samples,
+    "   Import from the source of a class somebody pastes
+    " - Export shows the whole class - the definition as it is, and an
+    "   implementation with the form in get( ) - and the statements that
+    "   print it: z2ui5_cl_pdf_form=>print( NEW zcl_my_form( ) ).
+    "
+    " Nothing is stored: a form leaves the editor as source and comes back
+    " as source.
 
     INTERFACES z2ui5_if_app.
 
@@ -146,18 +150,29 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "! the printout as the HTML of the preview pane: an iframe whose source is
     "! the file as a data URI
     DATA mv_preview TYPE string.
-    "! the method get( ) of the form, as the Code dialog shows it
+    "! the definition part of the form's class: the model, edited as source
+    DATA mv_definition TYPE string.
+    "! what the left pane shows: CLASS, ELEMENTS or FIELDS
+    DATA mv_tab     TYPE string.
+    "! the title of the page, with the name of the class
+    DATA mv_title   TYPE string.
+    "! the whole class, as the Export dialog shows it
     DATA mv_code    TYPE string.
-    "! what was pasted into the Paste dialog
+    "! how a program prints the form, as the Export dialog shows it
+    DATA mv_call    TYPE string.
+    "! what was pasted into the Import dialog
     DATA mv_paste   TYPE string.
 
-    "! The form as the editor holds it now, as ABAP source: a whole class -
-    "! the one that was imported, one written from the attributes of the
-    "! class the system has, or one made for the fields the form names
-    "! @parameter method_only | the method get( ) alone, for a class that exists
+    "! The form as the editor holds it now, as ABAP source: the whole class
+    "! - the definition as it is on screen, and an implementation with the
+    "! form in its get( ). Without a definition, a class for the fields the
+    "! form names
     METHODS code
-      IMPORTING
-        method_only   TYPE abap_bool DEFAULT abap_false
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The statements that print the form on a system
+    METHODS call
       RETURNING
         VALUE(result) TYPE string.
 
@@ -181,9 +196,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     DATA mt_design_sent TYPE ty_t_design.
     "! an absolute form shows its printout instead of the canvas
     DATA mv_show_pdf    TYPE abap_bool.
-    "! the source of the form's class, as it was imported - what Export
-    "! hands back with the form of the moment
-    DATA mv_source      TYPE string.
+    "! the implementation part of a class that was imported: what Export
+    "! hands back around the form, so that its other methods stay
+    DATA mv_implementation TYPE string.
     "! the name of a class for a form that has none
     CONSTANTS c_class TYPE string VALUE `ZCL_MY_FORM`.
 
@@ -200,9 +215,13 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     METHODS view_columns
       IMPORTING
         parent TYPE REF TO z2ui5_cl_ui5_view_builder.
-    METHODS popup_code
+    METHODS view_class
       IMPORTING
-        method_only TYPE abap_bool.
+        parent TYPE REF TO z2ui5_cl_ui5_view_builder.
+    METHODS view_fields
+      IMPORTING
+        parent TYPE REF TO z2ui5_cl_ui5_view_builder.
+    METHODS popup_code.
     METHODS popup_paste.
 
     METHODS on_event.
@@ -213,7 +232,7 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     METHODS refresh.
     METHODS preview
       IMPORTING
-        data TYPE REF TO z2ui5_if_pdf_data.
+        data TYPE REF TO data.
     "! What was typed into the properties, into the selected element
     METHODS edit_store.
     "! The elements as the rows of the canvas
@@ -240,36 +259,23 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     METHODS field_use
       IMPORTING
         val TYPE i.
-    "! The sample instance of the form's data class; unbound without one, and
-    "! with a message when the class is none
-    METHODS data_sample
-      RETURNING
-        VALUE(result) TYPE REF TO z2ui5_if_pdf_data.
+    "! The fields the definition declares, and what the canvas shows for them
+    "! @parameter data | a structure with sample values; unbound without one
     METHODS field_list
       IMPORTING
-        data TYPE REF TO z2ui5_if_pdf_data.
+        data TYPE REF TO data.
 
     METHODS form_set
       IMPORTING
         val TYPE z2ui5_cl_pdf_form=>ty_s_form.
-    "! The form of the class named in the toolbar
-    METHODS form_open.
-    "! The form of what is in the Paste dialog: a class, a method, a text
+    "! The class and the form of what is in the Import dialog
     METHODS form_paste.
-    "! The source that was pasted is the source of the class in the toolbar
-    METHODS source_applies
-      RETURNING
-        VALUE(result) TYPE abap_bool.
+    "! One of the forms of z2ui5_cl_pdf_samples, with its class
+    METHODS sample_set
+      IMPORTING
+        id TYPE clike.
 
     METHODS model_init.
-    "! The form of the demo class, to start with something that prints
-    METHODS sample
-      RETURNING
-        VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
-    "! The delivery note in the absolute layout, to start with something to draw on
-    METHODS sample_absolute
-      RETURNING
-        VALUE(result) TYPE z2ui5_cl_pdf_form=>ty_s_form.
 
   PRIVATE SECTION.
 ENDCLASS.
@@ -300,6 +306,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `xmlns:core`   v = `sap.ui.core`
             )->a( n = `xmlns:l`      v = `sap.ui.layout`
             )->a( n = `xmlns:f`      v = `sap.ui.layout.form`
+            )->a( n = `xmlns:code`   v = `sap.ui.codeeditor`
             )->a( n = `displayBlock` v = `true`
             )->a( n = `height`       v = `100%` ).
 
@@ -312,69 +319,100 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ENDIF.
 
     DATA(page) = view->ele( `Page`
-        )->a( n = `title`           v = `PDF Form Editor`
+        )->a( n = `title`           v = client->_bind( mv_title )
         )->a( n = `enableScrolling` v = `false`
         )->a( n = `showNavButton`   b = client->check_app_prev_stack( )
         )->a( n = `navButtonPress`  v = client->_event_nav_app_leave( ) ).
 
-    page->ele( `subHeader`
-        )->ele( `OverflowToolbar`
-            )->tag( `Label`
-                )->a( n = `text`     v = `Class`
-                )->a( n = `labelFor` v = `formClass`
-            )->tag( `Input`
-                )->a( n = `id`          v = `formClass`
-                )->a( n = `value`       v = client->_bind( ms_head-data_class )
-                )->a( n = `placeholder` v = `a class with z2ui5_if_pdf_data`
-                )->a( n = `maxLength`   v = `30`
-                )->a( n = `width`       v = `18rem`
-                )->a( n = `change`      v = client->_event( `APPLY` )
-            )->tag( `Button`
-                )->a( n = `text`    v = `Open`
-                )->a( n = `icon`    v = `sap-icon://open-folder`
-                )->a( n = `tooltip` v = `Replace what is on screen with the form of the class`
-                )->a( n = `press`   v = client->_event( `OPEN` )
-            )->tag( `Button`
-                )->a( n = `text`  v = `New`
-                )->a( n = `icon`  v = `sap-icon://document`
-                )->a( n = `press` v = client->_event( `NEW` )
-            )->tag( `Button`
-                )->a( n = `text`  v = `Sample`
-                )->a( n = `press` v = client->_event( `SAMPLE` )
-            )->tag( `Button`
-                )->a( n = `text`  v = `Designer sample`
-                )->a( n = `press` v = client->_event( `SAMPLE_ABSOLUTE` )
-            )->tag( `ToolbarSpacer`
-            )->tag( `Button`
-                )->a( n = `text`    v = `Canvas`
-                )->a( n = `icon`    v = `sap-icon://edit`
-                )->a( n = `visible` b = xsdbool( ms_head-absolute = abap_true AND mv_show_pdf = abap_true )
-                )->a( n = `press`   v = client->_event( `SHOW_CANVAS` )
-            )->tag( `Button`
-                )->a( n = `text`    v = `Printout`
-                )->a( n = `icon`    v = `sap-icon://pdf-attachment`
-                )->a( n = `visible` b = lv_canvas
-                )->a( n = `press`   v = client->_event( `SHOW_PDF` )
-            )->tag( `Button`
-                )->a( n = `text`    v = `Import`
-                )->a( n = `icon`    v = `sap-icon://upload`
-                )->a( n = `tooltip` v = `Paste the source of a class: its fields and its form`
-                )->a( n = `press`   v = client->_event( `PASTE` )
-            )->tag( `Button`
-                )->a( n = `text`    v = `Export`
-                )->a( n = `icon`    v = `sap-icon://syntax`
-                )->a( n = `type`    v = `Emphasized`
-                )->a( n = `tooltip` v = `The form as an ABAP class, to copy`
-                )->a( n = `press`   v = client->_event( `CODE` )
-            )->tag( `Button`
-                )->a( n = `text`  v = `Download PDF`
-                )->a( n = `icon`  v = `sap-icon://download`
-                )->a( n = `press` v = client->_event( `DOWNLOAD` ) ).
+    DATA(bar) = page->ele( `subHeader`
+        )->ele( `OverflowToolbar` ).
+
+    " the forms to start from, as a menu
+    DATA(menu) = bar->ele( `MenuButton`
+        )->a( n = `text` v = `Samples`
+        )->a( n = `icon` v = `sap-icon://example`
+        )->ele( `menu`
+            )->ele( `Menu` ).
+    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO DATA(ls_sample).
+      menu->tag( `MenuItem`
+          )->a( n = `text`  t = ls_sample-title
+          )->a( n = `press` v = client->_event( val   = `SAMPLE`
+                                                arg = ls_sample-id ) ).
+    ENDLOOP.
+
+    bar->tag( `Button`
+        )->a( n = `text`    v = `New`
+        )->a( n = `icon`    v = `sap-icon://document`
+        )->a( n = `tooltip` v = `An empty form for the class on the left`
+        )->a( n = `press`   v = client->_event( `NEW` )
+        )->tag( `Button`
+            )->a( n = `text`    v = `Import`
+            )->a( n = `icon`    v = `sap-icon://upload`
+            )->a( n = `tooltip` v = `Paste the source of a class: its definition and its form`
+            )->a( n = `press`   v = client->_event( `PASTE` )
+        )->tag( `ToolbarSpacer`
+        )->tag( `Button`
+            )->a( n = `text`    v = `Canvas`
+            )->a( n = `icon`    v = `sap-icon://edit`
+            )->a( n = `visible` b = xsdbool( ms_head-absolute = abap_true AND mv_show_pdf = abap_true )
+            )->a( n = `press`   v = client->_event( `SHOW_CANVAS` )
+        )->tag( `Button`
+            )->a( n = `text`    v = `Printout`
+            )->a( n = `icon`    v = `sap-icon://pdf-attachment`
+            )->a( n = `visible` b = lv_canvas
+            )->a( n = `press`   v = client->_event( `SHOW_PDF` )
+        )->tag( `Button`
+            )->a( n = `text`    v = `Export`
+            )->a( n = `icon`    v = `sap-icon://syntax`
+            )->a( n = `type`    v = `Emphasized`
+            )->a( n = `tooltip` v = `The whole class with the form, and how to print it`
+            )->a( n = `press`   v = client->_event( `CODE` )
+        )->tag( `Button`
+            )->a( n = `text`  v = `Download PDF`
+            )->a( n = `icon`  v = `sap-icon://download`
+            )->a( n = `press` v = client->_event( `DOWNLOAD` ) ).
 
     DATA(splitter) = page->ele( n = `Splitter` ns = `l`
         )->a( n = `height` v = `100%` ).
 
-    view_elements( splitter ).
+    " left: the class, the elements of the form or the fields of the class -
+    " one at a time, in a page of its own so that each has the whole height
+    DATA(left) = splitter->ele( `Page`
+        )->a( n = `showHeader`      v = `false`
+        )->a( n = `enableScrolling` v = `false` ).
+    left->ele( `layoutData`
+        )->tag( n = `SplitterLayoutData` ns = `l`
+            )->a( n = `size`    v = `27rem`
+            )->a( n = `minSize` v = `260` ).
+    left->ele( `subHeader`
+        )->ele( `Toolbar`
+            )->ele( `SegmentedButton`
+                )->a( n = `selectedKey`     v = client->_bind( mv_tab )
+                )->a( n = `selectionChange` v = client->_event( `TAB` )
+                )->a( n = `width`           v = `100%`
+                )->ele( `items`
+                    )->tag( `SegmentedButtonItem`
+                        )->a( n = `key`  v = `CLASS`
+                        )->a( n = `text` v = `Class`
+                        )->a( n = `icon` v = `sap-icon://source-code`
+                    )->tag( `SegmentedButtonItem`
+                        )->a( n = `key`  v = `ELEMENTS`
+                        )->a( n = `text` v = `Elements`
+                        )->a( n = `icon` v = `sap-icon://list`
+                    )->tag( `SegmentedButtonItem`
+                        )->a( n = `key`  v = `FIELDS`
+                        )->a( n = `text` v = `Fields`
+                        )->a( n = `icon` v = `sap-icon://tag` ).
+    DATA(content) = left->ele( `content` ).
+    CASE mv_tab.
+      WHEN `ELEMENTS`.
+        view_elements( content ).
+      WHEN `FIELDS`.
+        view_fields( content ).
+      WHEN OTHERS.
+        view_class( content ).
+    ENDCASE.
+
     view_properties( splitter ).
 
     IF lv_canvas = abap_true.
@@ -397,17 +435,24 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD view_class.
+
+    " the definition part of the class, as source: what is declared here is
+    " what the form can print. Taken over when the editor is left
+    parent->tag( n = `CodeEditor` ns = `code`
+        )->a( n = `type`   v = `abap`
+        )->a( n = `value`  v = client->_bind( mv_definition )
+        )->a( n = `height` v = `100%`
+        )->a( n = `change` v = client->_event( `MODEL` ) ).
+
+  ENDMETHOD.
+
   METHOD view_elements.
 
     DATA(area) = parent->ele( `ScrollContainer`
         )->a( n = `height`     v = `100%`
         )->a( n = `vertical`   v = `true`
         )->a( n = `horizontal` v = `false` ).
-
-    area->ele( `layoutData`
-        )->tag( n = `SplitterLayoutData` ns = `l`
-            )->a( n = `size`    v = `19rem`
-            )->a( n = `minSize` v = `200` ).
 
     area->ele( `OverflowToolbar`
         )->tag( `Title`
@@ -475,24 +520,31 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                                               val = `SELECT`
                                               arg = `$event.getSource().getBindingContext().getPath().split('/').pop()` ) ).
 
-    area->ele( `Toolbar`
-        )->tag( `Title`
-            )->a( n = `text` v = `Data fields` ).
+  ENDMETHOD.
 
-    area->ele( `List`
-        )->a( n = `items`      v = client->_bind( mt_field )
-        )->a( n = `noDataText` v = `Name a data class in the form properties`
+  METHOD view_fields.
 
-        )->ele( `items`
+    " what the class declares: a click puts a value into the selected text,
+    " makes a table the source of the selected table or adds a column
+    parent->ele( `ScrollContainer`
+        )->a( n = `height`     v = `100%`
+        )->a( n = `vertical`   v = `true`
+        )->a( n = `horizontal` v = `false`
 
-            )->tag( `StandardListItem`
-                )->a( n = `title`       v = `{PATH}`
-                )->a( n = `description` v = `{INFO}`
-                )->a( n = `icon`        v = `{ICON}`
-                )->a( n = `type`        v = `Active`
-                )->a( n = `press`       v = client->_event(
-                                              val = `FIELD`
-                                              arg = `$event.getSource().getBindingContext().getPath().split('/').pop()` ) ).
+        )->ele( `List`
+            )->a( n = `items`      v = client->_bind( mt_field )
+            )->a( n = `noDataText` v = `The class declares no public attribute`
+
+            )->ele( `items`
+
+                )->tag( `StandardListItem`
+                    )->a( n = `title`       v = `{PATH}`
+                    )->a( n = `description` v = `{INFO}`
+                    )->a( n = `icon`        v = `{ICON}`
+                    )->a( n = `type`        v = `Active`
+                    )->a( n = `press`       v = client->_event(
+                                                  val = `FIELD`
+                                                  arg = `$event.getSource().getBindingContext().getPath().split('/').pop()` ) ).
 
   ENDMETHOD.
 
@@ -850,55 +902,74 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD popup_code.
 
-    " what the source on screen is, and what to do with it
-    DATA lv_hint TYPE string.
-    IF method_only = abap_true.
-      lv_hint = `The method get( ) alone: it is the whole form. Copy it into a class that exists.`.
-    ELSEIF source_applies( ) = abap_true.
-      lv_hint = `The class you imported, with the form as it is now. Replace the source of the class with it.`.
-    ELSEIF ms_head-data_class IS NOT INITIAL AND mt_field IS NOT INITIAL.
-      lv_hint = |{ ms_head-data_class }, written from its public attributes and the form. What else the class has - | &&
-                `other methods, comments, its own type names - is not in it: import its source first to keep that, ` &&
-                `or take the method alone.`.
-    ELSE.
-      lv_hint = `A class for this form: its attributes are the fields the form names. Create a class with this source.`.
+    " what is on screen, and the one thing that would keep it from compiling
+    DATA(lv_hint) = `The whole class: the definition as it is in the editor, and its implementation with the form in get( ). Create the class with it, or replace its source.`.
+    DATA(lv_type) = `Information`.
+    IF z2ui5_cl_pdf_source=>class_name( mv_definition ) IS INITIAL.
+      lv_hint = `There is no class in the editor, so this one is made for the form: its attributes are the fields the form names.`.
+    ELSEIF z2ui5_cl_pdf_source=>has_interface( mv_definition ) = abap_false.
+      DATA li_data TYPE REF TO z2ui5_if_pdf_data.
+      lv_hint = |The definition does not name the interface of a form. Add INTERFACES { to_lower(
+                    z2ui5_cl_pdf_context=>rtti_get_ref_type_name( li_data ) ) }. to its public section, or the class does not compile.|.
+      lv_type = `Warning`.
     ENDIF.
 
     DATA(popup) = z2ui5_cl_ui5_view_builder=>factory(
         )->ele( n = `FragmentDefinition` ns = `core`
             )->a( n = `xmlns`      v = `sap.m`
             )->a( n = `xmlns:core` v = `sap.ui.core`
+            )->a( n = `xmlns:code` v = `sap.ui.codeeditor`
 
             )->ele( `Dialog`
-                )->a( n = `title`        v = `Export: the form as an ABAP class`
-                )->a( n = `contentWidth` v = `64rem`
+                )->a( n = `title`         v = `Export: the form as an ABAP class`
+                )->a( n = `contentWidth`  v = `70rem`
+                )->a( n = `contentHeight` v = `38rem`
 
                 )->tag( `MessageStrip`
                     )->a( n = `text`     t = lv_hint
-                    )->a( n = `type`     v = `Information`
+                    )->a( n = `type`     v = lv_type
                     )->a( n = `showIcon` v = `true`
                     )->a( n = `class`    v = `sapUiTinyMargin`
-                )->tag( `TextArea`
-                    )->a( n = `value`    v = client->_bind( mv_code )
-                    )->a( n = `editable` v = `false`
-                    )->a( n = `rows`     v = `22`
-                    )->a( n = `width`    v = `100%`
-                    )->a( n = `wrapping` v = `Off`
+
+                )->ele( `IconTabBar`
+                    )->a( n = `expandable`          v = `false`
+                    )->a( n = `applyContentPadding` v = `false`
+
+                    )->ele( `items`
+
+                        )->ele( `IconTabFilter`
+                            )->a( n = `key`  v = `CLASS`
+                            )->a( n = `text` v = `Class`
+                            )->tag( n = `CodeEditor` ns = `code`
+                                )->a( n = `type`     v = `abap`
+                                )->a( n = `value`    v = client->_bind( mv_code )
+                                )->a( n = `editable` v = `false`
+                                )->a( n = `height`   v = `28rem`
+                        )->end(
+
+                        )->ele( `IconTabFilter`
+                            )->a( n = `key`  v = `CALL`
+                            )->a( n = `text` v = `Print it`
+                            )->tag( n = `CodeEditor` ns = `code`
+                                )->a( n = `type`     v = `abap`
+                                )->a( n = `value`    v = client->_bind( mv_call )
+                                )->a( n = `editable` v = `false`
+                                )->a( n = `height`   v = `28rem`
+                        )->end(
+
+                    )->end(
+                )->end(
 
                 )->ele( `buttons`
                     )->tag( `Button`
-                        )->a( n = `text`  v = `Copy`
+                        )->a( n = `text`  v = `Copy class`
                         )->a( n = `icon`  v = `sap-icon://copy`
                         )->a( n = `type`  v = `Emphasized`
                         )->a( n = `press` v = client->_event( `CODE_COPY` )
                     )->tag( `Button`
-                        )->a( n = `text`    v = `Method only`
-                        )->a( n = `visible` b = xsdbool( method_only = abap_false )
-                        )->a( n = `press`   v = client->_event( `CODE_METHOD` )
-                    )->tag( `Button`
-                        )->a( n = `text`    v = `Whole class`
-                        )->a( n = `visible` b = method_only
-                        )->a( n = `press`   v = client->_event( `CODE` )
+                        )->a( n = `text`  v = `Copy call`
+                        )->a( n = `icon`  v = `sap-icon://copy`
+                        )->a( n = `press` v = client->_event( `CALL_COPY` )
                     )->tag( `Button`
                         )->a( n = `text`  v = `Close`
                         )->a( n = `press` v = client->follow_up_action( z2ui5_if_client=>cs_event-popup_close ) ).
@@ -920,7 +991,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
                 )->tag( `TextArea`
                     )->a( n = `value`       v = client->_bind( mv_paste )
-                    )->a( n = `placeholder` v = `A class, its method get( ), or the text of a form`
+                    )->a( n = `placeholder` v = `The source of a class - with its implementation, or the definition alone`
                     )->a( n = `rows`        v = `22`
                     )->a( n = `width`       v = `100%`
                     )->a( n = `wrapping`    v = `Off`
@@ -952,7 +1023,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA(event) = client->get_event( ).
     CASE event.
       WHEN `SELECT` OR `ADD_TEXT` OR `ADD_TABLE` OR `ADD_LINE` OR `ADD_RECT` OR `ADD_SPACE` OR `ADD_PAGE_BREAK`
-          OR `DELETE` OR `UP` OR `DOWN` OR `COLUMN_ADD` OR `COLUMN_DELETE` OR `FIELD` OR `APPLY` OR `DESIGN`.
+          OR `DELETE` OR `UP` OR `DOWN` OR `COLUMN_ADD` OR `COLUMN_DELETE` OR `FIELD` OR `APPLY` OR `DESIGN`
+          OR `MODEL`.
         on_event_element( ).
         refresh( ).
       WHEN OTHERS.
@@ -1041,18 +1113,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         view_display( ).
 
       WHEN `SAMPLE`.
-        TRY.
-            CLEAR mv_source.
-            form_set( sample( ) ).
-            view_display( ).
-          CATCH z2ui5_cx_pdf_error INTO DATA(lx_sample).
-            client->message_box_display( text = lx_sample
-                                         type = `error` ).
-        ENDTRY.
+        sample_set( client->get_event_arg( ) ).
+        view_display( ).
 
-      WHEN `SAMPLE_ABSOLUTE`.
-        CLEAR mv_source.
-        form_set( sample_absolute( ) ).
+      WHEN `TAB`.
+        " another content of the left pane; the tab itself is bound
         view_display( ).
 
       WHEN `LAYOUT`.
@@ -1071,21 +1136,20 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         refresh( ).
         view_display( ).
 
-      WHEN `OPEN`.
-        form_open( ).
-
       WHEN `CODE`.
         mv_code = code( ).
-        popup_code( abap_false ).
-
-      WHEN `CODE_METHOD`.
-        mv_code = code( abap_true ).
-        popup_code( abap_true ).
+        mv_call = call( ).
+        popup_code( ).
 
       WHEN `CODE_COPY`.
         client->follow_up_action( val   = z2ui5_if_client=>cs_event-clipboard_copy
                                   t_arg = VALUE #( ( mv_code ) ) ).
-        client->message_toast_display( `Copied` ).
+        client->message_toast_display( `The class is copied` ).
+
+      WHEN `CALL_COPY`.
+        client->follow_up_action( val   = z2ui5_if_client=>cs_event-clipboard_copy
+                                  t_arg = VALUE #( ( mv_call ) ) ).
+        client->message_toast_display( `The call is copied` ).
 
       WHEN `PASTE`.
         CLEAR mv_paste.
@@ -1095,7 +1159,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         form_paste( ).
 
       WHEN `DOWNLOAD`.
-        DATA(lv_file) = to_lower( ms_head-data_class ).
+        DATA(lv_file) = to_lower( z2ui5_cl_pdf_source=>class_name( mv_definition ) ).
         IF lv_file IS INITIAL.
           lv_file = `form`.
         ENDIF.
@@ -1157,24 +1221,34 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     edit_load( ).
     design_load( ).
 
-    " one sample instance for both: the fields it offers and the printout
-    DATA(li_data) = data_sample( ).
-    field_list( li_data ).
-    preview( li_data ).
+    " the class as the editor has it: its name, and sample values for what
+    " it declares - for the fields the form is offered and for the printout
+    ms_head-data_class = z2ui5_cl_pdf_source=>class_name( mv_definition ).
+    mv_title = `PDF Form Editor`.
+    IF ms_head-data_class IS NOT INITIAL.
+      mv_title = |PDF Form Editor: { to_lower( ms_head-data_class ) }|.
+    ENDIF.
+    DATA(lr_data) = z2ui5_cl_pdf_source=>sample_data( mv_definition ).
+    field_list( lr_data ).
+    preview( lr_data ).
 
   ENDMETHOD.
 
   METHOD preview.
 
-    " the printout of the form as it is: with the sample values of its data
-    " class, or without data, so that the placeholders show. A form that does
-    " not print - a colour that is none - keeps the last printout on screen
+    FIELD-SYMBOLS <data> TYPE any.
+
+    " the printout of the form as it is: with sample values for the fields
+    " of its class, or without data, so that the placeholders show. A form
+    " that does not print - a colour that is none - keeps the last printout
+    " on screen
     TRY.
         DATA(ls_form) = form( ).
         DATA lv_file TYPE xstring.
         IF data IS BOUND.
+          ASSIGN data->* TO <data>.
           lv_file = z2ui5_cl_pdf_form=>render( val  = ls_form
-                                               data = data ).
+                                               data = <data> ).
         ELSE.
           lv_file = z2ui5_cl_pdf_form=>render( ls_form ).
         ENDIF.
@@ -1187,38 +1261,17 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD data_sample.
-
-    ms_head-data_class = to_upper( condense( ms_head-data_class ) ).
-    IF ms_head-data_class IS INITIAL.
-      RETURN.
-    ENDIF.
-
-    TRY.
-        result = z2ui5_cl_pdf_form=>data_sample( ms_head-data_class ).
-      CATCH z2ui5_cx_pdf_error INTO DATA(lx_data).
-        " a class that was pasted need not exist here: its source says
-        " what its fields are, and the form prints its placeholders
-        IF source_applies( ) = abap_false.
-          client->message_toast_display( lx_data->get_text( ) ).
-        ENDIF.
-    ENDTRY.
-
-  ENDMETHOD.
-
   METHOD field_list.
 
     DATA ls_field TYPE ty_s_field.
 
-    DATA lt_field TYPE z2ui5_cl_pdf_form=>ty_t_field.
+    FIELD-SYMBOLS <data> TYPE any.
 
     CLEAR mt_field.
     CLEAR mt_value.
+    DATA(lt_field) = z2ui5_cl_pdf_source=>fields( mv_definition ).
     IF data IS BOUND.
-      lt_field = z2ui5_cl_pdf_form=>fields( data ).
-    ELSEIF source_applies( ) = abap_true.
-      " no instance, but the declarations of the class that was pasted
-      lt_field = z2ui5_cl_pdf_source=>fields( mv_source ).
+      ASSIGN data->* TO <data>.
     ENDIF.
 
     LOOP AT lt_field ASSIGNING FIELD-SYMBOL(<field>).
@@ -1237,11 +1290,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           ls_field-icon = `sap-icon://tag`.
           ls_field-info = |\{{ <field>-path }\}|.
           " what the canvas shows in the place of the placeholder - without
-          " an instance the placeholder itself
-          IF data IS BOUND.
+          " sample data the placeholder itself
+          IF <data> IS ASSIGNED.
             INSERT VALUE #( path  = <field>-path
                             value = z2ui5_cl_pdf_form=>resolve( val  = ls_field-info
-                                                                data = data ) ) INTO TABLE mt_value.
+                                                                data = <data> ) ) INTO TABLE mt_value.
           ENDIF.
       ENDCASE.
       INSERT ls_field INTO TABLE mt_field.
@@ -1635,7 +1688,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     result-margin_bottom = ms_head-margin_bottom.
     result-header = ms_head-header.
     result-footer = ms_head-footer.
-    result-data_class = ms_head-data_class.
+    result-data_class = z2ui5_cl_pdf_source=>class_name( mv_definition ).
     result-absolute = ms_head-absolute.
     result-t_element = mt_element.
 
@@ -1653,7 +1706,6 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ms_head-margin_bottom = val-margin_bottom.
     ms_head-header = val-header.
     ms_head-footer = val-footer.
-    ms_head-data_class = val-data_class.
     ms_head-absolute = val-absolute.
     mt_element = val-t_element.
     mv_show_pdf = abap_false.
@@ -1663,31 +1715,6 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       mv_selected = 1.
     ENDIF.
     refresh( ).
-
-  ENDMETHOD.
-
-  METHOD form_open.
-
-    ms_head-data_class = to_upper( condense( ms_head-data_class ) ).
-    IF ms_head-data_class IS INITIAL.
-      client->message_box_display( text = `Name the class of the form in the toolbar`
-                                   type = `warning` ).
-      RETURN.
-    ENDIF.
-
-    " created like the sample instance of the preview: only a class that
-    " implements the interface, never one a name alone asks for
-    TRY.
-        DATA(li_data) = z2ui5_cl_pdf_form=>data_sample( ms_head-data_class ).
-        DATA(ls_form) = z2ui5_cl_pdf_form=>form_of( li_data ).
-        " the class of the system is the form now, not a source somebody pasted
-        CLEAR mv_source.
-        form_set( ls_form ).
-        view_display( ).
-      CATCH z2ui5_cx_pdf_error INTO DATA(lx_open).
-        client->message_box_display( text = lx_open
-                                     type = `error` ).
-    ENDTRY.
 
   ENDMETHOD.
 
@@ -1701,32 +1728,23 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         RETURN.
     ENDTRY.
 
-    " a whole class: it is the class of the form from now on, and what Code
-    " hands back. A method or a text alone says nothing about a class - the
-    " one in the toolbar stays
-    DATA(lv_class) = z2ui5_cl_pdf_source=>class_name( mv_paste ).
-    IF lv_class IS NOT INITIAL.
-      mv_source = mv_paste.
-      ms_head-data_class = lv_class.
+    " a class: its definition is the model from now on, and its
+    " implementation is kept for the export. A method or a text alone is a
+    " form for the class that is there
+    DATA(lv_definition) = z2ui5_cl_pdf_source=>definition( mv_paste ).
+    IF lv_definition IS NOT INITIAL.
+      mv_definition = lv_definition.
+      mv_implementation = z2ui5_cl_pdf_source=>implementation( mv_paste ).
     ENDIF.
-    ls_form-data_class = ms_head-data_class.
     client->popup_destroy( ).
     form_set( ls_form ).
     view_display( ).
 
   ENDMETHOD.
 
-  METHOD source_applies.
-
-    result = xsdbool( mv_source IS NOT INITIAL AND ms_head-data_class IS NOT INITIAL
-                      AND z2ui5_cl_pdf_source=>class_name( mv_source ) = to_upper( condense( ms_head-data_class ) ) ).
-
-  ENDMETHOD.
-
   METHOD code.
 
-    DATA li_data   TYPE REF TO z2ui5_if_pdf_data.
-    DATA li_sample TYPE REF TO z2ui5_if_pdf_data.
+    DATA li_data TYPE REF TO z2ui5_if_pdf_data.
 
     " the class is what names the form: its text does not
     DATA(ls_form) = form( ).
@@ -1738,102 +1756,51 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " installation it is the renamed interface
     DATA(lv_interface) = z2ui5_cl_pdf_context=>rtti_get_ref_type_name( li_data ).
 
-    IF method_only = abap_true.
-      result = z2ui5_cl_pdf_source=>method_get( text      = lv_text
-                                                interface = lv_interface ).
-      RETURN.
-    ENDIF.
-
-    " the class that was imported: its own source, with the form in it
-    IF source_applies( ) = abap_true.
-      result = z2ui5_cl_pdf_source=>with_form( val       = mv_source
-                                               text      = lv_text
-                                               interface = lv_interface ).
-      RETURN.
-    ENDIF.
-
-    " a class the system has: written from what it shows of itself
-    DATA(lv_class) = to_upper( condense( ms_head-data_class ) ).
-    IF lv_class IS NOT INITIAL.
-      TRY.
-          li_sample = z2ui5_cl_pdf_form=>data_sample( lv_class ).
-        CATCH z2ui5_cx_pdf_error ##NO_HANDLER.
-          " no such class here: it is made for the form, below
-      ENDTRY.
-    ENDIF.
-    IF li_sample IS BOUND.
-      result = z2ui5_cl_pdf_source=>class_of_data( name      = lv_class
+    " no class in the editor: one for the fields the form names
+    IF z2ui5_cl_pdf_source=>class_name( mv_definition ) IS INITIAL.
+      result = z2ui5_cl_pdf_source=>class_of_form( name      = c_class
                                                    interface = lv_interface
-                                                   data      = li_sample
+                                                   form      = ls_form
                                                    text      = lv_text ).
       RETURN.
     ENDIF.
 
-    " no class anywhere: one for the fields the form names
-    IF lv_class IS INITIAL.
-      lv_class = c_class.
+    " the definition as it is on screen, and behind it the implementation
+    " that was imported with it - or none, and one is written
+    DATA(lv_source) = mv_definition.
+    IF mv_implementation IS NOT INITIAL.
+      lv_source = |{ mv_definition }\n\n\n{ mv_implementation }|.
     ENDIF.
-    result = z2ui5_cl_pdf_source=>class_of_form( name      = lv_class
-                                                 interface = lv_interface
-                                                 form      = ls_form
-                                                 text      = lv_text ).
+    result = z2ui5_cl_pdf_source=>with_form( val       = lv_source
+                                             text      = lv_text
+                                             interface = lv_interface ).
+
+  ENDMETHOD.
+
+  METHOD call.
+
+    DATA lo_form TYPE REF TO z2ui5_cl_pdf_form.
+
+    " the class that prints, by its name in this installation
+    result = z2ui5_cl_pdf_source=>call_example( val        = code( )
+                                                form_class = z2ui5_cl_pdf_context=>rtti_get_ref_type_name( lo_form ) ).
 
   ENDMETHOD.
 
   METHOD model_init.
 
-    form_set( sample( ) ).
+    mv_tab = `CLASS`.
+    sample_set( z2ui5_cl_pdf_samples=>cs_id-delivery ).
 
   ENDMETHOD.
 
-  METHOD sample.
+  METHOD sample_set.
 
-    " the demo class is a form: its attributes, and the delivery note its
-    " get( ) returns
-    result = z2ui5_cl_pdf_form=>form_of( NEW z2ui5_cl_pdf_data_demo( ) ).
-
-  ENDMETHOD.
-
-  METHOD sample_absolute.
-
-    DATA lo_demo TYPE REF TO z2ui5_cl_pdf_data_demo.
-
-    result = z2ui5_cl_pdf_form=>new_form( ).
-    result-name = `DELIVERY_NOTE_ABS`.
-    result-title = `Delivery note`.
-    result-footer = `Page {page} of {pages}`.
-    result-data_class = z2ui5_cl_pdf_context=>rtti_get_ref_type_name( lo_demo ).
-    result-absolute = abap_true.
-
-    " the closing line and the rule stand below the table: they follow it
-    " to wherever its rows end
-    result-t_element = VALUE #(
-        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Sender` every_page = abap_true
-          x = 120 y = 12 w = 70 h = 6 font = `Helvetica-Bold` size = 12 align = `R` color = `003366`
-          text = `ACME Corporation` )
-        ( type = z2ui5_cl_pdf_form=>cs_type-rect name = `Address window`
-          x = 20 y = 45 w = 85 h = 40 color = `BBBBBB` )
-        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Address`
-          x = 24 y = 50 w = 77 h = 16 font = `Helvetica` size = 10 align = `L`
-          text = |\{NAME\}\n\{ADDRESS-STREET\}\n\{ADDRESS-POSTCODE\} \{ADDRESS-CITY\}| )
-        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Headline`
-          x = 20 y = 95 w = 170 h = 8 font = `Helvetica-Bold` size = 16 align = `L`
-          text = `Delivery note {VBELN}` )
-        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Introduction`
-          x = 20 y = 106 w = 170 h = 6 font = `Helvetica` size = 10 align = `L`
-          text = `Dear {NAME}, we deliver the following items of your order {BSTNK} from {BSTDK}.` )
-        ( type = z2ui5_cl_pdf_form=>cs_type-table name = `Items` source = `T_ITEMS`
-          x = 20 y = 116 w = 170 h = 30 font = `Helvetica` size = 9
-          t_column = VALUE #( ( name = `POSNR` title = `Item`        width = 15 align = `R` )
-                              ( name = `MATNR` title = `Material`    width = 35 align = `L` )
-                              ( name = `ARKTX` title = `Description` width = 0  align = `L` )
-                              ( name = `LFIMG` title = `Quantity`    width = 25 align = `R` )
-                              ( name = `MEINS` title = `Unit`        width = 15 align = `L` ) ) )
-        ( type = z2ui5_cl_pdf_form=>cs_type-line name = `Rule`
-          x = 20 y = 152 w = 170 )
-        ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Closing`
-          x = 20 y = 156 w = 170 h = 6 font = `Helvetica` size = 10 align = `L`
-          text = `Thank you for your order.` ) ).
+    " a sample is the source of a class that exists nowhere: its definition
+    " into the editor, its form on screen
+    mv_definition = z2ui5_cl_pdf_samples=>definition( id ).
+    CLEAR mv_implementation.
+    form_set( z2ui5_cl_pdf_samples=>form( id ) ).
 
   ENDMETHOD.
 

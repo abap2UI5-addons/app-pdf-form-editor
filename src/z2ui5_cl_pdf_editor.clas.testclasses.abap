@@ -28,8 +28,10 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS code_is_copied            FOR TESTING RAISING cx_static_check.
     METHODS class_in_class_out        FOR TESTING RAISING cx_static_check.
     METHODS class_without_a_form      FOR TESTING RAISING cx_static_check.
-    METHODS class_of_the_system_wins  FOR TESTING RAISING cx_static_check.
     METHODS class_for_a_form_alone    FOR TESTING RAISING cx_static_check.
+    METHODS every_sample_opens        FOR TESTING RAISING cx_static_check.
+    METHODS export_warns_of_interface FOR TESTING RAISING cx_static_check.
+    METHODS import_keeps_other_methods FOR TESTING RAISING cx_static_check.
 
     "! The source of a class the system does not have
     METHODS a_class
@@ -37,8 +39,6 @@ CLASS ltcl_editor DEFINITION FINAL
         VALUE(result) TYPE string.
     METHODS paste_opens_a_form        FOR TESTING RAISING cx_static_check.
     METHODS paste_that_is_no_form     FOR TESTING RAISING cx_static_check.
-    METHODS open_reads_the_class      FOR TESTING RAISING cx_static_check.
-    METHODS open_needs_a_data_class   FOR TESTING RAISING cx_static_check.
     METHODS data_class_offers_fields  FOR TESTING RAISING cx_static_check.
     METHODS data_class_fills_preview  FOR TESTING RAISING cx_static_check.
     METHODS data_class_that_is_none   FOR TESTING RAISING cx_static_check.
@@ -80,7 +80,12 @@ ENDCLASS.
 CLASS ltcl_editor IMPLEMENTATION.
 
   METHOD setup.
+    " the editor opens on the class; the tests work on the elements of the
+    " form, so that is the tab they start on
     mo_test = z2ui5_cl_ui5_test=>start( NEW z2ui5_cl_pdf_editor( ) ).
+    mo_test->set_model( path = `/MV_TAB`
+                        val  = `ELEMENTS` ).
+    mo_test->event( `TAB` ).
   ENDMETHOD.
 
   METHOD form.
@@ -100,17 +105,28 @@ CLASS ltcl_editor IMPLEMENTATION.
 
   METHOD starts_with_the_sample.
     DATA(ls_form) = form( ).
-    cl_abap_unit_assert=>assert_equals( exp = `DELIVERY_NOTE` act = ls_form-name ).
     cl_abap_unit_assert=>assert_equals( exp = 11 act = lines( ls_form-t_element ) ).
     " the form is the one the demo class returns, and the class is named
-    cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_CL_PDF_DATA_DEMO` act = ls_form-data_class ).
-    cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_CL_PDF_DATA_DEMO` act = mo_test->model( `/MS_HEAD/DATA_CLASS` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_DELIVERY_NOTE` act = ls_form-data_class ).
+    cl_abap_unit_assert=>assert_equals( exp = `PDF Form Editor: zcl_delivery_note` act = mo_test->model( `/MV_TITLE` ) ).
+    " the class of the form is on screen as source, in the first tab
+    DATA(lv_definition) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_definition.
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = find( val = lv_definition
+                                                    sub = `CLASS zcl_delivery_note DEFINITION` ) ).
+    DATA(lo_fresh) = z2ui5_cl_ui5_test=>start( NEW z2ui5_cl_pdf_editor( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `CLASS` act = lo_fresh->model( `/MV_TAB` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_fresh->view_xml( ) CS `<code:CodeEditor` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lo_fresh->view_xml( ) CS `ADD_TABLE` ) ).
 
     " three panes: the elements, the properties, the printout
     DATA(lv_view) = mo_test->view_xml( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<l:Splitter` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<core:HTML` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `ADD_TABLE` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<SegmentedButton` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 5 act = count( val = lv_view sub = `<MenuItem` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<core:HTML` ) ).
+
 
     " the first element is selected and its properties are on screen
     cl_abap_unit_assert=>assert_equals( exp = `Address window` act = mo_test->model( `/MS_EDIT/NAME` ) ).
@@ -343,7 +359,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( lt_action ) ).
     DATA(lv_response) = mo_test->response( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `DOWNLOAD_B64_FILE` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `z2ui5_cl_pdf_data_demo.pdf` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `zcl_delivery_note.pdf` ) ).
   ENDMETHOD.
 
   METHOD field_index.
@@ -357,9 +373,8 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD data_class_offers_fields.
-    " the sample form names the demo data class: its public attributes are
-    " in the list, a structure as a level of the path, a table with its columns
-    cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_CL_PDF_DATA_DEMO` act = mo_test->model( `/MS_HEAD/DATA_CLASS` ) ).
+    " the fields are what the definition declares: its public attributes,
+    " a structure as a level of the path, a table with its columns
     cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `VBELN`
                                                             kind = `VALUE` ) > 0 ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `ADDRESS-CITY`
@@ -368,50 +383,81 @@ CLASS ltcl_editor IMPLEMENTATION.
                                                             kind = `TABLE` ) > 0 ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `MATNR`
                                                             kind = `COLUMN` ) > 0 ) ).
-    " the order is the one the class descriptor has; a value shows how a text names it
-    DATA(lv_index) = field_index( path = `VBELN`
-                                  kind = `VALUE` ) - 1.
-    cl_abap_unit_assert=>assert_equals( exp = `VBELN` act = mo_test->model( |/MT_FIELD/{ lv_index }/PATH| ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `{VBELN}` act = mo_test->model( |/MT_FIELD/{ lv_index }/INFO| ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `Data fields` ) ).
+    " in the order they are declared; a value shows how a text names it
+    " the left pane shows one of three: the class, the elements, the fields
+    mo_test->set_model( path = `/MV_TAB`
+                        val  = `FIELDS` ).
+    mo_test->event( `TAB` ).
+    DATA(lv_view) = mo_test->view_xml( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `{PATH}` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_view CS `ADD_TABLE` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_view CS `<code:CodeEditor` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `VBELN` act = mo_test->model( `/MT_FIELD/0/PATH` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `{VBELN}` act = mo_test->model( `/MT_FIELD/0/INFO` ) ).
+    mo_test->set_model( path = `/MV_TAB`
+                        val  = `CLASS` ).
+    mo_test->event( `TAB` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<code:CodeEditor` ) ).
   ENDMETHOD.
 
   METHOD data_class_fills_preview.
-    " without the class the same form prints its placeholders: another file,
-    " and nothing to offer
-    DATA(lv_with_data) = mo_test->model( `/MV_PREVIEW` ).
-    mo_test->set_model( path = `/MS_HEAD/DATA_CLASS`
-                        val  = `` ).
-    mo_test->event( `APPLY` ).
-    cl_abap_unit_assert=>assert_differs( exp = lv_with_data act = mo_test->model( `/MV_PREVIEW` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `[]` act = mo_test->model( `/MT_FIELD` ) ).
+    " the definition is the model: an attribute typed into it is a field
+    " of the form at once, and the printout has a value for it
+    DATA(lo_app) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    DATA(lv_before) = lo_app->mv_preview.
+    DATA(lv_definition) = replace( val  = lo_app->mv_definition
+                                   sub  = |    DATA vbeln   TYPE string.\n|
+                                   with = |    DATA vbeln   TYPE string.\n    DATA route   TYPE string.\n| ).
+    cl_abap_unit_assert=>assert_differs( exp = lo_app->mv_definition act = lv_definition ).
+    mo_test->set_model( path = `/MV_DEFINITION`
+                        val  = lv_definition ).
+    mo_test->event( `MODEL` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `ROUTE`
+                                                            kind = `VALUE` ) > 0 ) ).
     cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
 
-    " typed in lower case, it is the class again and the first printout
-    mo_test->set_model( path = `/MS_HEAD/DATA_CLASS`
-                        val  = ` z2ui5_cl_pdf_data_demo ` ).
-    mo_test->event( `APPLY` ).
-    cl_abap_unit_assert=>assert_equals( exp = lv_with_data act = mo_test->model( `/MV_PREVIEW` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_CL_PDF_DATA_DEMO` act = mo_test->model( `/MS_HEAD/DATA_CLASS` ) ).
-    DATA(ls_form) = form( ).
-    cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_CL_PDF_DATA_DEMO` act = ls_form-data_class ).
+    " used in a text, it prints with its sample value: another file
+    DATA(lv_text) = first_of( z2ui5_cl_pdf_form=>cs_type-text ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE #( ( |{ lv_text - 1 }| ) ) ).
+    mo_test->event( val   = `FIELD`
+                    t_arg = VALUE #( ( |{ field_index( path = `ROUTE`
+                                                       kind = `VALUE` ) - 1 }| ) ) ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_differs( exp = lv_before act = lo_app->mv_preview ).
+    DATA(ls_form) = lo_app->form( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( ls_form-t_element[ lv_text ]-text CS `{ROUTE}` ) ).
+
+    " renamed in the source, the class has another name everywhere
+    lv_definition = replace( val  = lv_definition
+                             sub  = `zcl_delivery_note`
+                             with = `zcl_renamed` ).
+    mo_test->set_model( path = `/MV_DEFINITION`
+                        val  = lv_definition ).
+    mo_test->event( `MODEL` ).
+    cl_abap_unit_assert=>assert_equals( exp = `PDF Form Editor: zcl_renamed` act = mo_test->model( `/MV_TITLE` ) ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_RENAMED` act = ls_form-data_class ).
   ENDMETHOD.
 
   METHOD data_class_that_is_none.
-    " a class that is no data class is not created: a message, no fields,
-    " and the form still prints
-    DATA lt_name TYPE string_table.
-    lt_name = VALUE #( ( `Z2UI5_CL_PDF_EDITOR` ) ( `NO_SUCH_CLASS` ) ).
-    LOOP AT lt_name INTO DATA(lv_name).
-      mo_test->set_model( path = `/MS_HEAD/DATA_CLASS`
-                          val  = lv_name ).
-      mo_test->event( `APPLY` ).
-      DATA(lt_message) = mo_test->messages( ).
-      cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( lt_message ) ).
-      cl_abap_unit_assert=>assert_true( xsdbool( lt_message[ 1 ]-text CS lv_name ) ).
-      cl_abap_unit_assert=>assert_equals( exp = `[]` act = mo_test->model( `/MT_FIELD` ) ).
-      cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MV_PREVIEW` ) CS `data:application/pdf;base64,` ) ).
+    " a source somebody is in the middle of, and no source at all: no
+    " complaint, the fields that can be read, and the form still prints -
+    " with its placeholders where there is no class
+    DATA lt_source TYPE string_table.
+    lt_source = VALUE #( ( |CLASS zcl_half DEFINITION.\n  PUBLIC SECTION.\n    DATA ok TYPE string.\n    DATA half TYPE | )
+                         ( `this is no class` )
+                         ( `` ) ).
+    LOOP AT lt_source INTO DATA(lv_source).
+      mo_test->set_model( path = `/MV_DEFINITION`
+                          val  = lv_source ).
+      mo_test->event( `MODEL` ).
+      cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+      cl_abap_unit_assert=>assert_true(
+          xsdbool( CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_preview CS `data:application/pdf;base64,` ) ).
     ENDLOOP.
+    cl_abap_unit_assert=>assert_initial( CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mt_field ).
+    cl_abap_unit_assert=>assert_equals( exp = `PDF Form Editor` act = mo_test->model( `/MV_TITLE` ) ).
   ENDMETHOD.
 
   METHOD field_into_a_text.
@@ -476,7 +522,8 @@ CLASS ltcl_editor IMPLEMENTATION.
     " the sample has a flow: its third pane is the printout
     cl_abap_unit_assert=>assert_false( xsdbool( mo_test->view_xml( ) CS `<pdf:Designer` ) ).
 
-    mo_test->event( `SAMPLE_ABSOLUTE` ).
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE #( ( `DELIVERY_CANVAS` ) ) ).
     DATA(ls_absolute) = form( ).
     cl_abap_unit_assert=>assert_true( ls_absolute-absolute ).
     DATA(lv_view) = mo_test->view_xml( ).
@@ -493,7 +540,8 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD canvas_rows_of_the_form.
-    mo_test->event( `SAMPLE_ABSOLUTE` ).
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE #( ( `DELIVERY_CANVAS` ) ) ).
     DATA(ls_form) = form( ).
     " one row per element, found again by its position
     cl_abap_unit_assert=>assert_equals( exp = `2` act = mo_test->model( `/MT_DESIGN/1/ID` ) ).
@@ -516,7 +564,8 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD canvas_moves_an_element.
-    mo_test->event( `SAMPLE_ABSOLUTE` ).
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE #( ( `DELIVERY_CANVAS` ) ) ).
     DATA(lv_before) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_preview.
     mo_test->set_model( path = `/MT_DESIGN/7/X`
                         val  = 35 ).
@@ -536,7 +585,8 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD canvas_removes_and_adds.
-    mo_test->event( `SAMPLE_ABSOLUTE` ).
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE #( ( `DELIVERY_CANVAS` ) ) ).
     " the headline is selected, the canvas removes the box before it and
     " draws a new text
     mo_test->event( val   = `SELECT`
@@ -568,7 +618,8 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD canvas_columns.
-    mo_test->event( `SAMPLE_ABSOLUTE` ).
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE #( ( `DELIVERY_CANVAS` ) ) ).
     DATA(lv_table) = first_of( z2ui5_cl_pdf_form=>cs_type-table ).
     mo_test->set_model( path = |/MT_DESIGN/{ lv_table - 1 }/COLUMNS|
                         val  = |POSNR\|Pos\|20\|R\nARKTX\|Text\|wide\|\n\n\|New\|12.5\|C| ).
@@ -589,7 +640,8 @@ CLASS ltcl_editor IMPLEMENTATION.
   METHOD canvas_and_properties.
     " the closing line is selected and dragged; its properties on screen
     " still say where it was - they do not put it back
-    mo_test->event( `SAMPLE_ABSOLUTE` ).
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE #( ( `DELIVERY_CANVAS` ) ) ).
     mo_test->event( val   = `SELECT`
                     t_arg = VALUE #( ( `7` ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = `156.00` act = mo_test->model( `/MS_EDIT/Y` ) ).
@@ -623,7 +675,8 @@ CLASS ltcl_editor IMPLEMENTATION.
   METHOD canvas_before_any_event.
     " a button pressed before the canvas raised its own event: what was
     " drawn is not lost
-    mo_test->event( `SAMPLE_ABSOLUTE` ).
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE #( ( `DELIVERY_CANVAS` ) ) ).
     mo_test->set_model( path = `/MT_DESIGN/1/W`
                         val  = 90 ).
     mo_test->event( `ADD_LINE` ).
@@ -634,7 +687,8 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD printout_instead_of_canvas.
-    mo_test->event( `SAMPLE_ABSOLUTE` ).
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE #( ( `DELIVERY_CANVAS` ) ) ).
     mo_test->event( `SHOW_PDF` ).
     DATA(lv_view) = mo_test->view_xml( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<core:HTML` ) ).
@@ -670,7 +724,8 @@ CLASS ltcl_editor IMPLEMENTATION.
 
   METHOD add_on_the_canvas.
     " a new element of an absolute form has a place and a size
-    mo_test->event( `SAMPLE_ABSOLUTE` ).
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE #( ( `DELIVERY_CANVAS` ) ) ).
     mo_test->event( `NEW` ).
     mo_test->event( `ADD_TEXT` ).
     mo_test->event( `ADD_LINE` ).
@@ -688,39 +743,41 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD code_is_the_method_get.
-    " Export shows a whole class - for the sample the demo class, written
-    " from its public attributes - and the method alone on request
+    " Export shows the whole class: the definition as it is in the editor,
+    " and an implementation with the form in its get( ) - and how to print
     mo_test->event( `CODE` ).
-    DATA(lv_code) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_code.
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CP |CLASS z2ui5_cl_pdf_data_demo DEFINITION*| ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |    INTERFACES z2ui5_if_pdf_data.\n| ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |    DATA vbeln TYPE string.\n| ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |    DATA t_items TYPE ty_t_t_items.\n| ) ).
+    DATA(lo_app) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    DATA(lv_code) = lo_app->mv_code.
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = find( val = lv_code
+                                                    sub = lo_app->mv_definition ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |ENDCLASS.\n\nCLASS zcl_delivery_note IMPLEMENTATION.\n\n| ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |  METHOD z2ui5_if_pdf_data~get.\n\n    result = `<form version="1">| ) ).
-    DATA(lv_popup) = mo_test->popup_xml( ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `<TextArea` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `CODE_COPY` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `CODE_METHOD` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `written from its public attributes` ) ).
-
-    " the method: the text of the form in literals, nothing a line of
-    " source could not hold
-    mo_test->event( `CODE_METHOD` ).
-    lv_code = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_code.
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = count( val = lv_code sub = `~get.` ) ).
+    " the class names the form: the text carries neither name
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_code CS `DATA_CLASS` ) ).
+    " nothing a line of source could not hold, nothing a system would trim
     DATA(lv_line_feed) = |\n|.
     SPLIT lv_code AT lv_line_feed INTO TABLE DATA(lt_line).
-    cl_abap_unit_assert=>assert_equals( exp = `  METHOD z2ui5_if_pdf_data~get.` act = lt_line[ 1 ] ).
-    cl_abap_unit_assert=>assert_initial( lt_line[ 2 ] ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lt_line[ 3 ] CP '    result = `<form version="1">*` &&' ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `  ENDMETHOD.` act = lt_line[ lines( lt_line ) ] ).
     LOOP AT lt_line INTO DATA(lv_line).
       cl_abap_unit_assert=>assert_true( xsdbool( strlen( lv_line ) <= 130 ) ).
       cl_abap_unit_assert=>assert_differs( exp = ` ` act = substring( val = lv_line && `.` off = strlen( lv_line ) ) ).
     ENDLOOP.
-    " the class names the form: the text carries neither name
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_code CS `DATA_CLASS` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_code CS `<NAME>DELIVERY_NOTE` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `The method get( ) alone` ) ).
+
+    " the call: an instance, a value for every attribute, one call
+    DATA(lv_call) = lo_app->mv_call.
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_call CS |DATA(lo_form) = NEW zcl_delivery_note( ).\n| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_call CS |lo_form->vbeln = `...`.\n| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_call CS |lo_form->address-city = `...`.\n| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_call CS |INSERT VALUE #( posnr = 1\n| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_call CS |DATA(lv_pdf) = z2ui5_cl_pdf_form=>print( lo_form ).\n| ) ).
+
+    " both on screen as source, each with its copy button
+    DATA(lv_popup) = mo_test->popup_xml( ).
+    cl_abap_unit_assert=>assert_equals( exp = 2 act = count( val = lv_popup sub = `<code:CodeEditor` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `CODE_COPY` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `CALL_COPY` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `type="Information"` ) ).
   ENDMETHOD.
 
   METHOD code_reads_as_the_form.
@@ -756,7 +813,11 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->event( `CODE_COPY` ).
     DATA(lv_response) = mo_test->response( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `CLIPBOARD_COPY` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `z2ui5_if_pdf_data~get` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `zcl_delivery_note IMPLEMENTATION` ) ).
+    mo_test->event( `CALL_COPY` ).
+    lv_response = mo_test->response( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `CLIPBOARD_COPY` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `=>print( lo_form )` ) ).
   ENDMETHOD.
 
   METHOD paste_opens_a_form.
@@ -775,8 +836,8 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( ls_form-t_element ) ).
     cl_abap_unit_assert=>assert_equals( exp = `Pasted` act = ls_form-t_element[ 1 ]-text ).
     cl_abap_unit_assert=>assert_equals( exp = 10 act = ls_form-t_element[ 1 ]-x ).
-    " the class in the toolbar is still the class of the form
-    cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_CL_PDF_DATA_DEMO` act = ls_form-data_class ).
+    " a method alone: the class in the editor is still the class of the form
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_DELIVERY_NOTE` act = ls_form-data_class ).
     " an absolute form: the canvas
     cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<pdf:Designer` ) ).
     cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
@@ -791,37 +852,6 @@ CLASS ltcl_editor IMPLEMENTATION.
     " what was on screen is still there
     DATA(ls_form) = form( ).
     cl_abap_unit_assert=>assert_equals( exp = 11 act = lines( ls_form-t_element ) ).
-  ENDMETHOD.
-
-  METHOD open_reads_the_class.
-    " another form on screen, then the class named in the toolbar is opened
-    mo_test->event( `SAMPLE_ABSOLUTE` ).
-    DATA(ls_form) = form( ).
-    cl_abap_unit_assert=>assert_equals( exp = 8 act = lines( ls_form-t_element ) ).
-    mo_test->set_model( path = `/MS_HEAD/DATA_CLASS`
-                        val  = ` z2ui5_cl_pdf_data_demo ` ).
-    mo_test->event( `OPEN` ).
-    ls_form = form( ).
-    cl_abap_unit_assert=>assert_equals( exp = 11 act = lines( ls_form-t_element ) ).
-    cl_abap_unit_assert=>assert_false( ls_form-absolute ).
-    cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_CL_PDF_DATA_DEMO` act = ls_form-data_class ).
-    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<core:HTML` ) ).
-    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
-  ENDMETHOD.
-
-  METHOD open_needs_a_data_class.
-    " no name, a class that is none, a class that is no form: a message
-    " each, and the form on screen stays
-    DATA lt_name TYPE string_table.
-    lt_name = VALUE #( ( `  ` ) ( `NO_SUCH_CLASS` ) ( `Z2UI5_CL_PDF_EDITOR` ) ).
-    LOOP AT lt_name INTO DATA(lv_name).
-      mo_test->set_model( path = `/MS_HEAD/DATA_CLASS`
-                          val  = lv_name ).
-      mo_test->event( `OPEN` ).
-      cl_abap_unit_assert=>assert_true( xsdbool( lines( mo_test->messages( ) ) >= 1 ) ).
-      DATA(ls_form) = form( ).
-      cl_abap_unit_assert=>assert_equals( exp = 11 act = lines( ls_form-t_element ) ).
-    ENDLOOP.
   ENDMETHOD.
 
   METHOD a_class.
@@ -846,7 +876,11 @@ CLASS ltcl_editor IMPLEMENTATION.
                         val  = a_class( ) ).
     mo_test->event( `PASTE_OPEN` ).
     cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `ZCL_NOT_HERE` act = mo_test->model( `/MS_HEAD/DATA_CLASS` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `PDF Form Editor: zcl_not_here` act = mo_test->model( `/MV_TITLE` ) ).
+    " its definition is the model in the editor - without the implementation
+    DATA(lv_definition) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_definition.
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_pdf_source=>definition( a_class( ) ) act = lv_definition ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_definition CS `IMPLEMENTATION` ) ).
     DATA(ls_form) = form( ).
     cl_abap_unit_assert=>assert_equals( exp = `A5` act = ls_form-format ).
     cl_abap_unit_assert=>assert_equals( exp = `No. {VBELN}` act = ls_form-t_element[ 1 ]-text ).
@@ -880,7 +914,8 @@ CLASS ltcl_editor IMPLEMENTATION.
     ls_form = lo_app->form( ).
     cl_abap_unit_assert=>assert_equals( exp = `Delivery {VBELN}` act = ls_read-t_element[ 1 ]-text ).
     cl_abap_unit_assert=>assert_equals( exp = ls_form-t_element act = ls_read-t_element ).
-    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `Replace the source of the class` ) ).
+    " the call of this class
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_app->mv_call CS |DATA(lo_form) = NEW zcl_not_here( ).\n| ) ).
 
     " what comes out goes in again
     mo_test->event( `PASTE` ).
@@ -905,73 +940,124 @@ CLASS ltcl_editor IMPLEMENTATION.
     DATA(ls_form) = form( ).
     cl_abap_unit_assert=>assert_initial( ls_form-t_element ).
     cl_abap_unit_assert=>assert_equals( exp = `A4` act = ls_form-format ).
-    cl_abap_unit_assert=>assert_equals( exp = `NAME` act = mo_test->model( `/MT_FIELD/0/PATH` ) ).
+    DATA(lt_field) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mt_field.
+    cl_abap_unit_assert=>assert_equals( exp = `NAME` act = lt_field[ 1 ]-path ).
 
     mo_test->event( `ADD_TEXT` ).
     DATA(lv_code) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->code( ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |endclass.\n\n\nCLASS zcl_new_form IMPLEMENTATION.\n\n  METHOD zmy_if_pdf_data~get.| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |endclass.\n\nCLASS zcl_new_form IMPLEMENTATION.\n\n  METHOD zmy_if_pdf_data~get.| ) ).
     DATA(ls_read) = z2ui5_cl_pdf_form=>parse( z2ui5_cl_pdf_source=>form_text( lv_code ) ).
     cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( ls_read-t_element ) ).
   ENDMETHOD.
 
-  METHOD class_of_the_system_wins.
-    " the source of a class the system has: its attributes come from the
-    " class itself, with sample values for the preview
-    DATA(lv_class) = |CLASS z2ui5_cl_pdf_data_demo DEFINITION PUBLIC.\n  PUBLIC SECTION.\n| &&
-                     |    DATA only_in_the_source TYPE string.\nENDCLASS.\n|.
-    mo_test->event( `PASTE` ).
-    mo_test->set_model( path = `/MV_PASTE`
-                        val  = lv_class ).
-    mo_test->event( `PASTE_OPEN` ).
-    cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `VBELN`
-                                                            kind = `VALUE` ) > 0 ) ).
-    cl_abap_unit_assert=>assert_equals( exp = 0
-                                        act = field_index( path = `ONLY_IN_THE_SOURCE`
-                                                           kind = `VALUE` ) ).
-
-    " ... and so does what Export writes of it: not the source that was pasted
-    mo_test->event( `SAMPLE` ).
-    DATA(lo_app) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
-    DATA(lv_code) = lo_app->code( ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CP `CLASS z2ui5_cl_pdf_data_demo DEFINITION*` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_code CS `only_in_the_source` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lo_app->code( abap_true ) CP `  METHOD z2ui5_if_pdf_data~get.*` ) ).
-  ENDMETHOD.
-
   METHOD class_for_a_form_alone.
-    " no class anywhere: Export makes one whose attributes are the fields
-    " the form names - and Import reads it back with those fields
-    mo_test->set_model( path = `/MS_HEAD/DATA_CLASS`
+    " no class in the editor: Export makes one whose attributes are the
+    " fields the form names - and Import reads it back with those fields
+    mo_test->set_model( path = `/MV_DEFINITION`
                         val  = `` ).
     mo_test->event( `NEW` ).
     mo_test->event( `ADD_TEXT` ).
     mo_test->set_model( path = `/MS_EDIT/TEXT`
                         val  = `Order {ORDER_ID} for {CUSTOMER-NAME}` ).
     mo_test->event( `CODE` ).
-    DATA(lv_code) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_code.
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CP |CLASS zcl_my_form DEFINITION*| ) ).
+    DATA(lo_app) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    DATA(lv_code) = lo_app->mv_code.
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = find( val = lv_code
+                                                    sub = `CLASS zcl_my_form DEFINITION` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |    DATA order_id TYPE string.\n| ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |    DATA customer TYPE ty_s_customer.\n| ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `A class for this form` ) ).
-
-    " a name in the toolbar that is no class of the system: that name
-    mo_test->set_model( path = `/MS_HEAD/DATA_CLASS`
-                        val  = `zcl_order_form` ).
-    mo_test->event( `CODE` ).
-    lv_code = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_code.
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CP |CLASS zcl_order_form DEFINITION*| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_app->mv_call CS |lo_form->customer-name = `...`.\n| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `There is no class in the editor` ) ).
 
     mo_test->event( `PASTE` ).
     mo_test->set_model( path = `/MV_PASTE`
                         val  = lv_code ).
     mo_test->event( `PASTE_OPEN` ).
-    cl_abap_unit_assert=>assert_equals( exp = `ZCL_ORDER_FORM` act = mo_test->model( `/MS_HEAD/DATA_CLASS` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `PDF Form Editor: zcl_my_form` act = mo_test->model( `/MV_TITLE` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `ORDER_ID`
                                                             kind = `VALUE` ) > 0 ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `CUSTOMER-NAME`
                                                             kind = `VALUE` ) > 0 ) ).
     DATA(ls_form) = form( ).
     cl_abap_unit_assert=>assert_equals( exp = `Order {ORDER_ID} for {CUSTOMER-NAME}` act = ls_form-t_element[ 1 ]-text ).
+  ENDMETHOD.
+
+  METHOD every_sample_opens.
+    " each sample of the menu: its class into the editor, its form on
+    " screen, a printout, and a class to export that reads as the form
+    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO DATA(ls_sample).
+      mo_test->event( val   = `SAMPLE`
+                      t_arg = VALUE #( ( ls_sample-id ) ) ).
+      cl_abap_unit_assert=>assert_initial( act = mo_test->messages( )
+                                           msg = ls_sample-id ).
+      DATA(lo_app) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+      cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_pdf_samples=>definition( ls_sample-id )
+                                          act = lo_app->mv_definition
+                                          msg = ls_sample-id ).
+      DATA(ls_form) = lo_app->form( ).
+      DATA(ls_sample_form) = z2ui5_cl_pdf_samples=>form( ls_sample-id ).
+      cl_abap_unit_assert=>assert_equals( exp = ls_sample_form-t_element
+                                          act = ls_form-t_element
+                                          msg = ls_sample-id ).
+      cl_abap_unit_assert=>assert_not_initial( act = lo_app->mt_field
+                                               msg = ls_sample-id ).
+      cl_abap_unit_assert=>assert_true( act = xsdbool( lo_app->mv_preview CS `data:application/pdf;base64,` )
+                                        msg = ls_sample-id ).
+      " a drawn form is on the canvas, one that flows shows its printout
+      DATA(lv_view) = mo_test->view_xml( ).
+      cl_abap_unit_assert=>assert_equals( exp = ls_sample_form-absolute
+                                          act = xsdbool( lv_view CS `<pdf:Designer` )
+                                          msg = ls_sample-id ).
+      DATA(ls_read) = z2ui5_cl_pdf_form=>parse( z2ui5_cl_pdf_source=>form_text( lo_app->code( ) ) ).
+      cl_abap_unit_assert=>assert_equals( exp = ls_form-t_element
+                                          act = ls_read-t_element
+                                          msg = ls_sample-id ).
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD export_warns_of_interface.
+    " a class that does not name the interface of a form would not compile
+    " with a get( ) of it: Export says so
+    DATA(lo_app) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    mo_test->set_model( path = `/MV_DEFINITION`
+                        val  = replace( val  = lo_app->mv_definition
+                                        sub  = |    INTERFACES z2ui5_if_pdf_data.\n|
+                                        with = `` ) ).
+    mo_test->event( `CODE` ).
+    DATA(lv_popup) = mo_test->popup_xml( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `type="Warning"` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_popup CS `INTERFACES z2ui5_if_pdf_data.` ) ).
+  ENDMETHOD.
+
+  METHOD import_keeps_other_methods.
+    " the implementation of an imported class is not on screen, and comes
+    " back with the export: its other methods, around the new form - also
+    " after the definition was changed in the editor
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = a_class( ) ).
+    mo_test->event( `PASTE_OPEN` ).
+    DATA(lo_app) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    mo_test->set_model( path = `/MV_DEFINITION`
+                        val  = replace( val  = lo_app->mv_definition
+                                        sub  = |    DATA vbeln   TYPE string.\n|
+                                        with = |    DATA vbeln   TYPE string.\n    DATA added   TYPE i.\n| ) ).
+    mo_test->event( `MODEL` ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    DATA(lv_code) = lo_app->code( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |    DATA added   TYPE i.\n| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |  METHOD read.\n    vbeln = `1`.\n  ENDMETHOD.| ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = count( val = lv_code sub = `CLASS zcl_not_here IMPLEMENTATION.` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = count( val = lv_code sub = `METHOD zmy_if_pdf_data~get.` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_app->call( ) CS |lo_form->added = 1.\n| ) ).
+
+    " a sample afterwards is a class of its own: nothing of the import is left
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE #( ( `LETTER` ) ) ).
+    lv_code = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->code( ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_code CS `METHOD read.` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS `CLASS zcl_letter IMPLEMENTATION.` ) ).
   ENDMETHOD.
 
 ENDCLASS.

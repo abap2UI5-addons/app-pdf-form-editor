@@ -1,48 +1,3 @@
-"! An object with a field of every kind a class of it has to declare
-CLASS lcl_types DEFINITION FINAL.
-
-  PUBLIC SECTION.
-
-    CONSTANTS c_fixed TYPE string VALUE `constant`.
-    CLASS-DATA gv_static TYPE string.
-    DATA code   TYPE c LENGTH 3.
-    DATA digits TYPE n LENGTH 4.
-    DATA bytes  TYPE x LENGTH 2.
-    DATA day    TYPE d.
-    DATA time   TYPE t.
-    DATA ratio  TYPE f.
-    DATA amount TYPE p LENGTH 6 DECIMALS 3.
-    DATA image  TYPE xstring.
-    DATA other  TYPE REF TO lcl_types.
-    DATA t_text TYPE string_table.
-
-    METHODS constructor.
-
-  PRIVATE SECTION.
-
-    DATA hidden TYPE string.
-
-ENDCLASS.
-
-CLASS lcl_types IMPLEMENTATION.
-
-  METHOD constructor.
-    " every attribute is there for its type alone
-    gv_static = c_fixed.
-    code = `ABC`.
-    digits = 1.
-    bytes = `FF`.
-    day = `20260131`.
-    time = `120000`.
-    ratio = 1.
-    amount = 1.
-    image = `FF`.
-    other = me.
-    INSERT hidden INTO TABLE t_text.
-  ENDMETHOD.
-
-ENDCLASS.
-
 CLASS ltcl_source DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
@@ -64,10 +19,13 @@ CLASS ltcl_source DEFINITION FINAL
     METHODS class_with_another_form FOR TESTING.
     METHODS class_without_the_method FOR TESTING.
     METHODS class_without_a_body   FOR TESTING.
-    METHODS class_of_an_object     FOR TESTING.
-    METHODS class_of_every_type    FOR TESTING.
     METHODS class_of_a_form        FOR TESTING.
     METHODS class_of_an_empty_form FOR TESTING.
+    METHODS definition_and_the_rest FOR TESTING.
+    METHODS interface_of_a_form    FOR TESTING.
+    METHODS sample_data_of_a_source FOR TESTING.
+    METHODS sample_data_that_is_none FOR TESTING.
+    METHODS call_of_a_class        FOR TESTING.
 
 ENDCLASS.
 
@@ -313,73 +271,6 @@ CLASS ltcl_source IMPLEMENTATION.
         act = lv_result ).
   ENDMETHOD.
 
-  METHOD class_of_an_object.
-    " a class the system has, written out of what it shows of itself: its
-    " public attributes, a structure and the rows of a table as types that
-    " are declared before they are used
-    DATA(lo_demo) = NEW z2ui5_cl_pdf_data_demo( ).
-    DATA(lv_class) = z2ui5_cl_pdf_source=>class_of_data( name      = `ZCL_COPY`
-                                                         interface = `Z2UI5_IF_PDF_DATA`
-                                                         data      = lo_demo
-                                                         text      = `<form></form>` ).
-    cl_abap_unit_assert=>assert_true(
-        xsdbool( lv_class CP |CLASS zcl_copy DEFINITION\n  PUBLIC\n  FINAL\n  CREATE PUBLIC.\n\n  PUBLIC SECTION.\n\n    INTERFACES z2ui5_if_pdf_data.\n\n*| ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_class CS |    DATA vbeln TYPE string.\n| ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_class CS |    DATA address TYPE ty_s_address.\n| ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_class CS |    DATA t_items TYPE ty_t_t_items.\n| ) ).
-    cl_abap_unit_assert=>assert_true(
-        xsdbool( lv_class CS |    TYPES:\n      BEGIN OF ty_s_address,\n        street TYPE string,\n        postcode TYPE string,\n| &&
-                             |        city TYPE string,\n      END OF ty_s_address.\n| ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_class CS |        posnr TYPE i,\n| ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_class CS |        lfimg TYPE p LENGTH 8 DECIMALS 2,\n| ) ).
-    cl_abap_unit_assert=>assert_true(
-        xsdbool( lv_class CS |      END OF ty_s_t_items.\n    TYPES ty_t_t_items TYPE STANDARD TABLE OF ty_s_t_items WITH DEFAULT KEY.\n| ) ).
-    cl_abap_unit_assert=>assert_true(
-        xsdbool( lv_class CS |CLASS zcl_copy IMPLEMENTATION.\n\n  METHOD z2ui5_if_pdf_data~get.\n\n    result = `<form></form>`.\n\n  ENDMETHOD.\n\nENDCLASS.\n| ) ).
-    " a type before the attribute that has it
-    cl_abap_unit_assert=>assert_true( xsdbool( find( val = lv_class sub = `BEGIN OF ty_s_address` )
-                                               < find( val = lv_class sub = `DATA address` ) ) ).
-
-    " and what was written reads as the class does: the same fields, the form
-    DATA(lt_written) = z2ui5_cl_pdf_source=>fields( lv_class ).
-    DATA(lt_real) = z2ui5_cl_pdf_form=>fields( lo_demo ).
-    SORT lt_written BY parent path.
-    SORT lt_real BY parent path.
-    cl_abap_unit_assert=>assert_equals( exp = lt_real act = lt_written ).
-    cl_abap_unit_assert=>assert_equals( exp = `ZCL_COPY` act = z2ui5_cl_pdf_source=>class_name( lv_class ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `<form></form>` act = z2ui5_cl_pdf_source=>form_text( lv_class ) ).
-  ENDMETHOD.
-
-  METHOD class_of_every_type.
-    " a field with its length - characters of a text, bytes of the rest -,
-    " a table of fields, a reference; nothing that is not a public
-    " instance attribute
-    DATA(lv_class) = z2ui5_cl_pdf_source=>class_of_data( name      = `zcl_types`
-                                                         interface = `zif_any`
-                                                         data      = NEW lcl_types( )
-                                                         text      = `` ).
-    DATA(lt_expected) = VALUE string_table(
-        ( `    DATA code TYPE c LENGTH 3.` )
-        ( `    DATA digits TYPE n LENGTH 4.` )
-        ( `    DATA bytes TYPE x LENGTH 2.` )
-        ( `    DATA day TYPE d.` )
-        ( `    DATA time TYPE t.` )
-        ( `    DATA ratio TYPE f.` )
-        ( `    DATA amount TYPE p LENGTH 6 DECIMALS 3.` )
-        ( `    DATA image TYPE xstring.` )
-        ( `    DATA other TYPE REF TO object.` )
-        ( `    TYPES ty_t_t_text TYPE STANDARD TABLE OF string WITH DEFAULT KEY.` )
-        ( `    DATA t_text TYPE ty_t_t_text.` ) ).
-    LOOP AT lt_expected INTO DATA(lv_line).
-      cl_abap_unit_assert=>assert_true( act = xsdbool( lv_class CS |{ lv_line }\n| )
-                                        msg = lv_line ).
-    ENDLOOP.
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_class CS `hidden` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_class CS `gv_static` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_class CS `c_fixed` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_class CS |    result = ``.\n| ) ).
-  ENDMETHOD.
-
   METHOD class_of_a_form.
     " a form without a class: the fields it names are the attributes. A
     " field of a structure makes the structure, a table element the table,
@@ -430,6 +321,123 @@ CLASS ltcl_source IMPLEMENTATION.
               |CLASS zcl_empty IMPLEMENTATION.\n\n  METHOD zif_any~get.\n\n    result = `<form></form>`.\n\n  ENDMETHOD.\n\nENDCLASS.\n|
         act = lv_class ).
     cl_abap_unit_assert=>assert_initial( z2ui5_cl_pdf_source=>fields( lv_class ) ).
+  ENDMETHOD.
+
+  METHOD definition_and_the_rest.
+    " the definition part - what is maintained as the model - and what
+    " follows it; together they are the class again
+    DATA(lv_definition) = z2ui5_cl_pdf_source=>definition( mv_class ).
+    DATA(lv_implementation) = z2ui5_cl_pdf_source=>implementation( mv_class ).
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = find( val = lv_definition
+                                                    sub = `CLASS zcl_my_note DEFINITION PUBLIC FINAL CREATE PUBLIC.` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_definition CS |    DATA secret TYPE string.\n\nENDCLASS.| ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ENDCLASS.`
+                                        act = substring( val = lv_definition
+                                                         off = strlen( lv_definition ) - 9 ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_definition CS `IMPLEMENTATION` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = find( val = lv_implementation
+                                                    sub = `CLASS zcl_my_note IMPLEMENTATION.` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = mv_class
+                                        act = |{ lv_definition }\n\n{ lv_implementation }| ).
+    " the fields and the form are where they belong
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_pdf_source=>fields( mv_class )
+                                        act = z2ui5_cl_pdf_source=>fields( lv_definition ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_pdf_source=>form_text( mv_class )
+                                        act = z2ui5_cl_pdf_source=>form_text( lv_implementation ) ).
+
+    " a definition alone, one that is not finished, a text that is none
+    cl_abap_unit_assert=>assert_equals( exp = lv_definition
+                                        act = z2ui5_cl_pdf_source=>definition( lv_definition ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_pdf_source=>implementation( lv_definition ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = |class zcl_a definition.\n  public section.\n    data a type |
+        act = z2ui5_cl_pdf_source=>definition( |" first\nclass zcl_a definition.\n  public section.\n    data a type | ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_pdf_source=>definition( `<form></form>` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_pdf_source=>implementation( `<form></form>` ) ).
+  ENDMETHOD.
+
+  METHOD interface_of_a_form.
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_pdf_source=>has_interface( mv_class ) ).
+    cl_abap_unit_assert=>assert_false(
+        z2ui5_cl_pdf_source=>has_interface( |CLASS zcl_a DEFINITION.\n  PUBLIC SECTION.\n    INTERFACES zif_other.\nENDCLASS.| ) ).
+    " in a comment it is not named
+    cl_abap_unit_assert=>assert_false(
+        z2ui5_cl_pdf_source=>has_interface( |CLASS zcl_a DEFINITION.\n  PUBLIC SECTION.\n    " INTERFACES z2ui5_if_pdf_data.\nENDCLASS.| ) ).
+  ENDMETHOD.
+
+  METHOD sample_data_of_a_source.
+    " a class nobody can create still prints with values: a structure of
+    " its public attributes, filled like an instance would be
+    DATA(lr_data) = z2ui5_cl_pdf_source=>sample_data( mv_class ).
+    cl_abap_unit_assert=>assert_bound( lr_data ).
+    ASSIGN lr_data->* TO FIELD-SYMBOL(<data>).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `VBELN / NAME / CITY / {SECRET}`
+        act = z2ui5_cl_pdf_form=>resolve( val  = `{VBELN} / {NAME} / {ADDRESS-CITY} / {SECRET}`
+                                          data = <data> ) ).
+    " the same fields the source lists
+    DATA(lt_data) = z2ui5_cl_pdf_form=>fields( <data> ).
+    DATA(lt_source) = z2ui5_cl_pdf_source=>fields( mv_class ).
+    SORT lt_data BY parent path.
+    SORT lt_source BY parent path.
+    cl_abap_unit_assert=>assert_equals( exp = lt_source act = lt_data ).
+
+    " and a form prints its table with three rows of it
+    DATA(ls_form) = z2ui5_cl_pdf_form=>new_form( ).
+    ls_form-t_element = VALUE #( ( type     = z2ui5_cl_pdf_form=>cs_type-table
+                                   source   = `T_ITEMS`
+                                   t_column = VALUE #( ( name = `POSNR` title = `Item` )
+                                                       ( name = `LFIMG` title = `Quantity` ) ) ) ).
+    DATA(lo_pdf) = z2ui5_cl_pdf_form=>build( val  = ls_form
+                                             data = <data> ).
+    DATA(lv_content) = lo_pdf->page( 1 )->content( ).
+    cl_abap_unit_assert=>assert_equals( exp = 8
+                                        act = count( val = lv_content
+                                                     sub = ` Tj` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_content CS |{ lo_pdf->font( `Helvetica` )->encode( `37.50` ) } Tj| ) ).
+  ENDMETHOD.
+
+  METHOD sample_data_that_is_none.
+    " nothing declared, no class, a source somebody is in the middle of
+    cl_abap_unit_assert=>assert_not_bound(
+        z2ui5_cl_pdf_source=>sample_data( |CLASS zcl_a DEFINITION.\n  PUBLIC SECTION.\nENDCLASS.| ) ).
+    cl_abap_unit_assert=>assert_not_bound( z2ui5_cl_pdf_source=>sample_data( `` ) ).
+    DATA(lr_data) = z2ui5_cl_pdf_source=>sample_data(
+        |CLASS zcl_a DEFINITION.\n  PUBLIC SECTION.\n    DATA ok TYPE string.\n    DATA ok TYPE i.\n    DATA 1bad TYPE i.\n| &&
+        |    DATA o_ref TYPE REF TO object.\n    TYPES: BEGIN OF ty_s_empty, END OF ty_s_empty.\n| &&
+        |    DATA empty TYPE ty_s_empty.\n    DATA t_of TYPE STANDARD TABLE OF ty_s_empty.\n    DATA half TYPE | ).
+    cl_abap_unit_assert=>assert_bound( lr_data ).
+    ASSIGN lr_data->* TO FIELD-SYMBOL(<data>).
+    cl_abap_unit_assert=>assert_equals( exp = `OK`
+                                        act = z2ui5_cl_pdf_form=>resolve( val  = `{OK}`
+                                                                          data = <data> ) ).
+  ENDMETHOD.
+
+  METHOD call_of_a_class.
+    " how a program prints the form: a value per attribute, by its type
+    cl_abap_unit_assert=>assert_equals(
+        exp = |" Print the form zcl_my_note: an instance, its attributes, one call.\n| &&
+              |DATA(lo_form) = NEW zcl_my_note( ).\n\n| &&
+              |" the data of this print\n| &&
+              |lo_form->vbeln = `...`.\n| &&
+              |lo_form->name = `...`.\n| &&
+              |lo_form->address-street = `...`.\n| &&
+              |lo_form->address-city = `...`.\n| &&
+              |INSERT VALUE #( posnr = 1\n                arktx = `...`\n                lfimg = 1 ) INTO TABLE lo_form->t_items.\n\n| &&
+              |" the file, as an xstring - to download, to mail, to store\n| &&
+              |DATA(lv_pdf) = z2ui5_cl_pdf_form=>print( lo_form ).\n|
+        act = z2ui5_cl_pdf_source=>call_example( val        = mv_class
+                                                 form_class = `Z2UI5_CL_PDF_FORM` ) ).
+    " no attributes: nothing to fill; no class: no call
+    cl_abap_unit_assert=>assert_equals(
+        exp = |" Print the form zcl_a: an instance, its attributes, one call.\nDATA(lo_form) = NEW zcl_a( ).\n\n| &&
+              |" the file, as an xstring - to download, to mail, to store\nDATA(lv_pdf) = zcl_print=>print( lo_form ).\n|
+        act = z2ui5_cl_pdf_source=>call_example( val        = |CLASS zcl_a DEFINITION.\n  PUBLIC SECTION.\nENDCLASS.|
+                                                 form_class = `zcl_print` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_pdf_source=>call_example( val        = `<form></form>`
+                                                                            form_class = `zcl_print` ) ).
   ENDMETHOD.
 
 ENDCLASS.

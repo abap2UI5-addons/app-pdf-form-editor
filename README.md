@@ -4,7 +4,7 @@ A form editor for PDF documents, as an [abap2UI5](https://github.com/abap2UI5/ab
 the engine that prints the forms, written in plain ABAP. No Adobe Document Services, no Smart
 Forms, no spool, no external service.
 
-![The editor: elements, properties, preview](docs/editor.png)
+![The editor: the class of the form as source, the properties of an element, the printout](docs/editor.png)
 
 ![The designer: an absolute form drawn on a canvas](docs/designer.png)
 
@@ -14,8 +14,10 @@ Forms, no spool, no external service.
 
 ## What it does
 
-- **The editor** (`z2ui5_cl_pdf_editor`): the elements of a form on the left, the properties of
-  the selected one in the middle, the printout on the right. Every change prints the form again.
+- **The editor** (`z2ui5_cl_pdf_editor`) works like a playground: on the left the class of the
+  form as source - its definition part, the model - in the middle the properties of the
+  selected element, on the right the printout. Every change prints the form again. The left
+  pane switches between the class, the elements of the form and the fields of the class.
 - **A form is data** (`z2ui5_cl_pdf_form=>ty_s_form`): a list of elements, each either in the
   flow - texts, tables, rules and spaces follow each other down the page and go on on the next
   one - or fixed at a position of the first or of every page (an address window, a logo line).
@@ -27,12 +29,16 @@ Forms, no spool, no external service.
   `{ADDRESS-CITY}`. A table names the table component its rows come from and one component per
   column.
 - **A form is one class**: it implements `z2ui5_if_pdf_data`, its public attributes are the data
-  the form prints, and its method `get( )` returns the form. The editor lists the attributes - a
-  click puts a value into the selected text, makes a table the source of a table element or
-  adds a column - and prints the preview with sample values. Without a class a form shows its
-  placeholders.
-- **No table, no repository of its own**: `Export` shows the form as an ABAP class, to copy, and
-  `Import` takes the source of a class back. A form is then transported, versioned and compared
+  the form prints, and its method `get( )` returns the form. What is declared in the code editor
+  is what the form can name: an attribute typed there is a field at once - a click puts it
+  into the selected text, makes a table the source of a table element or adds a column - and
+  the preview prints with sample values for it. The class need not exist anywhere.
+- **Five samples** to start from (`Samples`): a delivery note that flows and the same one
+  drawn, an invoice with totals that follow its table, a business letter, a certificate in
+  landscape.
+- **No table, no repository of its own**: `Export` shows the whole class - the definition and an
+  implementation with the form - and the statements that print it, and `Import` takes the
+  source of a class back. A form is then transported, versioned and compared
   like any other class - and it can be designed anywhere, also in the
   [editor without a system](#the-editor-without-a-system).
 
@@ -63,35 +69,28 @@ complete one, and the sample of the editor is its form.
 
 ![Export: the form as an ABAP class](docs/code.png)
 
-**A class goes in, a class comes out.** `Export` always shows a whole class, and `Import` reads
-one:
+**A class goes in, a class comes out.**
 
-| What the editor has | What `Export` shows |
-|---|---|
-| a class that was imported | that source, with the form in its `get( )` - everything else as it was written |
-| the name of a class the system has | a class written from its public attributes (a structure and the rows of a table as types of the class) and the form. Other methods, comments and the class's own type names are not in it |
-| a form and no class | a class whose attributes are the fields the form names: a text per placeholder, a table with a text per column, bytes for an image |
+1. **Start** from a sample, or `Import` the source of a class of your own - with its
+   implementation or the definition alone. Its definition part goes into the code editor; an
+   implementation is kept aside, so that its other methods come back with the export.
+2. **Maintain the model** in the code editor: `DATA` and `TYPES` of the public section, with
+   `BEGIN OF` and `TABLE OF`. A type the source does not declare itself - a data element, a
+   dictionary table type, a type of another class - is taken as a single value.
+3. **Build** the form: its elements in the list or on the canvas, the fields of the class a
+   click away.
+4. **`Export`** shows two sources, each with a copy button: the class to create or replace, and
+   how a program prints it.
 
-`Method only` in the dialog shows `get( )` alone, for a class that exists and only needs its
-form.
+![Export: the whole class, and how to print it](docs/code.png)
 
-The way of a form:
+An editor that holds no class at all - the code editor is empty - still exports one: its
+attributes are then the fields the form names (`{ORDER_ID}` becomes `DATA order_id TYPE
+string.`).
 
-1. **Start** with a class (`Import` its source - with or without a `get( )`, the definition
-   alone is enough - or name a class of the system in the toolbar and `Open` it), or with
-   nothing: `New`, and write `{ORDER_ID}` where a field belongs.
-2. **Build** the form. The fields of the class are listed; a click puts one into the selected
-   text or makes a table of one.
-3. **`Export`**, `Copy`, and make that the source of the class.
-
-`Import` reads the name of the class, its fields from the declarations of the public section
-(`DATA` and `TYPES` with `BEGIN OF` and `TABLE OF`; a type the source does not declare is a
-value) and the form from `get( )`. A class the editor's system does not have prints its
-placeholders in the preview - there is no instance to take values from.
-
-For its preview the editor creates an instance of the class and fills what the class leaves
-initial with sample values: a text gets the name of its field, a number a number, a table three
-rows.
+For the preview the editor never creates the class. It makes a structure of what the
+definition declares and fills it with sample values: a text gets the name of its field, a
+number a number, a table three rows.
 
 The text is XML, written and read by `z2ui5_cl_pdf_form` (`stringify`, `parse`) - without what
 is initial, and the same on every release, which is what lets a form move between systems as
@@ -122,8 +121,9 @@ The canvas is the Designer of [pdfme](https://pdfme.com) (MIT), wrapped in the U
 `z2ui5_ccc.pdf.Designer`. It only draws: the form stays the ABAP structure it is, and the PDF
 is written by the ABAP engine, never by the browser.
 
-- `Designer sample` in the toolbar opens a form with the absolute layout; `Layout` in the form
-  properties switches a form over. `Printout` shows the PDF instead of the canvas.
+- Three of the samples are drawn (`Samples`: the drawn delivery note, the invoice, the
+  certificate); `Layout` in the form properties switches a form over. `Printout` shows the
+  PDF instead of the canvas.
 - The editor hands the canvas the elements as flat rows (`mt_design`). The control turns them
   into a pdfme template and back, and writes the rows the user changed into the bound table
   before it raises `DESIGN`. What the canvas cannot draw - an image, a line that is not
@@ -157,7 +157,8 @@ JavaScript ([open-abap](https://github.com/open-abap), the recipe of
 [abap2UI5/browser-demo](https://github.com/abap2UI5/browser-demo)) and bundled into one page.
 The ABAP runs in the browser - the editor with its designer, the data class and the PDF engine,
 which writes the file right there. Nothing is sent anywhere and nothing is kept: a form leaves
-the page as the class `Export` shows, and comes back with `Import`.
+the page as the class `Export` shows, and comes back with `Import`. The page is the playground
+of a form: write its class on the left, build the form, copy the class out.
 
 ```bash
 cd web
@@ -176,23 +177,26 @@ from `main` with GitHub Pages - once Pages is switched on in the repository sett
 | Class | Purpose |
 |---|---|
 | `z2ui5_cl_pdf_editor` | the editor app |
-| `z2ui5_cl_pdf_source` | the class of a form as source code: its name, its fields and its form read from it, a form written back into it |
+| `z2ui5_cl_pdf_source` | the class of a form as source code: its name, its fields, its form and sample data read from it, a form written back into it, the call that prints it |
+| `z2ui5_cl_pdf_samples` | the five forms to start from, each with the definition of its class |
 | `z2ui5_cl_pdf_designer` | adds the canvas control to a view |
 | `z2ui5_cl_pdf_form` | the form as data, and its printout |
 | `z2ui5_if_pdf_data`, `z2ui5_cl_pdf_data_demo` | what makes a class a form, and one by example |
 | `z2ui5_cl_pdf`, `_page`, `_layout`, `_font_std`, `_font_ttf`, `_image`, `_writer`, `z2ui5_if_pdf_font` | the PDF engine: document, drawing, flowing text and tables, fonts, images, file format |
 | `z2ui5_cl_pdf_context`, `z2ui5_cx_pdf_error` | the system calls behind one class, and the exception |
 
-Everything except the editor, the source class and the designer is a renamed copy of a class of
+Everything except the editor, the source class, the samples and the designer is a renamed copy of a class of
 [abap-util](https://github.com/abap-util/abap-util) - see [AGENTS.md](AGENTS.md).
 
 ## What is missing
 
 - **No test on a real system** - activation on NetWeaver 7.02, Standard ABAP and ABAP Cloud is
   the next step.
-- **No authorization check**: whoever can start an abap2UI5 app can open the editor and, with
-  `Open`, have it create any class that implements `z2ui5_if_pdf_data` (its constructor runs).
-  Add the check your system needs at the top of `main` before it leaves a sandbox.
+- **No authorization check**: whoever can start an abap2UI5 app can open the editor. It reads
+  and writes nothing of the system - no class is created, no table touched - but add the
+  check your system needs at the top of `main` before it leaves a sandbox.
+- **The model is read, not compiled**: the code editor has no syntax check. A definition that
+  does not compile is found when the exported class is activated.
 - **Nothing is kept between sessions**: a form that was not copied out with `Export` is gone
   when the editor is closed.
 - **A name the data class does not have is not marked**: a placeholder that is typed wrong
