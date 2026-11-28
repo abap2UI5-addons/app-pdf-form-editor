@@ -138,11 +138,14 @@ text. An image of the form is part of it, as base64: such a form is a long metho
 ## Print a form from ABAP
 
 ```abap
-DATA(lo_note) = NEW zcl_delivery_note( ).
+DATA lo_note TYPE REF TO zcl_delivery_note.
+DATA lv_pdf  TYPE xstring.
+
+CREATE OBJECT lo_note.
 lo_note->vbeln = `80004711`.
 " ... the other attributes
 
-DATA(lv_pdf) = z2ui5_cl_pdf_form=>print( lo_note ). " => xstring
+lv_pdf = z2ui5_cl_pdf_form=>print( lo_note ).
 ```
 
 A form that is data rather than a class prints with `render( val = ls_form data = ls_data )`,
@@ -157,8 +160,10 @@ Install with [abapGit](https://abapgit.org), in this order:
    framework that serves the controls of custom-controls (`?z2ui5-bundle=cci`), which no
    release has yet; on 7.02 the branch `702`
 2. [custom-controls](https://github.com/abap2UI5-addons/custom-controls) - the canvas of an
-   absolute form is its control `PdfDesigner`
-3. this repository
+   absolute form is its control `PdfDesigner`; on 7.02 its branch `702`
+3. this repository: **`main` on every system from NetWeaver 7.02 on** - it is written in the
+   syntax of 7.02 - and **the branch `cloud` on ABAP Cloud**: the same source with the SQL
+   ABAP Cloud requires (`@` before a host variable, `INTO` last), which 7.02 does not know
 
 Start the editor with `?app_start=z2ui5_cl_pdf_editor`. Without custom-controls the editor
 still edits and prints every form; only the canvas of an absolute form stays empty.

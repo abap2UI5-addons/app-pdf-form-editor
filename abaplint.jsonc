@@ -14,11 +14,12 @@
       // the abap2UI5 framework the editor runs on - cloned by abaplint for
       // dependency resolution (z2ui5_if_app, z2ui5_if_client, z2ui5_cl_ui5_view_builder)
       "url": "https://github.com/abap2UI5/abap2UI5",
-      // main: the editor draws its canvas with PdfDesigner of custom-controls,
-      // which the framework serves as ?z2ui5-bundle=cci - on main, in no
-      // release yet. The key is "branch": abaplint hands the value to
-      // `git clone --branch`.
-      "branch": "main",
+      // 702: the framework's downported main - the source here is 7.02 syntax
+      // and is linted against what a 7.02 system installs. The editor draws
+      // its canvas with PdfDesigner of custom-controls, which the framework
+      // serves as ?z2ui5-bundle=cci - on main, in no release yet. The key is
+      // "branch": abaplint hands the value to `git clone --branch`.
+      "branch": "702",
       "folder": "/abap2UI5",
       "files": "/src/0[0-2]/**/*.*"
     },
@@ -27,12 +28,19 @@
       // PdfDesigner, the canvas of an absolute form - the classes of the
       // controls, not the generated ones of src/01
       "url": "https://github.com/abap2UI5-addons/custom-controls",
+      // its branch 702, downported as abap2UI5's is
+      "branch": "702",
       "folder": "/custom-controls",
       "files": "/src/z2ui5_cl_cci*.clas.abap"
     }
   ],
   "syntax": {
-    "version": "v750",
+    // the source is written for NetWeaver 7.02 - the lowest release abap2UI5
+    // runs on - and checked at it: inline declarations, VALUE #( ), NEW,
+    // table expressions and the like are syntax errors here. The branch
+    // `cloud` is the same source with the SQL of ABAP Cloud
+    // (scripts/cloud.mjs)
+    "version": "v702",
     // own namespace fully checked; unknown SAP-standard objects are void so
     // the lint does not depend on a full standard-API mirror
     "errorNamespace": "^(Z|Y)"
@@ -91,7 +99,11 @@
     },
     "classic_exceptions_overlap": true,
     "clear_exporting_parameters": true,
-    "cyclic_oo": true,
+    // the writer encrypts, the reader decrypts with what the writer wrote:
+    // three copies of abap-util that use each other, as their master does
+    "cyclic_oo": {
+      "exclude": ["/src/z2ui5_cl_pdf_crypt", "/src/z2ui5_cl_pdf_reader", "/src/z2ui5_cl_pdf_writer"]
+    },
     "dangerous_statement": {
       "exclude": ["/src/z2ui5_cl_pdf_context"]
     },
@@ -106,7 +118,9 @@
     "no_chained_assignment": true,
     "parser_bad_exceptions": true,
     "parser_missing_space": true,
-    "sy_modification": true,
+    // 7.02 code keeps sy-tabix of a READ TABLE where a table expression of
+    // the newer syntax left it alone: the downported idiom sets it back
+    "sy_modification": false,
     "try_without_catch": true,
     // the copies of abap-util stay as the master has them (AGENTS.md)
     "uncaught_exception": {
@@ -138,9 +152,11 @@
     "select_single_full_key": {
       "exclude": ["/src/z2ui5_cl_pdf_context", "/src/z2ui5_cx_pdf_error"]
     },
-    "sql_escape_host_variables": true,
+    // the SQL of 7.02: no @, INTO before WHERE. The branch `cloud` has the
+    // strict SQL ABAP Cloud requires, and its lint checks it
+    "sql_escape_host_variables": false,
     "sql_value_conversion": true,
-    "strict_sql": true,
+    "strict_sql": false,
     "unsecure_fae": true,
 
     // Dead weight - shipped, serialized, read by nobody
@@ -152,7 +168,11 @@
     "redundant_conversion": true,
     "superfluous_value": true,
     "unnecessary_chaining": true,
-    "unnecessary_pragma": true,
+    // the copy of the form keeps a ##NEEDED its master needs for an inline
+    // declaration the 7.02 copy has as a DATA statement
+    "unnecessary_pragma": {
+      "exclude": ["/src/z2ui5_cl_pdf_form"]
+    },
     "unused_ddic": true,
     "unused_methods": true,
     "unused_types": true,

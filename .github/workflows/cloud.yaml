@@ -1,0 +1,41 @@
+name: cloud
+
+# The branch `cloud`: main with the SQL of ABAP Cloud. main is 7.02 syntax,
+# whose SELECTs ABAP Cloud refuses (host variables without @, INTO before
+# WHERE); scripts/cloud.mjs --write changes those and nothing else, lints the
+# result as ABAP Cloud - and this pushes it to `cloud` on every push to main.
+# Install that branch on ABAP Cloud, main on every other system.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cloud
+  cancel-in-progress: true
+
+jobs:
+  cloud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - name: The SQL of ABAP Cloud, linted as ABAP Cloud
+        run: node scripts/cloud.mjs --write
+      - name: Push it to the branch cloud
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git checkout -B cloud
+          git add src
+          git diff --staged --quiet || git commit -m "main $GITHUB_SHA with the SQL of ABAP Cloud"
+          git push --force origin cloud
