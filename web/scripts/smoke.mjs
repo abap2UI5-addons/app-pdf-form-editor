@@ -125,7 +125,7 @@ try {
 
   // and the printout of that form is a PDF again
   await page.click("text=Printout");
-  await page.waitForSelector("iframe", {timeout: 30000});
+  await page.waitForSelector("iframe[title=Preview]", {timeout: 30000});
   if (!(await pdf()).startsWith("data:application/pdf;base64,JVBERi0")) {
     problems.push("the printout of the absolute form is no PDF");
   }

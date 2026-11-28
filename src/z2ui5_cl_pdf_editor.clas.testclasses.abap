@@ -71,6 +71,7 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS field_with_a_format       FOR TESTING RAISING cx_static_check.
     METHODS background_and_font       FOR TESTING RAISING cx_static_check.
     METHODS archive_and_e_invoice     FOR TESTING RAISING cx_static_check.
+    METHODS canvas_symbology_and_block FOR TESTING RAISING cx_static_check.
 
     "! The position of a field in the list of the data fields, 0 for none
     METHODS field_index
@@ -1446,6 +1447,35 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->event( `CODE` ).
     cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MV_CALL` ) CS `attach_invoice( lv_invoice_xml )` ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( mo_test->model( `/MV_CALL_CLASSIC` ) CS `attach_invoice` ) ).
+  ENDMETHOD.
+
+  METHOD canvas_symbology_and_block.
+    " what the canvas draws a QR code and a block with, and what it moves
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE #( ( `DELIVERY_CANVAS` ) ) ).
+    mo_test->event( `ADD_BARCODE` ).
+    mo_test->set_model( path = `/MS_EDIT/SYMBOLOGY`
+                        val  = `QR` ).
+    mo_test->set_model( path = `/MS_EDIT/BLOCK`
+                        val  = `ROW` ).
+    mo_test->set_model( path = `/MS_EDIT/ANGLE`
+                        val  = `30` ).
+    mo_test->event( `APPLY` ).
+    DATA(lv_row) = first_of( z2ui5_cl_pdf_form=>cs_type-barcode ) - 1.
+    cl_abap_unit_assert=>assert_equals( exp = `QR` act = mo_test->model( |/MT_DESIGN/{ lv_row }/SYMBOLOGY| ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ROW` act = mo_test->model( |/MT_DESIGN/{ lv_row }/BLOCK| ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `30.00` act = mo_test->model( |/MT_DESIGN/{ lv_row }/ANGLE| ) ).
+
+    " moved on the canvas: the place changes, the symbology stays
+    mo_test->set_model( path = |/MT_DESIGN/{ lv_row }/X|
+                        val  = `120` ).
+    mo_test->event( `DESIGN` ).
+    DATA(ls_form) = form( ).
+    DATA(ls_barcode) = ls_form-t_element[ lv_row + 1 ].
+    cl_abap_unit_assert=>assert_equals( exp = 120 act = ls_barcode-x ).
+    cl_abap_unit_assert=>assert_equals( exp = `QR` act = ls_barcode-symbology ).
+    cl_abap_unit_assert=>assert_equals( exp = `ROW` act = ls_barcode-block ).
+    cl_abap_unit_assert=>assert_equals( exp = 30 act = ls_barcode-angle ).
   ENDMETHOD.
 
 ENDCLASS.

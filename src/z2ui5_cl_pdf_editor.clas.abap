@@ -2221,6 +2221,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ls_row-align = <element>-align.
         ls_row-fill = <element>-fill.
         ls_row-source = <element>-source.
+        ls_row-symbology = <element>-symbology.
+        ls_row-angle = <element>-angle.
+        ls_row-opacity = <element>-opacity.
+        ls_row-radius = <element>-radius.
+        ls_row-block = <element>-block.
         LOOP AT <element>-t_column ASSIGNING FIELD-SYMBOL(<column>).
           IF ls_row-columns IS NOT INITIAL.
             ls_row-columns = ls_row-columns && |\n|.
@@ -2287,6 +2292,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       ls_element-align = <row>-align.
       ls_element-fill = <row>-fill.
       ls_element-source = <row>-source.
+      ls_element-symbology = <row>-symbology.
+      ls_element-angle = <row>-angle.
+      ls_element-opacity = <row>-opacity.
+      ls_element-radius = <row>-radius.
+      ls_element-block = <row>-block.
       ls_element-t_column = design_columns( <row>-columns ).
       " an image the canvas was given or the user put on it
       IF <row>-image CS `;base64,`.
