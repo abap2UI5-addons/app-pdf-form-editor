@@ -178,8 +178,9 @@ browser and routes the page's requests into it.
 - **A sample is a source, not a class** (`z2ui5_cl_pdf_samples`): the definition as text and
   the form as data. Its tests hold a form to its class - every placeholder a declared field,
   every table a declared table - so a sample cannot drift from its model.
-- **No functional method with a CHANGING or EXPORTING parameter** - it does not compile
-  before 7.40, and neither abaplint nor the downport says so (`type_of`).
+- **Never RETURNING together with EXPORTING or CHANGING** in one method: bad style, and it
+  does not compile before 7.40 - the downport leaves it as it is. abaplint's `mix_returning`
+  refuses it; a method that hands back more than one thing exports all of it (`type_of`).
 - **`z2ui5_cl_pdf_source` reads declarations, not ABAP.** It cuts the public section into
   statements (a period or a quotation mark inside a literal does not count, a chain is its
   parts) and knows `DATA`, `TYPES`, `BEGIN OF`, `END OF`, `TABLE OF`, `REF TO`. A type of the
