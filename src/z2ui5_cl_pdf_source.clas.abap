@@ -9,18 +9,18 @@ CLASS z2ui5_cl_pdf_source DEFINITION
     "
     " A form is a class that implements z2ui5_if_pdf_data - its public
     " attributes are the data, its method get( ) returns the form as text.
-    " Where the class exists, the editor asks the class. Where it does not -
-    " another system, the editor without a system - the source is all there
-    " is, and somebody pastes it: this class finds in it the name of the
-    " class, the fields a form can name (from the declarations of its public
+    " Where the class exists, a program asks the class. Where it does not -
+    " another system, a runtime without one - the source is all there is,
+    " and somebody pastes it: this class finds in it the name of the class,
+    " the fields a form can name (from the declarations of its public
     " section) and the text of the form (from the literals of get( )), and
-    " puts a changed form back into the source.
+    " puts a changed form back into the source - what a form editor needs.
     "
     " It reads declarations, not ABAP: DATA and TYPES with TYPE, BEGIN OF /
     " END OF and TABLE OF, in chains or one by one. A type the source does
     " not declare is looked up in the dictionary of the system - a data
-    " element, a structure, a table type; where there is none (the editor
-    " without a system) it is a value.
+    " element, a structure, a table type - through the context class; where
+    " there is none (a runtime without a dictionary) it is a value.
 
     TYPES:
       BEGIN OF ty_s_message,
@@ -41,14 +41,6 @@ CLASS z2ui5_cl_pdf_source DEFINITION
         val           TYPE string
       RETURNING
         VALUE(result) TYPE ty_t_message.
-
-    "! The names a text puts in braces - {NAME}, {ADDRESS-CITY} -, in upper
-    "! case, each once, in the order they come
-    CLASS-METHODS placeholders
-      IMPORTING
-        val           TYPE clike
-      RETURNING
-        VALUE(result) TYPE string_table.
 
     "! The name of the class a source defines, in upper case; empty when the
     "! text is no class
@@ -250,15 +242,20 @@ CLASS z2ui5_cl_pdf_source DEFINITION
       CHANGING
         declared TYPE ty_s_declared.
 
-    "! The run time type of a declared type, for sample_data( ): a structure,
-    "! a table, or - for everything the source does not declare - a field
-    CLASS-METHODS descriptor_of
+    "! A declared type as nodes of the context class, for sample_data( ): a
+    "! structure, a table, a type of the dictionary by its name, or - for
+    "! everything else the source does not declare - a field
+    "! @parameter parent | the node it belongs to
+    "! @parameter name   | its name there
+    CLASS-METHODS nodes_of
       IMPORTING
-        declared      TYPE ty_s_declared
-        type          TYPE string
-        depth         TYPE i
-      RETURNING
-        VALUE(result) TYPE REF TO cl_abap_datadescr.
+        declared TYPE ty_s_declared
+        type     TYPE string
+        depth    TYPE i
+        parent   TYPE i
+        name     TYPE string
+      CHANGING
+        nodes    TYPE z2ui5_cl_pdf_context=>ty_t_type_node.
 
     "! The statements that give a declared type a value, for call_example( )
     "! @parameter target  | what is assigned to: lo_form->address-city
@@ -273,25 +270,26 @@ CLASS z2ui5_cl_pdf_source DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
-    "! A type of the dictionary of the system by its name: a data element,
-    "! a structure, a table type. Unbound for a type of the language, and
-    "! where the system has no such type - the editor without a system has
-    "! none
+    "! A type of the dictionary of the system by its name - a data element,
+    "! a structure, a table type - as nodes of the context class. Empty for
+    "! a type of the language, and where the system has no such type - a
+    "! runtime without a system has none
     CLASS-METHODS ddic
       IMPORTING
         name          TYPE string
       RETURNING
-        VALUE(result) TYPE REF TO cl_abap_datadescr.
+        VALUE(result) TYPE z2ui5_cl_pdf_context=>ty_t_type_node.
 
-    "! The fields of a type of the dictionary, as fields_of( ) lists the
-    "! declared ones
+    "! The fields of a node of a type of the dictionary, as fields_of( )
+    "! lists the declared ones
     CLASS-METHODS fields_of_ddic
       IMPORTING
-        descriptor TYPE REF TO cl_abap_datadescr
-        path       TYPE string
-        depth      TYPE i
+        nodes  TYPE z2ui5_cl_pdf_context=>ty_t_type_node
+        id     TYPE i
+        path   TYPE string
+        depth  TYPE i
       CHANGING
-        result     TYPE z2ui5_cl_pdf_form=>ty_t_field.
+        result TYPE z2ui5_cl_pdf_form=>ty_t_field.
 
     "! The length of a numeric text as type_of( ) names it - N18 -, 0 for any
     "! other type
@@ -300,13 +298,6 @@ CLASS z2ui5_cl_pdf_source DEFINITION
         type          TYPE string
       RETURNING
         VALUE(result) TYPE i.
-
-    "! A literal for a field of a type kind of the dictionary
-    CLASS-METHODS kind_literal
-      IMPORTING
-        kind          TYPE clike
-      RETURNING
-        VALUE(result) TYPE string.
 
     "! A literal for a field of a type of the language: `...`, 1, sy-datum
     CLASS-METHODS call_literal
@@ -740,12 +731,13 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
 
       WHEN OTHERS.
         " a type of the dictionary has its fields there
-        DATA(lo_ddic) = ddic( type ).
-        IF lo_ddic IS BOUND.
-          fields_of_ddic( EXPORTING descriptor = lo_ddic
-                                    path       = path
-                                    depth      = depth
-                          CHANGING  result     = result ).
+        DATA(lt_ddic) = ddic( type ).
+        IF lt_ddic IS NOT INITIAL.
+          fields_of_ddic( EXPORTING nodes  = lt_ddic
+                                    id     = 1
+                                    path   = path
+                                    depth  = depth
+                          CHANGING  result = result ).
           RETURN.
         ENDIF.
         INSERT VALUE #( path = path
@@ -757,77 +749,57 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
 
   METHOD fields_of_ddic.
 
-    DATA lo_structure TYPE REF TO cl_abap_structdescr.
-    DATA lo_table     TYPE REF TO cl_abap_tabledescr.
+    DATA ls_node  TYPE z2ui5_cl_pdf_context=>ty_s_type_node.
+    DATA ls_child TYPE z2ui5_cl_pdf_context=>ty_s_type_node.
+    DATA ls_field TYPE z2ui5_cl_pdf_context=>ty_s_type_node.
 
-    CASE descriptor->kind.
+    IF NOT line_exists( nodes[ id = id ] ).
+      RETURN.
+    ENDIF.
+    ls_node = nodes[ id = id ].
 
-      WHEN cl_abap_typedescr=>kind_struct.
+    CASE ls_node-kind.
+
+      WHEN `S`.
         IF depth >= 3.
           RETURN.
         ENDIF.
-        lo_structure ?= descriptor.
-        LOOP AT lo_structure->get_components( ) INTO DATA(ls_component).
-          IF ls_component-as_include = abap_true.
-            " the fields of an include are fields of the structure
-            fields_of_ddic( EXPORTING descriptor = ls_component-type
-                                      path       = path
-                                      depth      = depth
-                            CHANGING  result     = result ).
-          ELSE.
-            fields_of_ddic( EXPORTING descriptor = ls_component-type
-                                      path       = |{ path }-{ ls_component-name }|
-                                      depth      = depth + 1
-                            CHANGING  result     = result ).
-          ENDIF.
+        " the components of an include are the context's components of the
+        " structure already
+        LOOP AT nodes INTO ls_child WHERE parent = id.
+          fields_of_ddic( EXPORTING nodes  = nodes
+                                    id     = ls_child-id
+                                    path   = |{ path }-{ ls_child-name }|
+                                    depth  = depth + 1
+                          CHANGING  result = result ).
         ENDLOOP.
 
-      WHEN cl_abap_typedescr=>kind_table.
+      WHEN `T`.
         INSERT VALUE #( path = path
                         kind = z2ui5_cl_pdf_form=>cs_field_kind-table ) INTO TABLE result.
-        lo_table ?= descriptor.
-        DATA(lo_row) = lo_table->get_table_line_type( ).
-        IF lo_row->kind = cl_abap_typedescr=>kind_struct.
-          lo_structure ?= lo_row.
-          LOOP AT lo_structure->get_components( ) INTO ls_component WHERE as_include = abap_false.
-            INSERT VALUE #( path   = ls_component-name
+        LOOP AT nodes INTO ls_child WHERE parent = id AND kind = `S`.
+          LOOP AT nodes INTO ls_field WHERE parent = ls_child-id.
+            INSERT VALUE #( path   = ls_field-name
                             kind   = z2ui5_cl_pdf_form=>cs_field_kind-column
                             parent = path ) INTO TABLE result.
           ENDLOOP.
-        ENDIF.
+        ENDLOOP.
 
-      WHEN cl_abap_typedescr=>kind_elem.
+      WHEN `E`.
         INSERT VALUE #( path = path
                         kind = z2ui5_cl_pdf_form=>cs_field_kind-value ) INTO TABLE result.
 
     ENDCASE.
 
   ENDMETHOD.
-
   METHOD ddic.
-
-    DATA lo_type TYPE REF TO cl_abap_typedescr.
 
     IF is_name( name ) = abap_false OR c_builtin CS | { name } | OR numeric_length( name ) > 0.
       RETURN.
     ENDIF.
-    TRY.
-        cl_abap_typedescr=>describe_by_name( EXPORTING  p_name         = name
-                                             RECEIVING  p_descr_ref    = lo_type
-                                             EXCEPTIONS type_not_found = 1
-                                                        OTHERS         = 2 ).
-        IF sy-subrc = 0 AND lo_type IS BOUND
-            AND ( lo_type->kind = cl_abap_typedescr=>kind_elem
-               OR lo_type->kind = cl_abap_typedescr=>kind_struct
-               OR lo_type->kind = cl_abap_typedescr=>kind_table ).
-          result ?= lo_type.
-        ENDIF.
-      CATCH cx_root.
-        CLEAR result.
-    ENDTRY.
+    result = z2ui5_cl_pdf_context=>rtti_get_t_type_node_by_name( name ).
 
   ENDMETHOD.
-
   METHOD numeric_length.
 
     IF strlen( type ) >= 2 AND type(1) = `N`.
@@ -837,27 +809,6 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
         result = lv_digits.
       ENDIF.
     ENDIF.
-
-  ENDMETHOD.
-
-  METHOD kind_literal.
-
-    CASE kind.
-      WHEN cl_abap_typedescr=>typekind_int OR cl_abap_typedescr=>typekind_int1
-          OR cl_abap_typedescr=>typekind_int2 OR cl_abap_typedescr=>typekind_int8
-          OR cl_abap_typedescr=>typekind_packed OR cl_abap_typedescr=>typekind_float
-          OR cl_abap_typedescr=>typekind_decfloat16 OR cl_abap_typedescr=>typekind_decfloat34
-          OR cl_abap_typedescr=>typekind_num.
-        result = `1`.
-      WHEN cl_abap_typedescr=>typekind_date.
-        result = `sy-datum`.
-      WHEN cl_abap_typedescr=>typekind_time.
-        result = `sy-uzeit`.
-      WHEN cl_abap_typedescr=>typekind_char OR cl_abap_typedescr=>typekind_string.
-        result = '`...`'.
-      WHEN OTHERS.
-        CLEAR result.
-    ENDCASE.
 
   ENDMETHOD.
 
@@ -925,44 +876,12 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
       ENDIF.
       INSERT lv_type INTO TABLE lt_typed.
       IF resolve( declared = ls_declared
-                  type     = lv_type ) IS INITIAL AND ddic( lv_type ) IS NOT BOUND.
+                  type     = lv_type ) IS INITIAL AND ddic( lv_type ) IS INITIAL.
         INSERT VALUE #( type = `Information`
                         text = |{ lv_type } is no type of the class, and the system does not know it: { ls_typed-name } prints as one value.| )
                INTO TABLE result.
       ENDIF.
     ENDLOOP.
-
-  ENDMETHOD.
-
-  METHOD placeholders.
-
-    DATA lv_rest  TYPE string.
-    DATA lv_name  TYPE string.
-    DATA lv_open  TYPE i.
-    DATA lv_close TYPE i.
-
-    lv_rest = val.
-    DO.
-      lv_open = find( val = lv_rest
-                      sub = `{` ).
-      IF lv_open < 0.
-        EXIT.
-      ENDIF.
-      lv_close = find( val = lv_rest
-                       sub = `}`
-                       off = lv_open ).
-      IF lv_close < 0.
-        EXIT.
-      ENDIF.
-      lv_name = to_upper( condense( substring( val = lv_rest
-                                               off = lv_open + 1
-                                               len = lv_close - lv_open - 1 ) ) ).
-      IF lv_name IS NOT INITIAL AND NOT line_exists( result[ table_line = lv_name ] ).
-        INSERT lv_name INTO TABLE result.
-      ENDIF.
-      lv_rest = substring( val = lv_rest
-                           off = lv_close + 1 ).
-    ENDDO.
 
   ENDMETHOD.
 
@@ -1488,80 +1407,88 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD descriptor_of.
+  METHOD nodes_of.
 
-    DATA lt_component TYPE cl_abap_structdescr=>component_table.
-    DATA ls_component TYPE LINE OF cl_abap_structdescr=>component_table.
+    DATA ls_node TYPE z2ui5_cl_pdf_context=>ty_s_type_node.
+
+    ls_node-id     = lines( nodes ) + 1.
+    ls_node-parent = parent.
+    ls_node-name   = name.
 
     DATA(ls_type) = resolve( declared = declared
                              type     = type ).
     CASE ls_type-kind.
 
       WHEN cs_kind-structure.
+        ls_node-kind = `S`.
+        INSERT ls_node INTO TABLE nodes.
         IF depth < 4.
           LOOP AT declared-t_component INTO DATA(ls_declared) WHERE owner = ls_type-name.
-            IF ls_declared-type = `%REF` OR is_name( ls_declared-name ) = abap_false.
+            IF ls_declared-type = `%REF` OR is_name( ls_declared-name ) = abap_false
+                OR line_exists( nodes[ parent = ls_node-id
+                                       name   = ls_declared-name ] ).
               CONTINUE.
             ENDIF.
-            CLEAR ls_component.
-            ls_component-name = ls_declared-name.
-            ls_component-type = descriptor_of( declared = declared
-                                               type     = ls_declared-type
-                                               depth    = depth + 1 ).
-            INSERT ls_component INTO TABLE lt_component.
+            nodes_of( EXPORTING declared = declared
+                                type     = ls_declared-type
+                                depth    = depth + 1
+                                parent   = ls_node-id
+                                name     = ls_declared-name
+                      CHANGING  nodes    = nodes ).
           ENDLOOP.
         ENDIF.
-        " a structure without a component is none: a text stands in
-        IF lt_component IS INITIAL.
-          result = cl_abap_elemdescr=>get_string( ).
-        ELSE.
-          result = cl_abap_structdescr=>create( lt_component ).
-        ENDIF.
+        " a structure without a component is none: the context makes a text
 
       WHEN cs_kind-table.
-        result = cl_abap_tabledescr=>create( descriptor_of( declared = declared
-                                                            type     = ls_type-ref
-                                                            depth    = depth + 1 ) ).
+        ls_node-kind = `T`.
+        INSERT ls_node INTO TABLE nodes.
+        nodes_of( EXPORTING declared = declared
+                            type     = ls_type-ref
+                            depth    = depth + 1
+                            parent   = ls_node-id
+                            name     = ``
+                  CHANGING  nodes    = nodes ).
 
       WHEN OTHERS.
-        " a type of the dictionary, where the system has it
-        result = ddic( type ).
-        IF result IS BOUND.
-          RETURN.
+        ls_node-kind = `E`.
+        IF ddic( type ) IS NOT INITIAL.
+          " a type of the dictionary, where the system has it
+          ls_node-kind = `D`.
+          ls_node-type = type.
+        ELSEIF numeric_length( type ) > 0.
+          " a numeric text of its length
+          ls_node-type   = `N`.
+          ls_node-length = numeric_length( type ).
+        ELSE.
+          " a type of the language by its name; anything else - a type of
+          " another class, a data element of another system - prints as a
+          " text
+          CASE type.
+            WHEN `I` OR `INT8` OR `INT1` OR `INT2`.
+              ls_node-type = `I`.
+            WHEN `P` OR `DECFLOAT16` OR `DECFLOAT34` OR `F`.
+              ls_node-type     = `P`.
+              ls_node-length   = 8.
+              ls_node-decimals = 2.
+            WHEN `N`.
+              ls_node-type   = `N`.
+              ls_node-length = 10.
+            WHEN `D` OR `T`.
+              ls_node-type = type.
+            WHEN `X` OR `XSTRING`.
+              ls_node-type = `XSTRING`.
+            WHEN OTHERS.
+              ls_node-type = `STRING`.
+          ENDCASE.
         ENDIF.
-        " a numeric text of its length
-        IF numeric_length( type ) > 0.
-          result = cl_abap_elemdescr=>get_n( numeric_length( type ) ).
-          RETURN.
-        ENDIF.
-        " a type of the language by its name; anything else - a type of
-        " another class, a data element of another system - prints as a text
-        CASE type.
-          WHEN `I` OR `INT8` OR `INT1` OR `INT2`.
-            result = cl_abap_elemdescr=>get_i( ).
-          WHEN `P` OR `DECFLOAT16` OR `DECFLOAT34` OR `F`.
-            result = cl_abap_elemdescr=>get_p( p_length   = 8
-                                               p_decimals = 2 ).
-          WHEN `N`.
-            result = cl_abap_elemdescr=>get_n( 10 ).
-          WHEN `D`.
-            result = cl_abap_elemdescr=>get_d( ).
-          WHEN `T`.
-            result = cl_abap_elemdescr=>get_t( ).
-          WHEN `X` OR `XSTRING`.
-            result = cl_abap_elemdescr=>get_xstring( ).
-          WHEN OTHERS.
-            result = cl_abap_elemdescr=>get_string( ).
-        ENDCASE.
+        INSERT ls_node INTO TABLE nodes.
 
     ENDCASE.
 
   ENDMETHOD.
-
   METHOD sample_data.
 
-    DATA lt_component TYPE cl_abap_structdescr=>component_table.
-    DATA ls_component TYPE LINE OF cl_abap_structdescr=>component_table.
+    DATA lt_node TYPE z2ui5_cl_pdf_context=>ty_t_type_node.
 
     FIELD-SYMBOLS <data> TYPE any.
 
@@ -1569,23 +1496,25 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
     " made a structure of leaves the preview without data, not with a dump
     TRY.
         DATA(ls_declared) = declared( val ).
+        INSERT VALUE #( id   = 1
+                        kind = `S` ) INTO TABLE lt_node.
         LOOP AT ls_declared-t_attribute INTO DATA(ls_attribute).
           IF ls_attribute-type = `%REF` OR is_name( ls_attribute-name ) = abap_false
-              OR line_exists( lt_component[ name = ls_attribute-name ] ).
+              OR line_exists( lt_node[ parent = 1
+                                       name   = ls_attribute-name ] ).
             CONTINUE.
           ENDIF.
-          CLEAR ls_component.
-          ls_component-name = ls_attribute-name.
-          ls_component-type = descriptor_of( declared = ls_declared
-                                             type     = ls_attribute-type
-                                             depth    = 0 ).
-          INSERT ls_component INTO TABLE lt_component.
+          nodes_of( EXPORTING declared = ls_declared
+                              type     = ls_attribute-type
+                              depth    = 0
+                              parent   = 1
+                              name     = ls_attribute-name
+                    CHANGING  nodes    = lt_node ).
         ENDLOOP.
-        IF lt_component IS INITIAL.
+        IF NOT line_exists( lt_node[ parent = 1 ] ).
           RETURN.
         ENDIF.
-        DATA(lo_structure) = cl_abap_structdescr=>create( lt_component ).
-        CREATE DATA result TYPE HANDLE lo_structure.
+        result = z2ui5_cl_pdf_context=>rtti_create_data_by_nodes( lt_node ).
         ASSIGN result->* TO <data>.
         z2ui5_cl_pdf_form=>sample( CHANGING data = <data> ).
       CATCH cx_root.
@@ -1593,7 +1522,6 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
     ENDTRY.
 
   ENDMETHOD.
-
   METHOD call_literal.
 
     IF numeric_length( type ) > 0.
@@ -1607,7 +1535,7 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
         result = `sy-datum`.
       WHEN `T`.
         result = `sy-uzeit`.
-      WHEN `X` OR `XSTRING` OR `%REF`.
+      WHEN `X` OR `XSTRING` OR `%REF` OR `UTCLONG`.
         " bytes and references have no literal: left to the program
         CLEAR result.
       WHEN OTHERS.
@@ -1678,23 +1606,30 @@ CLASS z2ui5_cl_pdf_source IMPLEMENTATION.
 
       WHEN OTHERS.
         " a structure of the dictionary: its fields one by one
-        DATA(lo_ddic) = ddic( type ).
-        IF lo_ddic IS BOUND AND lo_ddic->kind = cl_abap_typedescr=>kind_struct.
-          DATA(lo_structure) = CAST cl_abap_structdescr( lo_ddic ).
-          LOOP AT lo_structure->components INTO DATA(ls_ddic).
-            lv_value = kind_literal( ls_ddic-type_kind ).
-            IF lv_value IS NOT INITIAL.
-              result = result && |{ target }-{ to_lower( ls_ddic-name ) } = { lv_value }.\n|.
-            ENDIF.
-          ENDLOOP.
-          RETURN.
-        ELSEIF lo_ddic IS BOUND AND lo_ddic->kind = cl_abap_typedescr=>kind_table.
-          result = |" { target }: the rows of { to_lower( type ) }\n|.
-          RETURN.
-        ELSEIF lo_ddic IS BOUND.
-          lv_value = kind_literal( lo_ddic->type_kind ).
-        ELSE.
+        DATA(lt_ddic) = ddic( type ).
+        IF lt_ddic IS INITIAL.
           lv_value = call_literal( type ).
+        ELSE.
+          DATA(ls_ddic) = lt_ddic[ 1 ].
+          CASE ls_ddic-kind.
+            WHEN `S`.
+              " its elementary components, those of an include among them
+              " (of a kind the context has no name for, none)
+              LOOP AT lt_ddic INTO DATA(ls_field) WHERE parent = ls_ddic-id AND kind = `E` AND type IS NOT INITIAL.
+                lv_value = call_literal( ls_field-type ).
+                IF lv_value IS NOT INITIAL.
+                  result = result && |{ target }-{ to_lower( ls_field-name ) } = { lv_value }.\n|.
+                ENDIF.
+              ENDLOOP.
+              RETURN.
+            WHEN `T`.
+              result = |" { target }: the rows of { to_lower( type ) }\n|.
+              RETURN.
+            WHEN OTHERS.
+              IF ls_ddic-type IS NOT INITIAL.
+                lv_value = call_literal( ls_ddic-type ).
+              ENDIF.
+          ENDCASE.
         ENDIF.
         IF lv_value IS NOT INITIAL.
           result = |{ target } = { lv_value }.\n|.
