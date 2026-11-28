@@ -63,6 +63,14 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS export_for_702            FOR TESTING RAISING cx_static_check.
     METHODS draft_is_stored           FOR TESTING RAISING cx_static_check.
     METHODS draft_comes_back          FOR TESTING RAISING cx_static_check.
+    METHODS text_conditions_and_more  FOR TESTING RAISING cx_static_check.
+    METHODS barcode_symbology         FOR TESTING RAISING cx_static_check.
+    METHODS table_sums_and_lines      FOR TESTING RAISING cx_static_check.
+    METHODS block_per_row             FOR TESTING RAISING cx_static_check.
+    METHODS header_footer_areas       FOR TESTING RAISING cx_static_check.
+    METHODS field_with_a_format       FOR TESTING RAISING cx_static_check.
+    METHODS background_and_font       FOR TESTING RAISING cx_static_check.
+    METHODS archive_and_e_invoice     FOR TESTING RAISING cx_static_check.
 
     "! The position of a field in the list of the data fields, 0 for none
     METHODS field_index
@@ -1238,6 +1246,206 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->event( val   = `DRAFT`
                     t_arg = VALUE #( ( `no class at all` ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = `PDF Form Editor: zcl_not_here` act = mo_test->model( `/MV_TITLE` ) ).
+  ENDMETHOD.
+
+  METHOD text_conditions_and_more.
+    " a text printed only with a field filled, with markup, a bookmark
+    DATA(lv_text) = first_of( z2ui5_cl_pdf_form=>cs_type-text ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE #( ( |{ lv_text - 1 }| ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/CONDITION` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/MARKUP` ) ).
+    mo_test->set_model( path = `/MS_EDIT/CONDITION`
+                        val  = ` VBELN ` ).
+    mo_test->set_model( path = `/MS_EDIT/MARKUP`
+                        val  = abap_true ).
+    mo_test->set_model( path = `/MS_EDIT/BOOKMARK`
+                        val  = 1 ).
+    mo_test->set_model( path = `/MS_EDIT/ALIGN`
+                        val  = `J` ).
+    mo_test->event( `APPLY` ).
+    DATA(ls_now1) = form( ).
+    DATA(ls_element) = ls_now1-t_element[ lv_text ].
+    cl_abap_unit_assert=>assert_equals( exp = `VBELN` act = ls_element-condition ).
+    cl_abap_unit_assert=>assert_true( ls_element-markup ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = ls_element-bookmark ).
+    cl_abap_unit_assert=>assert_equals( exp = `J` act = ls_element-align ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( |/MT_LIST/{ lv_text - 1 }/INFO| ) CS `if VBELN` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `None` act = mo_test->model( |/MT_LIST/{ lv_text - 1 }/STATE| ) ).
+
+    " a field the class does not have is marked as the placeholders are
+    mo_test->set_model( path = `/MS_EDIT/CONDITION`
+                        val  = `!NOPE` ).
+    mo_test->event( `APPLY` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Warning` act = mo_test->model( |/MT_LIST/{ lv_text - 1 }/STATE| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( |/MT_LIST/{ lv_text - 1 }/STATUS| ) CS `condition !NOPE` ) ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+  ENDMETHOD.
+
+  METHOD barcode_symbology.
+    mo_test->event( `NEW` ).
+    mo_test->event( `ADD_BARCODE` ).
+    " Code 128 is what a barcode without a symbology is
+    cl_abap_unit_assert=>assert_equals( exp = `CODE128` act = mo_test->model( `/MS_EDIT/SYMBOLOGY` ) ).
+    mo_test->set_model( path = `/MS_EDIT/SYMBOLOGY`
+                        val  = `QR` ).
+    mo_test->set_model( path = `/MS_EDIT/TEXT`
+                        val  = `https://abap2ui5.github.io` ).
+    mo_test->event( `APPLY` ).
+    DATA(ls_now2) = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `QR` act = ls_now2-t_element[ 1 ]-symbology ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MT_LIST/0/INFO` ) CS `QR` ) ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MV_PREVIEW` ) CS `data:application/pdf;base64,` ) ).
+    mo_test->set_model( path = `/MS_EDIT/SYMBOLOGY`
+                        val  = `CODE128` ).
+    mo_test->event( `APPLY` ).
+    DATA(ls_now3) = form( ).
+    cl_abap_unit_assert=>assert_initial( ls_now3-t_element[ 1 ]-symbology ).
+  ENDMETHOD.
+
+  METHOD table_sums_and_lines.
+    DATA(lv_table) = first_of( z2ui5_cl_pdf_form=>cs_type-table ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE #( ( |{ lv_table - 1 }| ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `GRID` act = mo_test->model( `/MS_EDIT/BORDER` ) ).
+    mo_test->set_model( path = `/MS_EDIT/SUM`
+                        val  = `lfimg, lfimg posnr` ).
+    mo_test->set_model( path = `/MS_EDIT/BORDER`
+                        val  = `ROWS` ).
+    mo_test->set_model( path = `/MS_EDIT/ZEBRA`
+                        val  = `F2F2F2` ).
+    mo_test->set_model( path = `/MS_EDIT/CARRY`
+                        val  = abap_true ).
+    mo_test->event( `APPLY` ).
+    DATA(ls_now4) = form( ).
+    DATA(ls_options) = ls_now4-t_element[ lv_table ]-options.
+    cl_abap_unit_assert=>assert_equals( exp = VALUE string_table( ( `LFIMG` ) ( `POSNR` ) ) act = ls_options-t_sum ).
+    cl_abap_unit_assert=>assert_equals( exp = `ROWS` act = ls_options-border ).
+    cl_abap_unit_assert=>assert_equals( exp = `F2F2F2` act = ls_options-zebra ).
+    cl_abap_unit_assert=>assert_true( ls_options-carry ).
+    cl_abap_unit_assert=>assert_equals( exp = `LFIMG, POSNR` act = mo_test->model( `/MS_EDIT/SUM` ) ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+  ENDMETHOD.
+
+  METHOD block_per_row.
+    " a block element takes the first table of the class; a text in it
+    " names the components of a row
+    mo_test->event( `NEW` ).
+    mo_test->event( `ADD_REPEAT` ).
+    DATA(ls_form) = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `REPEAT` act = ls_form-t_element[ 1 ]-type ).
+    cl_abap_unit_assert=>assert_equals( exp = `T_ITEMS` act = ls_form-t_element[ 1 ]-source ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/ROWS` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/BLOCK` ) ).
+    mo_test->event( `ADD_TEXT` ).
+    mo_test->set_model( path = `/MS_EDIT/TEXT`
+                        val  = `{POSNR} {ARKTX}` ).
+    mo_test->set_model( path = `/MS_EDIT/BLOCK`
+                        val  = ls_form-t_element[ 1 ]-name ).
+    mo_test->event( `APPLY` ).
+    " the components of the row are no unknown names
+    cl_abap_unit_assert=>assert_equals( exp = `None` act = mo_test->model( `/MT_LIST/1/STATE` ) ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+    " a block nobody repeats is
+    mo_test->set_model( path = `/MS_EDIT/BLOCK`
+                        val  = `NOWHERE` ).
+    mo_test->event( `APPLY` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Warning` act = mo_test->model( `/MT_LIST/1/STATE` ) ).
+  ENDMETHOD.
+
+  METHOD header_footer_areas.
+    mo_test->set_model( path = `/MS_HEAD/HEADER_LEFT`
+                        val  = `{NAME}` ).
+    mo_test->set_model( path = `/MS_HEAD/FOOTER_RIGHT`
+                        val  = `{page} / {pages}` ).
+    mo_test->set_model( path = `/MS_HEAD/FIRST_PAGE`
+                        val  = abap_true ).
+    mo_test->set_model( path = `/MS_HEAD/FIRST_HEADER_CENTER`
+                        val  = `Delivery` ).
+    mo_test->set_model( path = `/MS_HEAD/SPACE_AFTER`
+                        val  = `2` ).
+    mo_test->set_model( path = `/MS_HEAD/KEEP_LINES`
+                        val  = 2 ).
+    mo_test->event( `APPLY` ).
+    DATA(ls_form) = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `{NAME}` act = ls_form-header_area-left ).
+    cl_abap_unit_assert=>assert_equals( exp = `{page} / {pages}` act = ls_form-footer_area-right ).
+    cl_abap_unit_assert=>assert_true( ls_form-first_page ).
+    cl_abap_unit_assert=>assert_equals( exp = `Delivery` act = ls_form-header_first-center ).
+    cl_abap_unit_assert=>assert_equals( exp = 2 act = ls_form-space_after ).
+    cl_abap_unit_assert=>assert_equals( exp = 2 act = ls_form-keep_lines ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+    " the export reads them again
+    DATA(ls_read) = z2ui5_cl_pdf_form=>parse( z2ui5_cl_pdf_source=>form_text(
+                        CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->code( ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Delivery` act = ls_read-header_first-center ).
+  ENDMETHOD.
+
+  METHOD field_with_a_format.
+    DATA(lv_text) = first_of( z2ui5_cl_pdf_form=>cs_type-text ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE #( ( |{ lv_text - 1 }| ) ) ).
+    mo_test->set_model( path = `/MS_EDIT/TEXT`
+                        val  = `Shipped: ` ).
+    mo_test->event( `APPLY` ).
+    " the format is chosen above the list of the fields
+    mo_test->set_model( path = `/MV_TAB`
+                        val  = `FIELDS` ).
+    mo_test->event( `TAB` ).
+    mo_test->set_model( path = `/MV_FIELD_FORMAT`
+                        val  = `date` ).
+    DATA(lv_field) = field_index( path = `VBELN`
+                                  kind = `VALUE` ).
+    mo_test->event( val   = `FIELD`
+                    t_arg = VALUE #( ( |{ lv_field - 1 }| ) ) ).
+    DATA(ls_now5) = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `Shipped: {VBELN:date}` act = ls_now5-t_element[ lv_text ]-text ).
+  ENDMETHOD.
+
+  METHOD background_and_font.
+    " a PDF as the background of every page; a file that is none is refused
+    DATA(lv_letterhead) = z2ui5_cl_pdf_form=>render( z2ui5_cl_pdf_form=>new_form( ) ).
+    mo_test->set_model( path = `/MV_UPLOAD`
+                        val  = |data:application/pdf;base64,{ z2ui5_cl_pdf_context=>conv_encode_x_base64( lv_letterhead ) }| ).
+    mo_test->set_model( path = `/MV_UPLOAD_NAME`
+                        val  = `letterhead.pdf` ).
+    mo_test->event( `BACKGROUND_UPLOAD` ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+    DATA(ls_now6) = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_letterhead act = ls_now6-background ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_HEAD/HAS_BACKGROUND` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MV_PREVIEW` ) CS `data:application/pdf;base64,` ) ).
+
+    mo_test->set_model( path = `/MV_UPLOAD`
+                        val  = `data:font/ttf;base64,AAEC` ).
+    mo_test->set_model( path = `/MV_UPLOAD_NAME`
+                        val  = `broken.ttf` ).
+    mo_test->event( `FONT_UPLOAD` ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( mo_test->messages( ) ) ).
+    DATA(ls_now7) = form( ).
+    cl_abap_unit_assert=>assert_initial( ls_now7-fallback_font ).
+
+    mo_test->event( `BACKGROUND_CLEAR` ).
+    DATA(ls_now8) = form( ).
+    cl_abap_unit_assert=>assert_initial( ls_now8-background ).
+    " and what is not on screen survives a roundtrip of something else
+    mo_test->event( `APPLY` ).
+    DATA(ls_now9) = form( ).
+    cl_abap_unit_assert=>assert_initial( ls_now9-background ).
+  ENDMETHOD.
+
+  METHOD archive_and_e_invoice.
+    " PDF/A without a font of its own is refused when it prints, and the
+    " export shows how an e-invoice is attached
+    mo_test->set_model( path = `/MS_HEAD/PDFA`
+                        val  = abap_true ).
+    mo_test->event( `APPLY` ).
+    DATA(ls_now10) = form( ).
+    cl_abap_unit_assert=>assert_true( ls_now10-pdfa ).
+    mo_test->event( `CODE` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MV_CALL` ) CS `attach_invoice( lv_invoice_xml )` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( mo_test->model( `/MV_CALL_CLASSIC` ) CS `attach_invoice` ) ).
   ENDMETHOD.
 
 ENDCLASS.

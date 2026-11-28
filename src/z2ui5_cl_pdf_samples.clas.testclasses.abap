@@ -148,9 +148,6 @@ CLASS ltcl_samples IMPLEMENTATION.
                                          msg = ls_sample-id ).
       ASSIGN lr_data->* TO FIELD-SYMBOL(<data>).
 
-      cl_abap_unit_assert=>assert_initial( act = z2ui5_cl_pdf_form=>unknown( val    = ls_form
-                                                                            fields = lt_field )
-                                           msg = ls_sample-id ).
 
       DATA(lt_text) = VALUE string_table( ( ls_form-header ) ( ls_form-footer ) ).
       LOOP AT ls_form-t_element ASSIGNING FIELD-SYMBOL(<element>).
@@ -171,6 +168,11 @@ CLASS ltcl_samples IMPLEMENTATION.
               msg = |{ ls_sample-id }: { lv_source }-{ <column>-name }| ).
         ENDLOOP.
       ENDLOOP.
+
+      " nothing the form names that the class does not declare
+      cl_abap_unit_assert=>assert_initial( act = z2ui5_cl_pdf_form=>check( val  = ls_form
+                                                                          data = <data> )
+                                           msg = ls_sample-id ).
 
       " a placeholder that is no field stays as it is written
       LOOP AT lt_text INTO DATA(lv_text).
