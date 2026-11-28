@@ -1,6 +1,7 @@
 {
   "master": "abap-util/abap-util",
-  "commit": "96119f66c1fe7ee1e2a0e0b4276a15ca3b9b3ecc",
+  "branch": "702",
+  "commit": "0d6b21ac3d91d68e02b43fa93139ba5706f7bedc",
   "rename": [
     ["z2ui5_cl_pdf_context", "zabaputil_cl_util_context"],
     ["z2ui5_cx_pdf_error", "zabaputil_cx_util_error"],

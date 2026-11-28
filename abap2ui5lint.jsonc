@@ -41,7 +41,12 @@
     // house style - the one AGENTS.md documents and abap2UI5, samples and
     // samples-controls are written in - and `npm run fix` applies it.
     // Drop the line if your project settles on a different layout.
-    "chain-house-layout": { "severity": "warning" }
+    "chain-house-layout": { "severity": "warning" },
+    // The source is 7.02: xsdbool( ) and the predicative method call
+    // (IF client->check_on_init( ).) came with 7.40 - boolc( ) and
+    // IS NOT INITIAL are what 7.02 has, and what the downport writes
+    "boolc-instead-of-xsdbool": false,
+    "lifecycle-is-initial": false
   },
 
   // Lowest severity that fails the run: error | warning | hint | never.

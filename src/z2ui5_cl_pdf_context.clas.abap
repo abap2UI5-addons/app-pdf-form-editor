@@ -39,7 +39,7 @@ CLASS z2ui5_cl_pdf_context DEFINITION
         v TYPE string,
       END OF ty_s_name_value.
 
-    TYPES ty_t_name_value TYPE STANDARD TABLE OF ty_s_name_value WITH EMPTY KEY.
+    TYPES ty_t_name_value TYPE STANDARD TABLE OF ty_s_name_value WITH DEFAULT KEY.
 
     TYPES:
       BEGIN OF ty_s_msg,
@@ -54,7 +54,7 @@ CLASS z2ui5_cl_pdf_context DEFINITION
         timestampl TYPE timestampl,
         t_meta     TYPE ty_t_name_value,
       END OF ty_s_msg,
-      ty_t_msg TYPE STANDARD TABLE OF ty_s_msg WITH EMPTY KEY.
+      ty_t_msg TYPE STANDARD TABLE OF ty_s_msg WITH DEFAULT KEY.
 
     CLASS-METHODS msg_get_t
       IMPORTING
@@ -140,7 +140,7 @@ CLASS z2ui5_cl_pdf_context DEFINITION
         decimals TYPE i,
       END OF ty_s_type_node.
 
-    TYPES ty_t_type_node TYPE STANDARD TABLE OF ty_s_type_node WITH EMPTY KEY.
+    TYPES ty_t_type_node TYPE STANDARD TABLE OF ty_s_type_node WITH DEFAULT KEY.
 
     "! A type of the dictionary - a data element, a structure, a table type
     "! - or of a class (ZCL_X=>TY_S_ROW) as nodes. The components of an
@@ -219,7 +219,7 @@ CLASS z2ui5_cl_pdf_context DEFINITION
         date     TYPE d,
       END OF ty_s_gs1.
 
-    TYPES ty_t_gs1 TYPE STANDARD TABLE OF ty_s_gs1 WITH EMPTY KEY.
+    TYPES ty_t_gs1 TYPE STANDARD TABLE OF ty_s_gs1 WITH DEFAULT KEY.
 
     "! Builds a GS1 element string from AI/value pairs - the inverse of
     "! barcode_gs1_parse. A group separator is inserted after every
@@ -380,7 +380,7 @@ CLASS z2ui5_cl_pdf_context DEFINITION
       RETURNING
         VALUE(result) TYPE xstring.
 
-    TYPES ty_t_codepoint TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+    TYPES ty_t_codepoint TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
 
     "! The Unicode code points of a text, one row per character. A
     "! character outside the Basic Multilingual Plane, which a string
@@ -659,7 +659,7 @@ CLASS z2ui5_cl_pdf_context DEFINITION
         check    TYPE abap_bool,
       END OF ty_s_gs1_rule.
 
-    TYPES ty_t_gs1_rule TYPE STANDARD TABLE OF ty_s_gs1_rule WITH EMPTY KEY.
+    TYPES ty_t_gs1_rule TYPE STANDARD TABLE OF ty_s_gs1_rule WITH DEFAULT KEY.
 
     CLASS-DATA gt_gs1_rule TYPE ty_t_gs1_rule.
 
@@ -766,6 +766,7 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD c_trim.
+      DATA lv_before LIKE result.
 
     result = val.
     " spaces and tabs alternate at either end (`\t \tx`) - one pass of each
@@ -774,7 +775,8 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     " standing. Every pass that changes something shortens the string, so
     " the loop ends
     DO.
-      DATA(lv_before) = result.
+
+      lv_before = result.
       result = shift_left( shift_right( result ) ).
       result = shift_right( val = result
                             sub = cv_char_util_horizontal_tab ).
@@ -816,9 +818,11 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     " back the object already in hand - or fail for a local include type
     " whose absolute name does not resolve, where the direct cast cannot
     DATA sdescr TYPE REF TO cl_abap_structdescr.
+        DATA lx_cast TYPE REF TO cx_sy_move_cast_error.
     TRY.
         sdescr ?= type.
-      CATCH cx_sy_move_cast_error INTO DATA(lx_cast).
+
+      CATCH cx_sy_move_cast_error INTO lx_cast.
         RAISE EXCEPTION TYPE z2ui5_cx_pdf_error
           EXPORTING
             val      = |Include type '{ type->absolute_name }' is not a structure|
@@ -830,6 +834,11 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD expand_components.
+    DATA temp218 LIKE LINE OF val.
+    DATA lr_comp LIKE REF TO temp218.
+        DATA lt_include TYPE abap_component_tab.
+          DATA temp219 LIKE LINE OF lt_include.
+          DATA lr_include LIKE REF TO temp219.
 
     " see the declaration: bounded so a cyclic include chain surfaces as a
     " readable error instead of a stack-overflow dump. 16 nested include
@@ -840,16 +849,21 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
           val = `RTTI_INCLUDE_RECURSION - include expansion exceeded 16 levels (cyclic include?)`.
     ENDIF.
 
-    LOOP AT val REFERENCE INTO DATA(lr_comp).
+
+
+    LOOP AT val REFERENCE INTO lr_comp.
       IF lr_comp->as_include = abap_true.
         " INCLUDE ... RENAMING WITH SUFFIX: the structure's components are
         " named <component><suffix>, and every nested level adds its own -
         " the bare include names do not exist on the structure, so a
         " binding path or ASSIGN COMPONENT built from them fails
-        DATA(lt_include) = rtti_get_t_attri_by_include( type  = lr_comp->type
+
+        lt_include = rtti_get_t_attri_by_include( type  = lr_comp->type
                                                         depth = depth + 1 ).
         IF lr_comp->suffix IS NOT INITIAL.
-          LOOP AT lt_include REFERENCE INTO DATA(lr_include).
+
+
+          LOOP AT lt_include REFERENCE INTO lr_include.
             lr_include->name = lr_include->name && lr_comp->suffix.
           ENDLOOP.
         ENDIF.
@@ -864,6 +878,7 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
   METHOD rtti_get_t_attri_by_oref.
 
     DATA lo_descr TYPE REF TO cl_abap_typedescr.
+    DATA temp220 TYPE REF TO cl_abap_classdescr.
 
     " describe_by_object_ref raises the classic exception REFERENCE_IS_INITIAL
     " for an initial reference - called functionally that is a runtime error no
@@ -877,7 +892,9 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
         EXPORTING
           val = `RTTI_REFERENCE_IS_INITIAL`.
     ENDIF.
-    result = CAST cl_abap_classdescr( lo_descr )->attributes.
+
+    temp220 ?= lo_descr.
+    result = temp220->attributes.
 
   ENDMETHOD.
 
@@ -887,6 +904,11 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     DATA lo_type          TYPE REF TO cl_abap_typedescr.
     " declared, not CONV string( ) - see error_get_attributes
     DATA lv_absolute_name TYPE string.
+        DATA temp221 TYPE REF TO cl_abap_structdescr.
+        DATA temp222 TYPE REF TO cl_abap_structdescr.
+        DATA temp674 TYPE REF TO cl_abap_tabledescr.
+    FIELD-SYMBOLS <ls_attri_cache> TYPE z2ui5_cl_pdf_context=>ty_s_attri_cache.
+      DATA temp223 TYPE z2ui5_cl_pdf_context=>ty_s_attri_cache.
 
     " describe_by_data never fails for a data object, and the reference case
     " is the one branch. The fallback chain that used to sit here - a second
@@ -909,9 +931,15 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
     CASE lo_type->kind.
       WHEN cl_abap_typedescr=>kind_struct.
-        lo_struct = CAST #( lo_type ).
+
+        temp221 ?= lo_type.
+        lo_struct = temp221.
       WHEN cl_abap_typedescr=>kind_table.
-        lo_struct = CAST #( CAST cl_abap_tabledescr( lo_type )->get_table_line_type( ) ).
+
+
+        temp674 ?= lo_type.
+        temp222 ?= temp674->get_table_line_type( ).
+        lo_struct = temp222.
       WHEN OTHERS.
         lo_struct ?= lo_type.
     ENDCASE.
@@ -919,7 +947,8 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     " descriptor instances are singletons per type, so the identity check
     " guards against absolute names reused by other (local/anonymous) types
     lv_absolute_name = lo_struct->absolute_name.
-    ASSIGN mt_attri_cache[ absolute_name = lv_absolute_name ] TO FIELD-SYMBOL(<ls_attri_cache>).
+
+    READ TABLE mt_attri_cache WITH KEY absolute_name = lv_absolute_name ASSIGNING <ls_attri_cache>.
     IF <ls_attri_cache> IS ASSIGNED AND <ls_attri_cache>-o_struct = lo_struct.
       result = <ls_attri_cache>-t_attri.
       RETURN.
@@ -931,9 +960,12 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
       <ls_attri_cache>-o_struct = lo_struct.
       <ls_attri_cache>-t_attri  = result.
     ELSE.
-      INSERT VALUE #( absolute_name = lv_absolute_name
-                      o_struct      = lo_struct
-                      t_attri       = result ) INTO TABLE mt_attri_cache.
+
+      CLEAR temp223.
+      temp223-absolute_name = lv_absolute_name.
+      temp223-o_struct = lo_struct.
+      temp223-t_attri = result.
+      INSERT temp223 INTO TABLE mt_attri_cache.
     ENDIF.
 
   ENDMETHOD.
@@ -976,15 +1008,19 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD rtti_check_printable.
+    DATA lv_type_kind TYPE string.
+    DATA temp9 TYPE xsdboolean.
 
     IF rtti_check_clike( val ) = abap_true.
       result = abap_true.
       RETURN.
     ENDIF.
 
-    DATA(lv_type_kind) = rtti_get_type_kind( val ).
-    result = xsdbool( lv_type_kind = cl_abap_datadescr=>typekind_hex
-                      OR rtti_check_typekind_number( lv_type_kind ) = abap_true ).
+
+    lv_type_kind = rtti_get_type_kind( val ).
+
+    temp9 = boolc( lv_type_kind = cl_abap_datadescr=>typekind_hex OR rtti_check_typekind_number( lv_type_kind ) = abap_true ).
+    result = temp9.
 
   ENDMETHOD.
 
@@ -1046,18 +1082,25 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     DATA lv_name TYPE string.
 
     FIELD-SYMBOLS <comp> TYPE any.
+        DATA lt_attri TYPE abap_attrdescr_tab.
+    DATA temp256 LIKE LINE OF lt_attri.
+    DATA lr_attri LIKE REF TO temp256.
+      DATA temp257 TYPE z2ui5_cl_pdf_context=>ty_s_name_value.
 
     IF val IS NOT BOUND.
       RETURN.
     ENDIF.
 
     TRY.
-        DATA(lt_attri) = rtti_get_t_attri_by_oref( val ).
+
+        lt_attri = rtti_get_t_attri_by_oref( val ).
       CATCH cx_root.
         RETURN.
     ENDTRY.
 
-    LOOP AT lt_attri REFERENCE INTO DATA(lr_attri) "#EC CI_SORTSEQ
+
+
+    LOOP AT lt_attri REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE visibility  = cv_objectdescr_public
            AND is_constant = abap_false
            AND is_class    = abap_false.
@@ -1085,8 +1128,11 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
         CONTINUE.
       ENDIF.
 
-      INSERT VALUE #( n = lv_name
-                      v = c_trim( |{ <comp> }| ) ) INTO TABLE result.
+
+      CLEAR temp257.
+      temp257-n = lv_name.
+      temp257-v = c_trim( |{ <comp> }| ).
+      INSERT temp257 INTO TABLE result.
     ENDLOOP.
 
   ENDMETHOD.
@@ -1271,17 +1317,44 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     DATA lv_length    TYPE i.
     DATA lv_type      TYPE string.
 
-    IF NOT line_exists( val[ id = id ] ).
+    DATA temp259 LIKE sy-subrc.
+    DATA temp260 LIKE sy-subrc.
+    FIELD-SYMBOLS <temp261> LIKE LINE OF val.
+    DATA temp262 LIKE sy-tabix.
+          DATA temp263 TYPE string.
+          DATA temp676 LIKE sy-subrc.
+          DATA temp677 LIKE sy-subrc.
+    temp260 = sy-subrc.
+    READ TABLE val WITH KEY id = id TRANSPORTING NO FIELDS.
+    temp259 = sy-subrc.
+    sy-subrc = temp260.
+    IF NOT temp259 = 0.
       result = cl_abap_elemdescr=>get_string( ).
       RETURN.
     ENDIF.
-    ls_node = val[ id = id ].
+
+
+    temp262 = sy-tabix.
+    READ TABLE val WITH KEY id = id ASSIGNING <temp261>.
+    sy-tabix = temp262.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_node = <temp261>.
 
     CASE ls_node-kind.
 
       WHEN `S`.
         LOOP AT val INTO ls_child WHERE parent = ls_node-id.
-          IF ls_child-name IS INITIAL OR line_exists( lt_component[ name = to_upper( ls_child-name ) ] ).
+
+          temp263 = to_upper( ls_child-name ).
+
+
+          temp677 = sy-subrc.
+          READ TABLE lt_component WITH KEY name = temp263 TRANSPORTING NO FIELDS.
+          temp676 = sy-subrc.
+          sy-subrc = temp677.
+          IF ls_child-name IS INITIAL OR temp676 = 0.
             CONTINUE.
           ENDIF.
           CLEAR ls_component.
@@ -1383,13 +1456,27 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD c_pad_left.
+    DATA lv_missing TYPE i.
+    DATA temp311 TYPE string.
+    DATA temp681 TYPE string.
+    DATA lv_pad LIKE temp681.
     result = val.
-    DATA(lv_missing) = len - strlen( result ).
+
+    lv_missing = len - strlen( result ).
     IF lv_missing <= 0.
       RETURN.
     ENDIF.
     " pad is TYPE c - space value would be trimmed by && (same as c_pad_right fix)
-    DATA(lv_pad) = COND string( WHEN pad IS INITIAL THEN ` ` ELSE CONV #( pad ) ).
+
+    temp311 = pad.
+
+    IF pad IS INITIAL.
+      temp681 = ` `.
+    ELSE.
+      temp681 = temp311.
+    ENDIF.
+
+    lv_pad = temp681.
     " exactly the missing characters, also for a pad of several characters
     result = substring( val = repeat( val = lv_pad
                                       occ = lv_missing )
@@ -1575,6 +1662,7 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     DATA lv_uuid      TYPE c LENGTH 32.
     DATA lv_classname TYPE string.
     DATA lv_fm        TYPE string.
+        DATA lx_uuid TYPE REF TO cx_root.
 
     TRY.
 
@@ -1606,7 +1694,8 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
         result = lv_uuid.
 
-      CATCH cx_root INTO DATA(lx_uuid).
+
+      CATCH cx_root INTO lx_uuid.
         " both UUID mechanisms failed - raise the framework exception so the
         " consumer's single top-level catch can turn it into a handled error.
         " ASSERT would raise the uncatchable ASSERTION_FAILED and bypass that
@@ -1630,11 +1719,19 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD msg_get_internal.
+        FIELD-SYMBOLS <tab> TYPE ANY TABLE.
+        DATA lt_attri TYPE abap_component_tab.
+        DATA temp345 TYPE ty_s_msg.
+        DATA ls_result LIKE temp345.
+        DATA temp346 LIKE LINE OF lt_attri.
+        DATA ls_attri LIKE REF TO temp346.
+          FIELD-SYMBOLS <comp> TYPE any.
+          DATA temp347 TYPE z2ui5_cl_pdf_context=>ty_s_msg.
 
     CASE rtti_get_type_kind( val ).
 
       WHEN cl_abap_datadescr=>typekind_table.
-        FIELD-SYMBOLS <tab> TYPE ANY TABLE.
+
         " guarded like data_render_tab and data_get_headline - handing an
         " UNASSIGNED symbol to the method below is a GETWA_NOT_ASSIGNED
         " dump. No messages then, which is what "nothing in here is a
@@ -1656,11 +1753,18 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
           RETURN.
         ENDIF.
 
-        DATA(lt_attri) = rtti_get_t_attri_by_any( val ).
 
-        DATA(ls_result) = VALUE ty_s_msg( ).
-        LOOP AT lt_attri REFERENCE INTO DATA(ls_attri).
-          ASSIGN COMPONENT ls_attri->name OF STRUCTURE val TO FIELD-SYMBOL(<comp>).
+        lt_attri = rtti_get_t_attri_by_any( val ).
+
+
+        CLEAR temp345.
+
+        ls_result = temp345.
+
+
+        LOOP AT lt_attri REFERENCE INTO ls_attri.
+
+          ASSIGN COMPONENT ls_attri->name OF STRUCTURE val TO <comp>.
           IF sy-subrc <> 0.
             CONTINUE.
           ENDIF.
@@ -1705,14 +1809,24 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
         " skip an empty character value like the struct branch does -
         " otherwise msg_get_t's val2 fallback can never take over and the
         " caller renders a message box with blank text
-        IF rtti_check_clike( val ) AND val IS NOT INITIAL.
-          INSERT VALUE #( text = val ) INTO TABLE result.
+        IF rtti_check_clike( val ) IS NOT INITIAL AND val IS NOT INITIAL.
+
+          CLEAR temp347.
+          temp347-text = val.
+          INSERT temp347 INTO TABLE result.
         ENDIF.
     ENDCASE.
 
   ENDMETHOD.
 
   METHOD msg_get_by_oref.
+        DATA temp348 TYPE REF TO cx_root.
+        DATA lx LIKE temp348.
+        DATA temp349 TYPE z2ui5_cl_pdf_context=>ty_s_msg.
+    DATA obj TYPE REF TO object.
+    DATA lr_tab TYPE REF TO data.
+    FIELD-SYMBOLS <tab> TYPE any.
+    DATA temp350 TYPE z2ui5_cl_pdf_context=>ty_s_msg.
 
     " four shapes, tried in turn and each on its own level - the nested
     " TRY/CATCH pyramid this used to be carried the attribute mapping twice,
@@ -1722,18 +1836,24 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
     " 1. an exception: its text, and its public attributes over it
     TRY.
-        DATA(lx) = CAST cx_root( val ).
+
+        temp348 ?= val.
+
+        lx = temp348.
+
+        CLEAR temp349.
+        temp349-type = `E`.
+        temp349-text = lx->get_text( ).
         INSERT msg_get_by_oref_attri( io_obj = lx
-                                      is_msg = VALUE #( type = `E`
-                                                        text = lx->get_text( ) ) ) INTO TABLE result.
+                                      is_msg = temp349 ) INTO TABLE result.
         RETURN.
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
 
-    DATA obj TYPE REF TO object.
+
     obj = val.
-    DATA lr_tab TYPE REF TO data.
-    FIELD-SYMBOLS <tab> TYPE any.
+
+
 
     " 2. an application log (IF_BALI_LOG)
     TRY.
@@ -1760,8 +1880,10 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     ENDTRY.
 
     " 4. any object: whatever public attributes carry a message part
+
+    CLEAR temp350.
     INSERT msg_get_by_oref_attri( io_obj = obj
-                                  is_msg = VALUE #( ) ) INTO TABLE result.
+                                  is_msg = temp350 ) INTO TABLE result.
 
   ENDMETHOD.
 
@@ -1822,9 +1944,20 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
   METHOD check_is_rap_struct.
 
-    DATA(lt_attri) = rtti_get_t_attri_by_any( val ).
+    DATA lt_attri TYPE abap_component_tab.
+    DATA temp351 LIKE LINE OF lt_attri.
+    DATA ls_attri LIKE REF TO temp351.
+          DATA temp352 TYPE REF TO cl_abap_tabledescr.
+          DATA lo_line TYPE REF TO cl_abap_datadescr.
+          DATA temp353 TYPE REF TO cl_abap_structdescr.
+          DATA lt_comps TYPE abap_component_tab.
+          DATA temp354 LIKE LINE OF lt_comps.
+          DATA ls_comp LIKE REF TO temp354.
+    lt_attri = rtti_get_t_attri_by_any( val ).
 
-    LOOP AT lt_attri REFERENCE INTO DATA(ls_attri).
+
+
+    LOOP AT lt_attri REFERENCE INTO ls_attri.
       CASE ls_attri->name.
         WHEN `%MSG` OR `%FAIL` OR `%OTHER`.
           result = abap_true.
@@ -1840,12 +1973,20 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
       ENDIF.
 
       TRY.
-          DATA(lo_line) = CAST cl_abap_tabledescr( ls_attri->type )->get_table_line_type( ).
+
+          temp352 ?= ls_attri->type.
+
+          lo_line = temp352->get_table_line_type( ).
           IF lo_line->kind <> cl_abap_typedescr=>kind_struct.
             CONTINUE.
           ENDIF.
-          DATA(lt_comps) = CAST cl_abap_structdescr( lo_line )->get_components( ).
-          LOOP AT lt_comps REFERENCE INTO DATA(ls_comp).
+
+          temp353 ?= lo_line.
+
+          lt_comps = temp353->get_components( ).
+
+
+          LOOP AT lt_comps REFERENCE INTO ls_comp.
             IF ls_comp->name = `%MSG` OR ls_comp->name = `%FAIL`.
               result = abap_true.
               RETURN.
@@ -1859,23 +2000,38 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
   METHOD msg_get_rap.
 
-    DATA(lv_kind) = rtti_get_type_kind( val ).
+    DATA lv_kind TYPE string.
+    DATA lv_is_row TYPE abap_bool.
+    DATA lt_attri TYPE abap_component_tab.
+    DATA temp355 LIKE LINE OF lt_attri.
+    DATA ls_attri LIKE REF TO temp355.
+      FIELD-SYMBOLS <tab> TYPE any.
+      FIELD-SYMBOLS <ftab> TYPE ANY TABLE.
+      DATA temp356 TYPE REF TO cl_abap_tabledescr.
+      DATA lo_line TYPE REF TO cl_abap_datadescr.
+      FIELD-SYMBOLS <row> TYPE ANY.
+    lv_kind = rtti_get_type_kind( val ).
     IF lv_kind <> cl_abap_datadescr=>typekind_struct1
         AND lv_kind <> cl_abap_datadescr=>typekind_struct2.
       RETURN.
     ENDIF.
 
+
     msg_get_rap_row( EXPORTING val         = val
                                entity_name = entity_name
                      IMPORTING messages    = result
-                               is_row      = DATA(lv_is_row) ).
+                               is_row      = lv_is_row ).
     IF lv_is_row = abap_true.
       RETURN.
     ENDIF.
 
-    DATA(lt_attri) = rtti_get_t_attri_by_any( val ).
-    LOOP AT lt_attri REFERENCE INTO DATA(ls_attri).
-      ASSIGN COMPONENT ls_attri->name OF STRUCTURE val TO FIELD-SYMBOL(<tab>).
+
+    lt_attri = rtti_get_t_attri_by_any( val ).
+
+
+    LOOP AT lt_attri REFERENCE INTO ls_attri.
+
+      ASSIGN COMPONENT ls_attri->name OF STRUCTURE val TO <tab>.
       IF sy-subrc <> 0.
         CONTINUE.
       ENDIF.
@@ -1887,7 +2043,7 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
       " data_get_headline - and here the symbol is LOOP-CARRIED, so an
       " ASSIGN that fails leaves it on the PREVIOUS component's table and
       " the rows below would be read out of that one
-      FIELD-SYMBOLS <ftab> TYPE ANY TABLE.
+
       UNASSIGN <ftab>.
       ASSIGN <tab> TO <ftab>.
       IF <ftab> IS NOT ASSIGNED.
@@ -1896,8 +2052,12 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
       " the row kind is a property of the table TYPE - decided once per
       " table, not asked of every row (same idea as msg_get_internal_tab)
-      DATA(lo_line) = CAST cl_abap_tabledescr( ls_attri->type )->get_table_line_type( ).
-      LOOP AT <ftab> ASSIGNING FIELD-SYMBOL(<row>).
+
+      temp356 ?= ls_attri->type.
+
+      lo_line = temp356->get_table_line_type( ).
+
+      LOOP AT <ftab> ASSIGNING <row>.
         IF lo_line->type_kind = cl_abap_datadescr=>typekind_oref.
           IF <row> IS NOT INITIAL.
             TRY.
@@ -1915,6 +2075,16 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD msg_get_rap_row.
+    DATA lv_meta_built TYPE abap_bool.
+    DATA lt_meta TYPE ty_t_name_value.
+    FIELD-SYMBOLS <msg> TYPE any.
+            DATA lt_one TYPE z2ui5_cl_pdf_context=>ty_t_msg.
+            FIELD-SYMBOLS <m> LIKE LINE OF lt_one.
+    FIELD-SYMBOLS <fail> TYPE any.
+      FIELD-SYMBOLS <cause> TYPE any.
+        DATA lv_cause TYPE i.
+        DATA lv_text TYPE string.
+        DATA temp357 TYPE z2ui5_cl_pdf_context=>ty_s_msg.
     CLEAR messages.
     is_row = abap_false.
 
@@ -1922,18 +2092,21 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     " components three times over (element/action/tky scans), and the
     " common row in a RAP response table carries neither a filled %MSG nor
     " a %FAIL - building the block up front threw that work away per row
-    DATA lv_meta_built TYPE abap_bool.
-    DATA lt_meta TYPE ty_t_name_value.
 
-    ASSIGN COMPONENT `%MSG` OF STRUCTURE val TO FIELD-SYMBOL(<msg>).
+
+
+
+    ASSIGN COMPONENT `%MSG` OF STRUCTURE val TO <msg>.
     IF sy-subrc = 0.
       is_row = abap_true.
       IF <msg> IS NOT INITIAL.
         lt_meta = msg_get_rap_meta( val ).
         lv_meta_built = abap_true.
         TRY.
-            DATA(lt_one) = msg_get_t( <msg> ).
-            LOOP AT lt_one ASSIGNING FIELD-SYMBOL(<m>).
+
+            lt_one = msg_get_t( <msg> ).
+
+            LOOP AT lt_one ASSIGNING <m>.
               <m>-t_meta = lt_meta.
             ENDLOOP.
             INSERT LINES OF lt_one INTO TABLE messages.
@@ -1942,10 +2115,12 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
       ENDIF.
     ENDIF.
 
-    ASSIGN COMPONENT `%FAIL` OF STRUCTURE val TO FIELD-SYMBOL(<fail>).
+
+    ASSIGN COMPONENT `%FAIL` OF STRUCTURE val TO <fail>.
     IF sy-subrc = 0.
       is_row = abap_true.
-      ASSIGN COMPONENT `CAUSE` OF STRUCTURE <fail> TO FIELD-SYMBOL(<cause>).
+
+      ASSIGN COMPONENT `CAUSE` OF STRUCTURE <fail> TO <cause>.
       IF sy-subrc = 0.
         IF lv_meta_built = abap_false.
           lt_meta = msg_get_rap_meta( val ).
@@ -1956,19 +2131,23 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
         " its name (a string template writes the name) and mapped to the
         " base value. Type kind `k` is the enumeration (literal: the
         " constant typekind_enum does not exist on 7.02).
-        DATA lv_cause TYPE i.
+
         IF cl_abap_typedescr=>describe_by_data( <cause> )->type_kind = `k`.
           lv_cause = msg_get_rap_cause_value( |{ <cause> }| ).
         ELSE.
           lv_cause = <cause>.
         ENDIF.
-        DATA(lv_text) = msg_get_rap_fail_text( lv_cause ).
+
+        lv_text = msg_get_rap_fail_text( lv_cause ).
         IF entity_name IS NOT INITIAL.
           lv_text = |{ entity_name }: { lv_text }|.
         ENDIF.
-        INSERT VALUE #( type   = `E`
-                        text   = lv_text
-                        t_meta = lt_meta ) INTO TABLE messages.
+
+        CLEAR temp357.
+        temp357-type = `E`.
+        temp357-text = lv_text.
+        temp357-t_meta = lt_meta.
+        INSERT temp357 INTO TABLE messages.
       ENDIF.
     ENDIF.
   ENDMETHOD.
@@ -1984,7 +2163,8 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     " nesting here (nothing sits between the two tests), and the second
     " operand is safe on a failed ASSIGN either way - ABAP evaluates a
     " logical expression left to right and stops once the result is decided
-    ASSIGN COMPONENT comp OF STRUCTURE val TO FIELD-SYMBOL(<comp>).
+    FIELD-SYMBOLS <comp> TYPE any.
+    ASSIGN COMPONENT comp OF STRUCTURE val TO <comp>.
     IF sy-subrc = 0 AND rtti_check_printable( <comp> ) = abap_true.
       result = <comp>.
     ENDIF.
@@ -1993,7 +2173,17 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
   METHOD scan_flag_prefix.
 
-    DATA(lv_kind) = rtti_get_type_kind( val ).
+    DATA lv_kind TYPE string.
+    DATA temp358 TYPE string.
+    DATA lv_prefix LIKE temp358.
+    DATA lv_off TYPE i.
+      FIELD-SYMBOLS <sub> TYPE any.
+    DATA lv_len TYPE i.
+    DATA lt_attri TYPE abap_component_tab.
+    DATA temp359 LIKE LINE OF lt_attri.
+    DATA ls_attri LIKE REF TO temp359.
+      FIELD-SYMBOLS <flag> TYPE any.
+    lv_kind = rtti_get_type_kind( val ).
     IF lv_kind <> cl_abap_datadescr=>typekind_struct1
         AND lv_kind <> cl_abap_datadescr=>typekind_struct2.
       RETURN.
@@ -2005,11 +2195,16 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     " and %OP-%ACTION. Compared against the row's own component names, the
     " two RAP prefixes never matched, and no message ever carried its
     " element or action
-    DATA(lv_prefix) = CONV string( prefix ).
-    DATA(lv_off) = find( val = lv_prefix
+
+    temp358 = prefix.
+
+    lv_prefix = temp358.
+
+    lv_off = find( val = lv_prefix
                          sub = `-` ).
     IF lv_off >= 0.
-      ASSIGN COMPONENT lv_prefix(lv_off) OF STRUCTURE val TO FIELD-SYMBOL(<sub>).
+
+      ASSIGN COMPONENT lv_prefix(lv_off) OF STRUCTURE val TO <sub>.
       IF sy-subrc <> 0.
         RETURN.
       ENDIF.
@@ -2019,16 +2214,21 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA(lv_len) = strlen( lv_prefix ).
-    DATA(lt_attri) = rtti_get_t_attri_by_any( val ).
-    LOOP AT lt_attri REFERENCE INTO DATA(ls_attri).
+
+    lv_len = strlen( lv_prefix ).
+
+    lt_attri = rtti_get_t_attri_by_any( val ).
+
+
+    LOOP AT lt_attri REFERENCE INTO ls_attri.
       IF strlen( ls_attri->name ) <= lv_len.
         CONTINUE.
       ENDIF.
       IF NOT ( lv_len = 0 OR ls_attri->name(lv_len) = lv_prefix ).
         CONTINUE.
       ENDIF.
-      ASSIGN COMPONENT ls_attri->name OF STRUCTURE val TO FIELD-SYMBOL(<flag>).
+
+      ASSIGN COMPONENT ls_attri->name OF STRUCTURE val TO <flag>.
       IF sy-subrc <> 0 OR <flag> IS INITIAL.
         CONTINUE.
       ENDIF.
@@ -2039,7 +2239,8 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
   METHOD msg_get_rap_element.
 
-    DATA(lt_suffix) = scan_flag_prefix( val       = val
+    DATA lt_suffix TYPE string_table.
+    lt_suffix = scan_flag_prefix( val       = val
                                         prefix = `%ELEMENT-` ).
     result = concat_lines_of( table = lt_suffix
                               sep   = `, ` ).
@@ -2055,9 +2256,19 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
   METHOD msg_get_rap_action.
 
-    DATA(lt_suffix) = scan_flag_prefix( val       = val
+    DATA lt_suffix TYPE string_table.
+    DATA temp360 TYPE string.
+    DATA temp361 TYPE string.
+    lt_suffix = scan_flag_prefix( val       = val
                                         prefix = `%OP-%ACTION-` ).
-    result = VALUE #( lt_suffix[ 1 ] OPTIONAL ).
+
+    CLEAR temp360.
+
+    READ TABLE lt_suffix INTO temp361 INDEX 1.
+    IF sy-subrc = 0.
+      temp360 = temp361.
+    ENDIF.
+    result = temp360.
 
   ENDMETHOD.
 
@@ -2077,7 +2288,8 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
   METHOD msg_get_rap_tky.
 
-    ASSIGN COMPONENT `%TKY` OF STRUCTURE val TO FIELD-SYMBOL(<tky>).
+    FIELD-SYMBOLS <tky> TYPE any.
+    ASSIGN COMPONENT `%TKY` OF STRUCTURE val TO <tky>.
     IF sy-subrc <> 0 OR <tky> IS INITIAL.
       RETURN.
     ENDIF.
@@ -2087,25 +2299,41 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
   METHOD msg_get_rap_flatten.
 
-    DATA(lv_kind) = rtti_get_type_kind( val ).
+    DATA lv_kind TYPE string.
+    DATA lt_attri TYPE abap_component_tab.
+    DATA lt_part TYPE string_table.
+    DATA temp362 LIKE LINE OF lt_attri.
+    DATA ls_attri LIKE REF TO temp362.
+      FIELD-SYMBOLS <comp> TYPE any.
+      DATA lv_sub_kind TYPE string.
+        DATA lv_sub TYPE string.
+            DATA lv_str TYPE string.
+            DATA temp363 LIKE LINE OF lt_part.
+    lv_kind = rtti_get_type_kind( val ).
     IF lv_kind <> cl_abap_datadescr=>typekind_struct1
         AND lv_kind <> cl_abap_datadescr=>typekind_struct2.
       RETURN.
     ENDIF.
 
-    DATA(lt_attri) = rtti_get_t_attri_by_any( val ).
-    DATA lt_part TYPE string_table.
 
-    LOOP AT lt_attri REFERENCE INTO DATA(ls_attri).
-      ASSIGN COMPONENT ls_attri->name OF STRUCTURE val TO FIELD-SYMBOL(<comp>).
+    lt_attri = rtti_get_t_attri_by_any( val ).
+
+
+
+
+    LOOP AT lt_attri REFERENCE INTO ls_attri.
+
+      ASSIGN COMPONENT ls_attri->name OF STRUCTURE val TO <comp>.
       IF sy-subrc <> 0.
         CONTINUE.
       ENDIF.
 
-      DATA(lv_sub_kind) = rtti_get_type_kind( <comp> ).
+
+      lv_sub_kind = rtti_get_type_kind( <comp> ).
       IF lv_sub_kind = cl_abap_datadescr=>typekind_struct1
           OR lv_sub_kind = cl_abap_datadescr=>typekind_struct2.
-        DATA(lv_sub) = msg_get_rap_flatten( <comp> ).
+
+        lv_sub = msg_get_rap_flatten( <comp> ).
         IF lv_sub IS NOT INITIAL.
           INSERT lv_sub INTO TABLE lt_part.
         ENDIF.
@@ -2116,9 +2344,11 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
         " TRY stays for the conversions that ARE class-based - a character
         " value the packed/numeric target refuses
         TRY.
-            DATA lv_str TYPE string.
+
             lv_str = <comp>.
-            INSERT |{ ls_attri->name }={ lv_str }| INTO TABLE lt_part.
+
+            temp363 = |{ ls_attri->name }={ lv_str }|.
+            INSERT temp363 INTO TABLE lt_part.
           CATCH cx_root ##NO_HANDLER.
         ENDTRY.
       ENDIF.
@@ -2132,35 +2362,65 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
   METHOD msg_get_rap_meta.
 
     DATA lv TYPE string.
+      DATA temp364 TYPE z2ui5_cl_pdf_context=>ty_s_name_value.
+      DATA temp365 TYPE z2ui5_cl_pdf_context=>ty_s_name_value.
+      DATA temp366 TYPE z2ui5_cl_pdf_context=>ty_s_name_value.
+      DATA temp367 TYPE z2ui5_cl_pdf_context=>ty_s_name_value.
+      DATA temp368 TYPE z2ui5_cl_pdf_context=>ty_s_name_value.
+      DATA temp369 TYPE z2ui5_cl_pdf_context=>ty_s_name_value.
 
     lv = msg_get_rap_element( val ).
     IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `element` v = lv ) INTO TABLE result.
+
+      CLEAR temp364.
+      temp364-n = `element`.
+      temp364-v = lv.
+      INSERT temp364 INTO TABLE result.
     ENDIF.
 
     lv = msg_get_rap_state_area( val ).
     IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `state_area` v = lv ) INTO TABLE result.
+
+      CLEAR temp365.
+      temp365-n = `state_area`.
+      temp365-v = lv.
+      INSERT temp365 INTO TABLE result.
     ENDIF.
 
     lv = msg_get_rap_action( val ).
     IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `action` v = lv ) INTO TABLE result.
+
+      CLEAR temp366.
+      temp366-n = `action`.
+      temp366-v = lv.
+      INSERT temp366 INTO TABLE result.
     ENDIF.
 
     lv = msg_get_rap_pid( val ).
     IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `pid` v = lv ) INTO TABLE result.
+
+      CLEAR temp367.
+      temp367-n = `pid`.
+      temp367-v = lv.
+      INSERT temp367 INTO TABLE result.
     ENDIF.
 
     lv = msg_get_rap_cid( val ).
     IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `cid` v = lv ) INTO TABLE result.
+
+      CLEAR temp368.
+      temp368-n = `cid`.
+      temp368-v = lv.
+      INSERT temp368 INTO TABLE result.
     ENDIF.
 
     lv = msg_get_rap_tky( val ).
     IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `tky` v = lv ) INTO TABLE result.
+
+      CLEAR temp369.
+      temp369-n = `tky`.
+      temp369-v = lv.
+      INSERT temp369 INTO TABLE result.
     ENDIF.
 
   ENDMETHOD.
@@ -2168,22 +2428,36 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
   METHOD msg_get_rap_fail_text.
     " the base values of IF_ABAP_BEHV=>T_FAIL_CAUSE, read on an S/4HANA
     " system (2026-11-13) - HTTP-like codes, not a running number
-    result = SWITCH string( cause
-      WHEN 0    THEN `Operation failed`
-      WHEN 401  THEN `Authorization failure`
-      WHEN 404  THEN `Entity not found`
-      WHEN 409  THEN `Concurrent modification`
-      WHEN 423  THEN `Entity is locked`
-      WHEN 424  THEN `Dependent operation failed`
-      WHEN 501  THEN `Operation not implemented`
-      WHEN 4221 THEN `Operation disabled`
-      WHEN 4222 THEN `Entity is read-only`
-      ELSE |Operation failed (cause code { cause })| ).
+    DATA temp370 TYPE string.
+    CASE cause.
+      WHEN 0.
+        temp370 = `Operation failed`.
+      WHEN 401.
+        temp370 = `Authorization failure`.
+      WHEN 404.
+        temp370 = `Entity not found`.
+      WHEN 409.
+        temp370 = `Concurrent modification`.
+      WHEN 423.
+        temp370 = `Entity is locked`.
+      WHEN 424.
+        temp370 = `Dependent operation failed`.
+      WHEN 501.
+        temp370 = `Operation not implemented`.
+      WHEN 4221.
+        temp370 = `Operation disabled`.
+      WHEN 4222.
+        temp370 = `Entity is read-only`.
+      WHEN OTHERS.
+        temp370 = |Operation failed (cause code { cause })|.
+    ENDCASE.
+    result = temp370.
   ENDMETHOD.
 
   METHOD gzip_compress.
 
     DATA lv_class TYPE c LENGTH 12.
+        DATA x TYPE REF TO cx_root.
 
     TRY.
 
@@ -2194,7 +2468,8 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
           IMPORTING
             gzip_out = result.
 
-      CATCH cx_root INTO DATA(x).
+
+      CATCH cx_root INTO x.
         RAISE EXCEPTION TYPE z2ui5_cx_pdf_error EXPORTING val = x.
     ENDTRY.
 
@@ -2203,6 +2478,7 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
   METHOD gzip_decompress.
 
     DATA lv_class TYPE c LENGTH 12.
+        DATA x TYPE REF TO cx_root.
 
     TRY.
 
@@ -2213,7 +2489,8 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
           IMPORTING
             raw_out = result.
 
-      CATCH cx_root INTO DATA(x).
+
+      CATCH cx_root INTO x.
         RAISE EXCEPTION TYPE z2ui5_cx_pdf_error EXPORTING val = x.
     ENDTRY.
 
@@ -2225,7 +2502,12 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     " conversion (conv_get_xstring_by_bintab does the same)
     DATA lv_hex TYPE string.
 
-    lv_hex = `789C` && CONV string( gzip_compress( val ) ) && CONV string( hash_adler32( val ) ).
+    DATA temp460 TYPE string.
+    DATA temp700 TYPE string.
+    temp460 = gzip_compress( val ).
+
+    temp700 = hash_adler32( val ).
+    lv_hex = `789C` && temp460 && temp700.
     result = lv_hex.
 
   ENDMETHOD.
@@ -2236,7 +2518,9 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     DATA lv_flg TYPE i.
     DATA lv_off TYPE i VALUE 2.
 
-    DATA(lv_len) = xstrlen( val ).
+    DATA lv_len TYPE i.
+    DATA lv_deflate TYPE xstring.
+    lv_len = xstrlen( val ).
     IF lv_len < 6.
       RAISE EXCEPTION TYPE z2ui5_cx_pdf_error
         EXPORTING
@@ -2261,7 +2545,8 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     IF lv_len <= 0.
       RETURN.
     ENDIF.
-    DATA(lv_deflate) = val+lv_off(lv_len).
+
+    lv_deflate = val+lv_off(lv_len).
     result = gzip_decompress( lv_deflate ).
 
   ENDMETHOD.
@@ -2278,7 +2563,10 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
     " the modulo only every 2000 bytes: until then both sums stay below
     " 2^31 (b grows by at most 2000 * 575520), and the loop is half as long
-    DATA(lv_len) = xstrlen( val ).
+    DATA lv_len TYPE i.
+    DATA temp461 TYPE string.
+    DATA temp701 TYPE string.
+    lv_len = xstrlen( val ).
     WHILE lv_off < lv_len.
       lv_byte = val+lv_off(1).
       lv_a = lv_a + lv_byte.
@@ -2292,7 +2580,11 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
     lv_xa = lv_a MOD 65521.
     lv_xb = lv_b MOD 65521.
-    lv_hex = CONV string( lv_xb ) && CONV string( lv_xa ).
+
+    temp461 = lv_xb.
+
+    temp701 = lv_xa.
+    lv_hex = temp461 && temp701.
     result = lv_hex.
 
   ENDMETHOD.
@@ -2309,8 +2601,12 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
     " the UTF-8 bytes, decoded by hand: the one conversion every release
     " and the transpiler have, and no character-code API is needed
-    lv_x = conv_get_xstring_by_string( CONV string( val ) ).
-    DATA(lv_len) = xstrlen( lv_x ).
+    DATA temp462 TYPE string.
+    DATA lv_len TYPE i.
+    temp462 = val.
+    lv_x = conv_get_xstring_by_string( temp462 ).
+
+    lv_len = xstrlen( lv_x ).
 
     WHILE lv_off < lv_len.
 
@@ -2359,6 +2655,9 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD c_escape_xml.
+          DATA temp476 TYPE xstring.
+      DATA lv_off TYPE i.
+      DATA lv_len TYPE i.
 
     " one CA scan up front: replace( occ = 0 ) copies the whole string on
     " every call even when nothing matches, and a value without any special
@@ -2372,9 +2671,10 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
       " legacy long text through a broken codepage conversion carries them,
       " and the XMLView parser refuses the whole document for one of them
       TRY.
+
+          temp476 = `000102030405060708` && `0B0C` && `0E0F101112131415161718191A1B1C1D1E1F` && `EFBFBE` && `EFBFBF`.
           gv_xml_escape_controls = conv_get_string_by_xstring(
-              CONV xstring( `000102030405060708` && `0B0C` && `0E0F101112131415161718191A1B1C1D1E1F`
-                            && `EFBFBE` && `EFBFBF` ) ).
+              temp476 ).
         CATCH z2ui5_cx_pdf_error.
           " No codepage API here (UNSUPPORTED_CODEPAGE_API). Degrade instead of
           " failing: the set stays empty, the CA scan below then matches no
@@ -2440,8 +2740,10 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
       " one replace per character, no regex: [[:cntrl:]] is not a class every
       " runtime this code runs on knows (the transpiled one left every byte
       " in place), and this branch is the rare one
-      DATA(lv_off) = 0.
-      DATA(lv_len) = strlen( gv_xml_escape_controls ).
+
+      lv_off = 0.
+
+      lv_len = strlen( gv_xml_escape_controls ).
       WHILE lv_off < lv_len.
         result = replace( val  = result
                           sub  = gv_xml_escape_controls+lv_off(1)
@@ -2456,24 +2758,36 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
   METHOD num_round.
 
     DATA lv_factor TYPE decfloat34 VALUE 1.
+    DATA lv_sign TYPE decfloat34 VALUE 1.
+    DATA lv_abs TYPE decfloat34.
+    DATA lv_rounded TYPE decfloat34.
+    DATA lv_half TYPE decfloat34 VALUE '0.5'.
+    DATA temp502 TYPE string.
+    DATA lv_mode TYPE string.
+    DATA lv_frac TYPE decfloat34.
 
     DO decimals TIMES.
       lv_factor = lv_factor * 10.
     ENDDO.
 
-    DATA lv_sign TYPE decfloat34 VALUE 1.
+
     IF val < 0.
       lv_sign = -1.
     ENDIF.
 
-    DATA(lv_abs) = val * lv_sign * lv_factor.
-    DATA lv_rounded TYPE decfloat34.
-    DATA lv_half TYPE decfloat34 VALUE '0.5'.
-    DATA(lv_mode) = to_upper( CONV string( mode ) ).
+
+    lv_abs = val * lv_sign * lv_factor.
+
+
+
+    temp502 = mode.
+
+    lv_mode = to_upper( temp502 ).
 
     lv_rounded = trunc( lv_abs ).
 
-    DATA(lv_frac) = frac( lv_abs ).
+
+    lv_frac = frac( lv_abs ).
 
     CASE lv_mode.
       WHEN `UP`.
@@ -2522,19 +2836,20 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
     DATA lv_tab TYPE string.
 
-    DATA(lv_curr) = to_upper( c_trim( val ) ).
+    DATA lv_curr TYPE string.
+    lv_curr = to_upper( c_trim( val ) ).
     result = 2.
 
     TRY.
         lv_tab = `TCURX`.
-        SELECT SINGLE currdec FROM (lv_tab) WHERE currkey = @lv_curr INTO @result.
+        SELECT SINGLE currdec FROM (lv_tab) INTO result WHERE currkey = lv_curr .
         IF sy-subrc <> 0.
           result = 2.
         ENDIF.
       CATCH cx_root.
         TRY.
             lv_tab = `I_CURRENCY`.
-            SELECT SINGLE decimals FROM (lv_tab) WHERE currency = @lv_curr INTO @result.
+            SELECT SINGLE decimals FROM (lv_tab) INTO result WHERE currency = lv_curr .
             IF sy-subrc <> 0.
               result = 2.
             ENDIF.
@@ -2547,12 +2862,14 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
   METHOD cur_amount_to_external.
 
-    DATA(lv_dec) = decimals.
+    DATA lv_dec LIKE decimals.
+    DATA lv_factor TYPE decfloat34 VALUE 1.
+    lv_dec = decimals.
     IF lv_dec < 0.
       lv_dec = cur_get_decimals( currency ).
     ENDIF.
 
-    DATA lv_factor TYPE decfloat34 VALUE 1.
+
 
     IF lv_dec < 2.
       DO 2 - lv_dec TIMES.
@@ -2579,10 +2896,14 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
     FIELD-SYMBOLS <number> TYPE any.
 
-    DATA(lv_kind) = rtti_get_type_kind( val ).
+    DATA lv_kind TYPE string.
+      DATA lv_date TYPE d.
+      DATA lv_time TYPE t.
+      DATA lv_dot TYPE i.
+    lv_kind = rtti_get_type_kind( val ).
 
     IF lv_kind = cv_typedescr_typekind_date.
-      DATA lv_date TYPE d.
+
       lv_date = val.
       IF lv_date IS NOT INITIAL.
         result = |{ lv_date DATE = USER }|.
@@ -2591,7 +2912,7 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     ENDIF.
 
     IF lv_kind = cv_typedescr_typekind_time.
-      DATA lv_time TYPE t.
+
       lv_time = val.
       result = |{ lv_time TIME = USER }|.
       RETURN.
@@ -2622,7 +2943,8 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     IF lv_decimals < 0.
       " as many decimals as the value has, without the zeros at its end
       lv_text = |{ lv_value }|.
-      DATA(lv_dot) = find( val = lv_text
+
+      lv_dot = find( val = lv_text
                            sub = `.` ).
       lv_decimals = 0.
       IF lv_dot >= 0 AND find( val = lv_text
@@ -2649,16 +2971,20 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     DATA lr_row TYPE REF TO data.
     FIELD-SYMBOLS <row>  TYPE any.
     FIELD-SYMBOLS <comp> TYPE any.
+    DATA lv_key TYPE string.
+          DATA lv_tab TYPE string.
 
     result = -1.
-    DATA(lv_key) = to_upper( c_trim( unit ) ).
+
+    lv_key = to_upper( c_trim( unit ) ).
     IF lv_key IS INITIAL.
       RETURN.
     ENDIF.
 
     TRY.
         IF check_abap_cloud( ) = abap_true.
-          DATA(lv_tab) = `I_UNITOFMEASURE`.
+
+          lv_tab = `I_UNITOFMEASURE`.
         ELSE.
           lv_tab = `T006`.
         ENDIF.
@@ -2666,14 +2992,14 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
         ASSIGN lr_row->* TO <row>.
         IF check_abap_cloud( ) = abap_true.
           SELECT SINGLE *
-            FROM (lv_tab)
-            WHERE unitofmeasure = @lv_key
-            INTO CORRESPONDING FIELDS OF @<row>.
+            FROM (lv_tab) INTO CORRESPONDING FIELDS OF <row>
+            WHERE unitofmeasure = lv_key
+            .
         ELSE.
           SELECT SINGLE *
-            FROM (lv_tab)
-            WHERE msehi = @lv_key
-            INTO CORRESPONDING FIELDS OF @<row>.
+            FROM (lv_tab) INTO CORRESPONDING FIELDS OF <row>
+            WHERE msehi = lv_key
+            .
         ENDIF.
         IF sy-subrc <> 0.
           RETURN.
@@ -2737,21 +3063,28 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
   METHOD check_msg_container.
 
-    DATA(lv_kind) = rtti_get_type_kind( val ).
-    result = xsdbool( lv_kind = cl_abap_datadescr=>typekind_table
-                   OR lv_kind = cl_abap_datadescr=>typekind_struct1
-                   OR lv_kind = cl_abap_datadescr=>typekind_struct2
-                   OR lv_kind = cl_abap_datadescr=>typekind_oref ).
+    DATA lv_kind TYPE string.
+    DATA temp39 TYPE xsdboolean.
+    lv_kind = rtti_get_type_kind( val ).
+
+    temp39 = boolc( lv_kind = cl_abap_datadescr=>typekind_table OR lv_kind = cl_abap_datadescr=>typekind_struct1 OR lv_kind = cl_abap_datadescr=>typekind_struct2 OR lv_kind = cl_abap_datadescr=>typekind_oref ).
+    result = temp39.
 
   ENDMETHOD.
 
   METHOD msg_get_by_oref_attri.
 
     FIELD-SYMBOLS <comp> TYPE any.
+    DATA lt_attri_o TYPE abap_attrdescr_tab.
+    DATA temp516 LIKE LINE OF lt_attri_o.
+    DATA ls_attri_o LIKE REF TO temp516.
 
     result = is_msg.
-    DATA(lt_attri_o) = rtti_get_t_attri_by_oref( io_obj ).
-    LOOP AT lt_attri_o REFERENCE INTO DATA(ls_attri_o) "#EC CI_SORTSEQ
+
+    lt_attri_o = rtti_get_t_attri_by_oref( io_obj ).
+
+
+    LOOP AT lt_attri_o REFERENCE INTO ls_attri_o "#EC CI_SORTSEQ
          WHERE visibility = cv_objectdescr_public.
       " UNASSIGN + IS ASSIGNED, not sy-subrc - the loop-carried case (see
       " error_get_attributes). Here a stale 0 maps the PREVIOUS attribute's
@@ -2776,12 +3109,19 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     " describes every table component of a row, which a business table of a
     " few thousand rows paid a few thousand times before the box even
     " decided it carries no message at all
-    DATA(lv_rap)   = abap_false.
-    DATA(lv_first) = abap_true.
-    LOOP AT it_tab ASSIGNING FIELD-SYMBOL(<row>).
+    DATA lv_rap LIKE abap_false.
+    DATA lv_first LIKE abap_true.
+    FIELD-SYMBOLS <row> TYPE ANY.
+        DATA lv_row_kind TYPE string.
+    lv_rap = abap_false.
+
+    lv_first = abap_true.
+
+    LOOP AT it_tab ASSIGNING <row>.
       IF lv_first = abap_true.
         lv_first = abap_false.
-        DATA(lv_row_kind) = rtti_get_type_kind( <row> ).
+
+        lv_row_kind = rtti_get_type_kind( <row> ).
         IF lv_row_kind = cl_abap_datadescr=>typekind_struct1
             OR lv_row_kind = cl_abap_datadescr=>typekind_struct2.
           lv_rap = check_is_rap_struct( <row> ).
@@ -2803,13 +3143,17 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     DATA lo_classdescr TYPE REF TO cl_abap_classdescr.
     DATA lv_class      TYPE string.
     DATA lv_intf       TYPE string.
+    FIELD-SYMBOLS <ls_hit> TYPE z2ui5_cl_pdf_context=>ty_s_class_impl_intf.
+          DATA temp517 LIKE sy-subrc.
+          DATA temp40 TYPE xsdboolean.
+    DATA temp518 TYPE z2ui5_cl_pdf_context=>ty_s_class_impl_intf.
 
     " cached per pair - see gt_class_impl_intf at the declaration
     lv_class = to_upper( class ).
     lv_intf  = to_upper( intf ).
 
-    ASSIGN gt_class_impl_intf[ name = lv_class
-                               intf = lv_intf ] TO FIELD-SYMBOL(<ls_hit>).
+
+    READ TABLE gt_class_impl_intf WITH KEY name = lv_class intf = lv_intf ASSIGNING <ls_hit>.
     IF sy-subrc = 0.
       result = <ls_hit>-result.
       RETURN.
@@ -2828,7 +3172,12 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
           " what says "class", and a failed one is a plain abap_false
           lo_classdescr ?= lo_typedescr.
           " a handful of rows per class - the read is not the cost here
-          result = xsdbool( line_exists( lo_classdescr->interfaces[ name = lv_intf ] ) ). "#EC CI_SORTSEQ
+
+          READ TABLE lo_classdescr->interfaces WITH KEY name = lv_intf TRANSPORTING NO FIELDS.
+          temp517 = sy-subrc.
+
+          temp40 = boolc( temp517 = 0 ).
+          result = temp40. "#EC CI_SORTSEQ
         ENDIF.
 
       CATCH cx_sy_move_cast_error ##NO_HANDLER.
@@ -2839,15 +3188,19 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
         RETURN.
     ENDTRY.
 
-    INSERT VALUE #( name   = lv_class
-                    intf   = lv_intf
-                    result = result ) INTO TABLE gt_class_impl_intf.
+
+    CLEAR temp518.
+    temp518-name = lv_class.
+    temp518-intf = lv_intf.
+    temp518-result = result.
+    INSERT temp518 INTO TABLE gt_class_impl_intf.
 
   ENDMETHOD.
 
   METHOD rtti_get_ref_type_name.
 
     DATA lo_refdescr TYPE REF TO cl_abap_refdescr.
+        DATA lx TYPE REF TO cx_root.
 
     TRY.
         " the relative name, not the absolute one: `\INTERFACE=ZIF_ANY` on a
@@ -2855,7 +3208,8 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
         " name is `ZIF_ANY` on both
         lo_refdescr ?= cl_abap_typedescr=>describe_by_data( val ).
         result = lo_refdescr->get_referenced_type( )->get_relative_name( ).
-      CATCH cx_root INTO DATA(lx).
+
+      CATCH cx_root INTO lx.
         " not a reference variable - a programming error at the caller
         RAISE EXCEPTION TYPE z2ui5_cx_pdf_error
           EXPORTING
@@ -2869,17 +3223,28 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
     DATA lv_need_sep TYPE abap_bool.
 
-    DATA(lv_sep) = CONV string( separator ).
+    DATA temp534 TYPE string.
+    DATA lv_sep LIKE temp534.
+      DATA temp535 TYPE xstring.
+    DATA ls_gs1 LIKE LINE OF t_gs1.
+      DATA ls_rule TYPE z2ui5_cl_pdf_context=>ty_s_gs1_rule.
+    temp534 = separator.
+
+    lv_sep = temp534.
     IF lv_sep IS INITIAL.
-      lv_sep = conv_get_string_by_xstring( CONV xstring( `1D` ) ).
+
+      temp535 = `1D`.
+      lv_sep = conv_get_string_by_xstring( temp535 ).
     ENDIF.
 
-    LOOP AT t_gs1 INTO DATA(ls_gs1).
+
+    LOOP AT t_gs1 INTO ls_gs1.
       IF human_readable = abap_true.
         result = |{ result }({ ls_gs1-ai }){ ls_gs1-value }|.
         CONTINUE.
       ENDIF.
-      DATA(ls_rule) = barcode_gs1_find_rule( ls_gs1-ai ).
+
+      ls_rule = barcode_gs1_find_rule( ls_gs1-ai ).
       IF ls_rule IS INITIAL OR ls_rule-ai_len <> strlen( ls_gs1-ai ).
         RAISE EXCEPTION TYPE z2ui5_cx_pdf_error
           EXPORTING
@@ -2898,7 +3263,14 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
     DATA lv_sum TYPE i.
 
-    DATA(lv_val) = c_trim( CONV string( val ) ).
+    DATA temp551 TYPE string.
+    DATA lv_val TYPE string.
+    DATA lv_weight TYPE i.
+    DATA lv_pos TYPE i.
+      DATA temp552 TYPE i.
+    temp551 = val.
+
+    lv_val = c_trim( temp551 ).
     IF lv_val IS INITIAL OR lv_val CN `0123456789`.
       RAISE EXCEPTION TYPE z2ui5_cx_pdf_error
         EXPORTING
@@ -2906,12 +3278,14 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     ENDIF.
 
     " weights 3, 1, 3, 1, ... starting with the rightmost digit
-    DATA(lv_weight) = 3.
-    DATA(lv_pos) = strlen( lv_val ) - 1.
+
+    lv_weight = 3.
+
+    lv_pos = strlen( lv_val ) - 1.
     WHILE lv_pos >= 0.
-      lv_sum = lv_sum + CONV i( substring( val = lv_val
-                                           off = lv_pos
-                                           len = 1 ) ) * lv_weight.
+
+      temp552 = substring( val = lv_val off = lv_pos len = 1 ).
+      lv_sum = lv_sum + temp552 * lv_weight.
       lv_weight = 4 - lv_weight.
       lv_pos = lv_pos - 1.
     ENDWHILE.
@@ -2921,6 +3295,8 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD barcode_gs1_find_rule.
+    DATA lv_len TYPE i.
+        DATA lv_prefix TYPE string.
 
     IF gt_gs1_rule IS INITIAL.
       gt_gs1_rule = barcode_gs1_get_rules( ).
@@ -2928,10 +3304,12 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
     " the longest prefix first: 4-digit AIs (7003), then the 3-digit ones and
     " the 3-digit prefixes of the measure AIs (310n), then the 2-digit AIs
-    DATA(lv_len) = 4.
+
+    lv_len = 4.
     WHILE lv_len >= 2.
       IF strlen( val ) >= lv_len.
-        DATA(lv_prefix) = substring( val = val
+
+        lv_prefix = substring( val = val
                                      len = lv_len ).
         LOOP AT gt_gs1_rule INTO result WHERE prefix = lv_prefix.
           RETURN.
@@ -2947,148 +3325,1093 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
     " GS1 General Specifications, section 3 (application identifiers):
     " len = fixed length, or the maximum length with var = abap_true
-    result = VALUE #(
-      ( prefix = `00`   ai_len = 2 len = 18 numeric = abap_true check = abap_true title = `SSCC` )
-      ( prefix = `01`   ai_len = 2 len = 14 numeric = abap_true check = abap_true title = `GTIN` )
-      ( prefix = `02`   ai_len = 2 len = 14 numeric = abap_true check = abap_true title = `CONTENT` )
-      ( prefix = `03`   ai_len = 2 len = 14 numeric = abap_true check = abap_true title = `MTO GTIN` )
-      ( prefix = `10`   ai_len = 2 len = 20 var = abap_true title = `BATCH/LOT` )
-      ( prefix = `11`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `PROD DATE` )
-      ( prefix = `12`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `DUE DATE` )
-      ( prefix = `13`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `PACK DATE` )
-      ( prefix = `15`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `BEST BEFORE or BEST BY` )
-      ( prefix = `16`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `SELL BY` )
-      ( prefix = `17`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `USE BY or EXPIRY` )
-      ( prefix = `20`   ai_len = 2 len = 2 numeric = abap_true title = `VARIANT` )
-      ( prefix = `21`   ai_len = 2 len = 20 var = abap_true title = `SERIAL` )
-      ( prefix = `22`   ai_len = 2 len = 20 var = abap_true title = `CPV` )
-      ( prefix = `235`  ai_len = 3 len = 28 var = abap_true title = `TPX` )
-      ( prefix = `240`  ai_len = 3 len = 30 var = abap_true title = `ADDITIONAL ID` )
-      ( prefix = `241`  ai_len = 3 len = 30 var = abap_true title = `CUST. PART No.` )
-      ( prefix = `242`  ai_len = 3 len = 6 var = abap_true numeric = abap_true title = `MTO VARIANT` )
-      ( prefix = `243`  ai_len = 3 len = 20 var = abap_true title = `PCN` )
-      ( prefix = `250`  ai_len = 3 len = 30 var = abap_true title = `SECONDARY SERIAL` )
-      ( prefix = `251`  ai_len = 3 len = 30 var = abap_true title = `REF. TO SOURCE` )
-      ( prefix = `253`  ai_len = 3 len = 30 var = abap_true title = `GDTI` )
-      ( prefix = `254`  ai_len = 3 len = 20 var = abap_true title = `GLN EXTENSION COMPONENT` )
-      ( prefix = `255`  ai_len = 3 len = 25 var = abap_true numeric = abap_true title = `GCN` )
-      ( prefix = `30`   ai_len = 2 len = 8 var = abap_true numeric = abap_true title = `VAR. COUNT` )
-      ( prefix = `310`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET WEIGHT (kg)` )
-      ( prefix = `311`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (m)` )
-      ( prefix = `312`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (m)` )
-      ( prefix = `313`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (m)` )
-      ( prefix = `314`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (m2)` )
-      ( prefix = `315`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET VOLUME (l)` )
-      ( prefix = `316`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET VOLUME (m3)` )
-      ( prefix = `320`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET WEIGHT (lb)` )
-      ( prefix = `321`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (in)` )
-      ( prefix = `322`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (ft)` )
-      ( prefix = `323`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (yd)` )
-      ( prefix = `324`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (in)` )
-      ( prefix = `325`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (ft)` )
-      ( prefix = `326`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (yd)` )
-      ( prefix = `327`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (in)` )
-      ( prefix = `328`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (ft)` )
-      ( prefix = `329`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (yd)` )
-      ( prefix = `330`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `GROSS WEIGHT (kg)` )
-      ( prefix = `331`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (m), log` )
-      ( prefix = `332`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (m), log` )
-      ( prefix = `333`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (m), log` )
-      ( prefix = `334`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (m2), log` )
-      ( prefix = `335`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (l), log` )
-      ( prefix = `336`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (m3), log` )
-      ( prefix = `337`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `KG PER m2` )
-      ( prefix = `340`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `GROSS WEIGHT (lb)` )
-      ( prefix = `341`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (in), log` )
-      ( prefix = `342`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (ft), log` )
-      ( prefix = `343`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (yd), log` )
-      ( prefix = `344`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (in), log` )
-      ( prefix = `345`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (ft), log` )
-      ( prefix = `346`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (yd), log` )
-      ( prefix = `347`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (in), log` )
-      ( prefix = `348`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (ft), log` )
-      ( prefix = `349`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (yd), log` )
-      ( prefix = `350`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (in2)` )
-      ( prefix = `351`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (ft2)` )
-      ( prefix = `352`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (yd2)` )
-      ( prefix = `353`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (in2), log` )
-      ( prefix = `354`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (ft2), log` )
-      ( prefix = `355`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (yd2), log` )
-      ( prefix = `356`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET WEIGHT (t oz)` )
-      ( prefix = `357`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET VOLUME (oz)` )
-      ( prefix = `360`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET VOLUME (qt)` )
-      ( prefix = `361`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET VOLUME (g)` )
-      ( prefix = `362`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (qt), log` )
-      ( prefix = `363`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (g), log` )
-      ( prefix = `364`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (in3)` )
-      ( prefix = `365`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (ft3)` )
-      ( prefix = `366`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (yd3)` )
-      ( prefix = `367`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (in3), log` )
-      ( prefix = `368`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (ft3), log` )
-      ( prefix = `369`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (yd3), log` )
-      ( prefix = `37`   ai_len = 2 len = 8 var = abap_true numeric = abap_true title = `COUNT` )
-      ( prefix = `390`  ai_len = 4 len = 15 var = abap_true numeric = abap_true decimals = abap_true title = `AMOUNT` )
-      ( prefix = `391`  ai_len = 4 len = 18 var = abap_true numeric = abap_true decimals = abap_true title = `AMOUNT` )
-      ( prefix = `392`  ai_len = 4 len = 15 var = abap_true numeric = abap_true decimals = abap_true title = `PRICE` )
-      ( prefix = `393`  ai_len = 4 len = 18 var = abap_true numeric = abap_true decimals = abap_true title = `PRICE` )
-      ( prefix = `394`  ai_len = 4 len = 4 numeric = abap_true decimals = abap_true title = `PRCNT OFF` )
-      ( prefix = `395`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `PRICE/UoM` )
-      ( prefix = `400`  ai_len = 3 len = 30 var = abap_true title = `ORDER NUMBER` )
-      ( prefix = `401`  ai_len = 3 len = 30 var = abap_true title = `GINC` )
-      ( prefix = `402`  ai_len = 3 len = 17 numeric = abap_true title = `GSIN` )
-      ( prefix = `403`  ai_len = 3 len = 30 var = abap_true title = `ROUTE` )
-      ( prefix = `410`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `SHIP TO LOC` )
-      ( prefix = `411`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `BILL TO` )
-      ( prefix = `412`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `PURCHASE FROM` )
-      ( prefix = `413`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `SHIP FOR LOC` )
-      ( prefix = `414`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `LOC No.` )
-      ( prefix = `415`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `PAY TO` )
-      ( prefix = `416`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `PROD/SERV LOC` )
-      ( prefix = `417`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `PARTY` )
-      ( prefix = `420`  ai_len = 3 len = 20 var = abap_true title = `SHIP TO POST` )
-      ( prefix = `421`  ai_len = 3 len = 12 var = abap_true title = `SHIP TO POST` )
-      ( prefix = `422`  ai_len = 3 len = 3 numeric = abap_true title = `ORIGIN` )
-      ( prefix = `423`  ai_len = 3 len = 15 var = abap_true numeric = abap_true title = `COUNTRY - INITIAL PROCESS.` )
-      ( prefix = `424`  ai_len = 3 len = 3 numeric = abap_true title = `COUNTRY - PROCESS.` )
-      ( prefix = `425`  ai_len = 3 len = 15 var = abap_true numeric = abap_true title = `COUNTRY - DISASSEMBLY` )
-      ( prefix = `426`  ai_len = 3 len = 3 numeric = abap_true title = `COUNTRY - FULL PROCESS` )
-      ( prefix = `7001` ai_len = 4 len = 13 numeric = abap_true title = `NSN` )
-      ( prefix = `7002` ai_len = 4 len = 30 var = abap_true title = `MEAT CUT` )
-      ( prefix = `7003` ai_len = 4 len = 10 numeric = abap_true title = `EXPIRY TIME` )
-      ( prefix = `7004` ai_len = 4 len = 4 var = abap_true numeric = abap_true title = `ACTIVE POTENCY` )
-      ( prefix = `7005` ai_len = 4 len = 12 var = abap_true title = `CATCH AREA` )
-      ( prefix = `7006` ai_len = 4 len = 6 numeric = abap_true is_date = abap_true title = `FIRST FREEZE DATE` )
-      ( prefix = `7007` ai_len = 4 len = 12 var = abap_true numeric = abap_true title = `HARVEST DATE` )
-      ( prefix = `7008` ai_len = 4 len = 3 var = abap_true title = `AQUATIC SPECIES` )
-      ( prefix = `7009` ai_len = 4 len = 10 var = abap_true title = `FISHING GEAR TYPE` )
-      ( prefix = `7010` ai_len = 4 len = 2 var = abap_true title = `PROD METHOD` )
-      ( prefix = `8001` ai_len = 4 len = 14 numeric = abap_true title = `DIMENSIONS` )
-      ( prefix = `8002` ai_len = 4 len = 20 var = abap_true title = `CMT No.` )
-      ( prefix = `8003` ai_len = 4 len = 30 var = abap_true title = `GRAI` )
-      ( prefix = `8004` ai_len = 4 len = 30 var = abap_true title = `GIAI` )
-      ( prefix = `8005` ai_len = 4 len = 6 numeric = abap_true title = `PRICE PER UNIT` )
-      ( prefix = `8006` ai_len = 4 len = 18 numeric = abap_true title = `ITIP` )
-      ( prefix = `8007` ai_len = 4 len = 34 var = abap_true title = `IBAN` )
-      ( prefix = `8008` ai_len = 4 len = 12 var = abap_true numeric = abap_true title = `PROD TIME` )
-      ( prefix = `8010` ai_len = 4 len = 30 var = abap_true title = `CPID` )
-      ( prefix = `8011` ai_len = 4 len = 12 var = abap_true numeric = abap_true title = `CPID SERIAL` )
-      ( prefix = `8012` ai_len = 4 len = 20 var = abap_true title = `VERSION` )
-      ( prefix = `8013` ai_len = 4 len = 25 var = abap_true title = `GMN` )
-      ( prefix = `8017` ai_len = 4 len = 18 numeric = abap_true check = abap_true title = `GSRN - PROVIDER` )
-      ( prefix = `8018` ai_len = 4 len = 18 numeric = abap_true check = abap_true title = `GSRN - RECIPIENT` )
-      ( prefix = `8019` ai_len = 4 len = 10 var = abap_true numeric = abap_true title = `SRIN` )
-      ( prefix = `8020` ai_len = 4 len = 25 var = abap_true title = `REF No.` )
-      ( prefix = `8200` ai_len = 4 len = 70 var = abap_true title = `PRODUCT URL` )
-      ( prefix = `90`   ai_len = 2 len = 30 var = abap_true title = `INTERNAL` )
-      ( prefix = `91`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
-      ( prefix = `92`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
-      ( prefix = `93`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
-      ( prefix = `94`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
-      ( prefix = `95`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
-      ( prefix = `96`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
-      ( prefix = `97`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
-      ( prefix = `98`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
-      ( prefix = `99`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` ) ).
+    DATA temp554 TYPE z2ui5_cl_pdf_context=>ty_t_gs1_rule.
+    DATA temp555 LIKE LINE OF temp554.
+    CLEAR temp554.
+
+    CLEAR temp555.
+    temp555-prefix = `00`.
+    temp555-ai_len = 2.
+    temp555-len = 18.
+    temp555-numeric = abap_true.
+    temp555-check = abap_true.
+    temp555-title = `SSCC`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `01`.
+    temp555-ai_len = 2.
+    temp555-len = 14.
+    temp555-numeric = abap_true.
+    temp555-check = abap_true.
+    temp555-title = `GTIN`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `02`.
+    temp555-ai_len = 2.
+    temp555-len = 14.
+    temp555-numeric = abap_true.
+    temp555-check = abap_true.
+    temp555-title = `CONTENT`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `03`.
+    temp555-ai_len = 2.
+    temp555-len = 14.
+    temp555-numeric = abap_true.
+    temp555-check = abap_true.
+    temp555-title = `MTO GTIN`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `10`.
+    temp555-ai_len = 2.
+    temp555-len = 20.
+    temp555-var = abap_true.
+    temp555-title = `BATCH/LOT`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `11`.
+    temp555-ai_len = 2.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-is_date = abap_true.
+    temp555-title = `PROD DATE`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `12`.
+    temp555-ai_len = 2.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-is_date = abap_true.
+    temp555-title = `DUE DATE`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `13`.
+    temp555-ai_len = 2.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-is_date = abap_true.
+    temp555-title = `PACK DATE`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `15`.
+    temp555-ai_len = 2.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-is_date = abap_true.
+    temp555-title = `BEST BEFORE or BEST BY`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `16`.
+    temp555-ai_len = 2.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-is_date = abap_true.
+    temp555-title = `SELL BY`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `17`.
+    temp555-ai_len = 2.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-is_date = abap_true.
+    temp555-title = `USE BY or EXPIRY`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `20`.
+    temp555-ai_len = 2.
+    temp555-len = 2.
+    temp555-numeric = abap_true.
+    temp555-title = `VARIANT`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `21`.
+    temp555-ai_len = 2.
+    temp555-len = 20.
+    temp555-var = abap_true.
+    temp555-title = `SERIAL`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `22`.
+    temp555-ai_len = 2.
+    temp555-len = 20.
+    temp555-var = abap_true.
+    temp555-title = `CPV`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `235`.
+    temp555-ai_len = 3.
+    temp555-len = 28.
+    temp555-var = abap_true.
+    temp555-title = `TPX`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `240`.
+    temp555-ai_len = 3.
+    temp555-len = 30.
+    temp555-var = abap_true.
+    temp555-title = `ADDITIONAL ID`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `241`.
+    temp555-ai_len = 3.
+    temp555-len = 30.
+    temp555-var = abap_true.
+    temp555-title = `CUST. PART No.`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `242`.
+    temp555-ai_len = 3.
+    temp555-len = 6.
+    temp555-var = abap_true.
+    temp555-numeric = abap_true.
+    temp555-title = `MTO VARIANT`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `243`.
+    temp555-ai_len = 3.
+    temp555-len = 20.
+    temp555-var = abap_true.
+    temp555-title = `PCN`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `250`.
+    temp555-ai_len = 3.
+    temp555-len = 30.
+    temp555-var = abap_true.
+    temp555-title = `SECONDARY SERIAL`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `251`.
+    temp555-ai_len = 3.
+    temp555-len = 30.
+    temp555-var = abap_true.
+    temp555-title = `REF. TO SOURCE`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `253`.
+    temp555-ai_len = 3.
+    temp555-len = 30.
+    temp555-var = abap_true.
+    temp555-title = `GDTI`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `254`.
+    temp555-ai_len = 3.
+    temp555-len = 20.
+    temp555-var = abap_true.
+    temp555-title = `GLN EXTENSION COMPONENT`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `255`.
+    temp555-ai_len = 3.
+    temp555-len = 25.
+    temp555-var = abap_true.
+    temp555-numeric = abap_true.
+    temp555-title = `GCN`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `30`.
+    temp555-ai_len = 2.
+    temp555-len = 8.
+    temp555-var = abap_true.
+    temp555-numeric = abap_true.
+    temp555-title = `VAR. COUNT`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `310`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `NET WEIGHT (kg)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `311`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `LENGTH (m)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `312`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `WIDTH (m)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `313`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `HEIGHT (m)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `314`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `AREA (m2)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `315`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `NET VOLUME (l)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `316`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `NET VOLUME (m3)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `320`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `NET WEIGHT (lb)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `321`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `LENGTH (in)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `322`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `LENGTH (ft)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `323`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `LENGTH (yd)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `324`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `WIDTH (in)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `325`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `WIDTH (ft)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `326`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `WIDTH (yd)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `327`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `HEIGHT (in)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `328`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `HEIGHT (ft)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `329`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `HEIGHT (yd)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `330`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `GROSS WEIGHT (kg)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `331`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `LENGTH (m), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `332`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `WIDTH (m), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `333`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `HEIGHT (m), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `334`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `AREA (m2), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `335`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `VOLUME (l), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `336`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `VOLUME (m3), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `337`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `KG PER m2`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `340`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `GROSS WEIGHT (lb)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `341`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `LENGTH (in), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `342`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `LENGTH (ft), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `343`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `LENGTH (yd), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `344`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `WIDTH (in), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `345`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `WIDTH (ft), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `346`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `WIDTH (yd), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `347`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `HEIGHT (in), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `348`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `HEIGHT (ft), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `349`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `HEIGHT (yd), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `350`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `AREA (in2)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `351`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `AREA (ft2)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `352`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `AREA (yd2)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `353`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `AREA (in2), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `354`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `AREA (ft2), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `355`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `AREA (yd2), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `356`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `NET WEIGHT (t oz)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `357`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `NET VOLUME (oz)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `360`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `NET VOLUME (qt)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `361`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `NET VOLUME (g)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `362`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `VOLUME (qt), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `363`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `VOLUME (g), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `364`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `VOLUME (in3)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `365`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `VOLUME (ft3)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `366`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `VOLUME (yd3)`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `367`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `VOLUME (in3), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `368`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `VOLUME (ft3), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `369`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `VOLUME (yd3), log`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `37`.
+    temp555-ai_len = 2.
+    temp555-len = 8.
+    temp555-var = abap_true.
+    temp555-numeric = abap_true.
+    temp555-title = `COUNT`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `390`.
+    temp555-ai_len = 4.
+    temp555-len = 15.
+    temp555-var = abap_true.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `AMOUNT`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `391`.
+    temp555-ai_len = 4.
+    temp555-len = 18.
+    temp555-var = abap_true.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `AMOUNT`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `392`.
+    temp555-ai_len = 4.
+    temp555-len = 15.
+    temp555-var = abap_true.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `PRICE`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `393`.
+    temp555-ai_len = 4.
+    temp555-len = 18.
+    temp555-var = abap_true.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `PRICE`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `394`.
+    temp555-ai_len = 4.
+    temp555-len = 4.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `PRCNT OFF`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `395`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-decimals = abap_true.
+    temp555-title = `PRICE/UoM`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `400`.
+    temp555-ai_len = 3.
+    temp555-len = 30.
+    temp555-var = abap_true.
+    temp555-title = `ORDER NUMBER`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `401`.
+    temp555-ai_len = 3.
+    temp555-len = 30.
+    temp555-var = abap_true.
+    temp555-title = `GINC`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `402`.
+    temp555-ai_len = 3.
+    temp555-len = 17.
+    temp555-numeric = abap_true.
+    temp555-title = `GSIN`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `403`.
+    temp555-ai_len = 3.
+    temp555-len = 30.
+    temp555-var = abap_true.
+    temp555-title = `ROUTE`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `410`.
+    temp555-ai_len = 3.
+    temp555-len = 13.
+    temp555-numeric = abap_true.
+    temp555-check = abap_true.
+    temp555-title = `SHIP TO LOC`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `411`.
+    temp555-ai_len = 3.
+    temp555-len = 13.
+    temp555-numeric = abap_true.
+    temp555-check = abap_true.
+    temp555-title = `BILL TO`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `412`.
+    temp555-ai_len = 3.
+    temp555-len = 13.
+    temp555-numeric = abap_true.
+    temp555-check = abap_true.
+    temp555-title = `PURCHASE FROM`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `413`.
+    temp555-ai_len = 3.
+    temp555-len = 13.
+    temp555-numeric = abap_true.
+    temp555-check = abap_true.
+    temp555-title = `SHIP FOR LOC`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `414`.
+    temp555-ai_len = 3.
+    temp555-len = 13.
+    temp555-numeric = abap_true.
+    temp555-check = abap_true.
+    temp555-title = `LOC No.`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `415`.
+    temp555-ai_len = 3.
+    temp555-len = 13.
+    temp555-numeric = abap_true.
+    temp555-check = abap_true.
+    temp555-title = `PAY TO`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `416`.
+    temp555-ai_len = 3.
+    temp555-len = 13.
+    temp555-numeric = abap_true.
+    temp555-check = abap_true.
+    temp555-title = `PROD/SERV LOC`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `417`.
+    temp555-ai_len = 3.
+    temp555-len = 13.
+    temp555-numeric = abap_true.
+    temp555-check = abap_true.
+    temp555-title = `PARTY`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `420`.
+    temp555-ai_len = 3.
+    temp555-len = 20.
+    temp555-var = abap_true.
+    temp555-title = `SHIP TO POST`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `421`.
+    temp555-ai_len = 3.
+    temp555-len = 12.
+    temp555-var = abap_true.
+    temp555-title = `SHIP TO POST`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `422`.
+    temp555-ai_len = 3.
+    temp555-len = 3.
+    temp555-numeric = abap_true.
+    temp555-title = `ORIGIN`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `423`.
+    temp555-ai_len = 3.
+    temp555-len = 15.
+    temp555-var = abap_true.
+    temp555-numeric = abap_true.
+    temp555-title = `COUNTRY - INITIAL PROCESS.`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `424`.
+    temp555-ai_len = 3.
+    temp555-len = 3.
+    temp555-numeric = abap_true.
+    temp555-title = `COUNTRY - PROCESS.`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `425`.
+    temp555-ai_len = 3.
+    temp555-len = 15.
+    temp555-var = abap_true.
+    temp555-numeric = abap_true.
+    temp555-title = `COUNTRY - DISASSEMBLY`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `426`.
+    temp555-ai_len = 3.
+    temp555-len = 3.
+    temp555-numeric = abap_true.
+    temp555-title = `COUNTRY - FULL PROCESS`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `7001`.
+    temp555-ai_len = 4.
+    temp555-len = 13.
+    temp555-numeric = abap_true.
+    temp555-title = `NSN`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `7002`.
+    temp555-ai_len = 4.
+    temp555-len = 30.
+    temp555-var = abap_true.
+    temp555-title = `MEAT CUT`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `7003`.
+    temp555-ai_len = 4.
+    temp555-len = 10.
+    temp555-numeric = abap_true.
+    temp555-title = `EXPIRY TIME`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `7004`.
+    temp555-ai_len = 4.
+    temp555-len = 4.
+    temp555-var = abap_true.
+    temp555-numeric = abap_true.
+    temp555-title = `ACTIVE POTENCY`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `7005`.
+    temp555-ai_len = 4.
+    temp555-len = 12.
+    temp555-var = abap_true.
+    temp555-title = `CATCH AREA`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `7006`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-is_date = abap_true.
+    temp555-title = `FIRST FREEZE DATE`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `7007`.
+    temp555-ai_len = 4.
+    temp555-len = 12.
+    temp555-var = abap_true.
+    temp555-numeric = abap_true.
+    temp555-title = `HARVEST DATE`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `7008`.
+    temp555-ai_len = 4.
+    temp555-len = 3.
+    temp555-var = abap_true.
+    temp555-title = `AQUATIC SPECIES`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `7009`.
+    temp555-ai_len = 4.
+    temp555-len = 10.
+    temp555-var = abap_true.
+    temp555-title = `FISHING GEAR TYPE`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `7010`.
+    temp555-ai_len = 4.
+    temp555-len = 2.
+    temp555-var = abap_true.
+    temp555-title = `PROD METHOD`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8001`.
+    temp555-ai_len = 4.
+    temp555-len = 14.
+    temp555-numeric = abap_true.
+    temp555-title = `DIMENSIONS`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8002`.
+    temp555-ai_len = 4.
+    temp555-len = 20.
+    temp555-var = abap_true.
+    temp555-title = `CMT No.`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8003`.
+    temp555-ai_len = 4.
+    temp555-len = 30.
+    temp555-var = abap_true.
+    temp555-title = `GRAI`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8004`.
+    temp555-ai_len = 4.
+    temp555-len = 30.
+    temp555-var = abap_true.
+    temp555-title = `GIAI`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8005`.
+    temp555-ai_len = 4.
+    temp555-len = 6.
+    temp555-numeric = abap_true.
+    temp555-title = `PRICE PER UNIT`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8006`.
+    temp555-ai_len = 4.
+    temp555-len = 18.
+    temp555-numeric = abap_true.
+    temp555-title = `ITIP`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8007`.
+    temp555-ai_len = 4.
+    temp555-len = 34.
+    temp555-var = abap_true.
+    temp555-title = `IBAN`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8008`.
+    temp555-ai_len = 4.
+    temp555-len = 12.
+    temp555-var = abap_true.
+    temp555-numeric = abap_true.
+    temp555-title = `PROD TIME`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8010`.
+    temp555-ai_len = 4.
+    temp555-len = 30.
+    temp555-var = abap_true.
+    temp555-title = `CPID`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8011`.
+    temp555-ai_len = 4.
+    temp555-len = 12.
+    temp555-var = abap_true.
+    temp555-numeric = abap_true.
+    temp555-title = `CPID SERIAL`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8012`.
+    temp555-ai_len = 4.
+    temp555-len = 20.
+    temp555-var = abap_true.
+    temp555-title = `VERSION`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8013`.
+    temp555-ai_len = 4.
+    temp555-len = 25.
+    temp555-var = abap_true.
+    temp555-title = `GMN`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8017`.
+    temp555-ai_len = 4.
+    temp555-len = 18.
+    temp555-numeric = abap_true.
+    temp555-check = abap_true.
+    temp555-title = `GSRN - PROVIDER`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8018`.
+    temp555-ai_len = 4.
+    temp555-len = 18.
+    temp555-numeric = abap_true.
+    temp555-check = abap_true.
+    temp555-title = `GSRN - RECIPIENT`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8019`.
+    temp555-ai_len = 4.
+    temp555-len = 10.
+    temp555-var = abap_true.
+    temp555-numeric = abap_true.
+    temp555-title = `SRIN`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8020`.
+    temp555-ai_len = 4.
+    temp555-len = 25.
+    temp555-var = abap_true.
+    temp555-title = `REF No.`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `8200`.
+    temp555-ai_len = 4.
+    temp555-len = 70.
+    temp555-var = abap_true.
+    temp555-title = `PRODUCT URL`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `90`.
+    temp555-ai_len = 2.
+    temp555-len = 30.
+    temp555-var = abap_true.
+    temp555-title = `INTERNAL`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `91`.
+    temp555-ai_len = 2.
+    temp555-len = 90.
+    temp555-var = abap_true.
+    temp555-title = `INTERNAL`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `92`.
+    temp555-ai_len = 2.
+    temp555-len = 90.
+    temp555-var = abap_true.
+    temp555-title = `INTERNAL`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `93`.
+    temp555-ai_len = 2.
+    temp555-len = 90.
+    temp555-var = abap_true.
+    temp555-title = `INTERNAL`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `94`.
+    temp555-ai_len = 2.
+    temp555-len = 90.
+    temp555-var = abap_true.
+    temp555-title = `INTERNAL`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `95`.
+    temp555-ai_len = 2.
+    temp555-len = 90.
+    temp555-var = abap_true.
+    temp555-title = `INTERNAL`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `96`.
+    temp555-ai_len = 2.
+    temp555-len = 90.
+    temp555-var = abap_true.
+    temp555-title = `INTERNAL`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `97`.
+    temp555-ai_len = 2.
+    temp555-len = 90.
+    temp555-var = abap_true.
+    temp555-title = `INTERNAL`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `98`.
+    temp555-ai_len = 2.
+    temp555-len = 90.
+    temp555-var = abap_true.
+    temp555-title = `INTERNAL`.
+    INSERT temp555 INTO TABLE temp554.
+    CLEAR temp555.
+    temp555-prefix = `99`.
+    temp555-ai_len = 2.
+    temp555-len = 90.
+    temp555-var = abap_true.
+    temp555-title = `INTERNAL`.
+    INSERT temp555 INTO TABLE temp554.
+    result = temp554.
 
   ENDMETHOD.
 
@@ -3099,18 +4422,32 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     " (the upper-case name in a variable first: the downport turns the
     " SWITCH into a CASE, whose operand takes no built-in function on 7.02)
     DATA lv_name TYPE string.
+    DATA temp663 TYPE i.
     lv_name = to_upper( name ).
-    result = SWITCH i( lv_name
-      WHEN `UNSPECIFIC`      THEN 0
-      WHEN `UNAUTHORIZED`    THEN 401
-      WHEN `NOT_FOUND`       THEN 404
-      WHEN `CONFLICT`        THEN 409
-      WHEN `LOCKED`          THEN 423
-      WHEN `DEPENDENCY`      THEN 424
-      WHEN `NOT_IMPLEMENTED` THEN 501
-      WHEN `DISABLED`        THEN 4221
-      WHEN `READONLY`        THEN 4222
-      ELSE -1 ).
+
+    CASE lv_name.
+      WHEN `UNSPECIFIC`.
+        temp663 = 0.
+      WHEN `UNAUTHORIZED`.
+        temp663 = 401.
+      WHEN `NOT_FOUND`.
+        temp663 = 404.
+      WHEN `CONFLICT`.
+        temp663 = 409.
+      WHEN `LOCKED`.
+        temp663 = 423.
+      WHEN `DEPENDENCY`.
+        temp663 = 424.
+      WHEN `NOT_IMPLEMENTED`.
+        temp663 = 501.
+      WHEN `DISABLED`.
+        temp663 = 4221.
+      WHEN `READONLY`.
+        temp663 = 4222.
+      WHEN OTHERS.
+        temp663 = -1.
+    ENDCASE.
+    result = temp663.
 
   ENDMETHOD.
 

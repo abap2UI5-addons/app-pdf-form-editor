@@ -91,7 +91,9 @@
     },
     "classic_exceptions_overlap": true,
     "clear_exporting_parameters": true,
-    "cyclic_oo": true,
+    "cyclic_oo": {
+      "exclude": ["/src/z2ui5_cl_pdf_crypt", "/src/z2ui5_cl_pdf_reader", "/src/z2ui5_cl_pdf_writer"]
+    },
     "dangerous_statement": {
       "exclude": ["/src/z2ui5_cl_pdf_context"]
     },
@@ -106,7 +108,8 @@
     "no_chained_assignment": true,
     "parser_bad_exceptions": true,
     "parser_missing_space": true,
-    "sy_modification": true,
+    // the 7.02 idiom: sy-tabix set back after a READ TABLE
+    "sy_modification": false,
     "try_without_catch": true,
     // the copies of abap-util stay as the master has them (AGENTS.md)
     "uncaught_exception": {
@@ -152,7 +155,9 @@
     "redundant_conversion": true,
     "superfluous_value": true,
     "unnecessary_chaining": true,
-    "unnecessary_pragma": true,
+    "unnecessary_pragma": {
+      "exclude": ["/src/z2ui5_cl_pdf_form"]
+    },
     "unused_ddic": true,
     "unused_methods": true,
     "unused_types": true,
