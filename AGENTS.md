@@ -63,5 +63,12 @@ the transpiler - not that a system activates it. Say which checks ran.
 - **The preview is an iframe in a `core:HTML` control**, its source the file as a data URI. Not
   `sap.m.PDFViewer`: on UI5 1.154 its URL check refuses a data URI and the frame stays empty
   (measured in a browser against the transpiled backend).
+- **The data class is created once per roundtrip, never kept**: `data_sample` asks
+  `z2ui5_cl_pdf_form=>data_sample` for an instance (it refuses a class without
+  `z2ui5_if_pdf_data` before anything is created), `field_list` and `preview` both use it, and
+  no reference to it is an attribute - the draft could not carry one.
+- **An object named in a text literal is a rename trap.** The sample form takes the name of the
+  demo data class from a reference typed with it (`rtti_get_ref_type_name`), so a renamed
+  installation names its own class.
 - The test that saves and loads writes the database and commits: it is a test class of its own
   with `RISK LEVEL DANGEROUS`.

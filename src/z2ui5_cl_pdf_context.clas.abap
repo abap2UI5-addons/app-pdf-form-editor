@@ -278,6 +278,36 @@ CLASS z2ui5_cl_pdf_context DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    " abap_true when the class exists AND implements the interface. The
+    " question to ask before a CREATE OBJECT ... TYPE (name) whose name came
+    " from outside (a URL parameter, a hash route, a typed-in class name):
+    " answered from the class descriptor, which loads and instantiates
+    " nothing, so a class that is no app is refused before its class pool
+    " is ever touched. The descriptor's list carries the interfaces a
+    " superclass implements as well, so an app that inherits its
+    " z2ui5_if_app passes. abap_false for a name that is not a class at all
+    " (an interface, a data type, nothing)
+    CLASS-METHODS rtti_check_class_impl_intf
+      IMPORTING
+        class         TYPE clike
+        intf          TYPE clike
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    " the name of the class or interface an UNBOUND object reference
+    " variable is typed with, upper case: `DATA li TYPE REF TO zif_any.`
+    " answers `ZIF_ANY`. The way to hand an object name to a dynamic lookup
+    " without spelling it as a string literal - the declaration is a
+    " reference the compiler, abaplint and a namespace rename (`abaplint
+    " --rename`) all see and rewrite, a literal is none of the three. Pass
+    " the variable unbound: the transpiled runtime describes a bound one by
+    " the class of the object it points to
+    CLASS-METHODS rtti_get_ref_type_name
+      IMPORTING
+        val           TYPE any
+      RETURNING
+        VALUE(result) TYPE string.
+
   PROTECTED SECTION.
 
     CLASS-METHODS msg_get_internal
@@ -399,6 +429,20 @@ CLASS z2ui5_cl_pdf_context DEFINITION
     " class is absent here - the text answers from then on without a
     " raise per call (two per roundtrip)
     CLASS-DATA gv_hash_absent TYPE abap_bool.
+
+    " rtti_check_class_impl_intf, cached per class and interface the way
+    " the existence check is: it is asked on every app start, and each
+    " answer was TWO describes of the same class (the existence check and
+    " its own) - one describe now, and none on the next start of the same
+    " app in this roll area
+    TYPES:
+      BEGIN OF ty_s_class_impl_intf,
+        name   TYPE string,
+        intf   TYPE string,
+        result TYPE abap_bool,
+      END OF ty_s_class_impl_intf.
+
+    CLASS-DATA gt_class_impl_intf TYPE HASHED TABLE OF ty_s_class_impl_intf WITH UNIQUE KEY name intf.
 
     " whether a type kind is a number: i, int1, int2, int8, p, f,
     " decfloat16, decfloat34 - the one list the number checks share. int8
@@ -1860,6 +1904,74 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
                                           iv_check_rap = abap_false ) INTO TABLE result.
       ENDIF.
     ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD rtti_check_class_impl_intf.
+
+    DATA lo_typedescr  TYPE REF TO cl_abap_typedescr.
+    DATA lo_classdescr TYPE REF TO cl_abap_classdescr.
+    DATA lv_class      TYPE string.
+    DATA lv_intf       TYPE string.
+
+    " cached per pair - see gt_class_impl_intf at the declaration
+    lv_class = to_upper( class ).
+    lv_intf  = to_upper( intf ).
+
+    ASSIGN gt_class_impl_intf[ name = lv_class
+                               intf = lv_intf ] TO FIELD-SYMBOL(<ls_hit>).
+    IF sy-subrc = 0.
+      result = <ls_hit>-result.
+      RETURN.
+    ENDIF.
+
+    " ONE describe: the non-functional form answers "no such class" with
+    " sy-subrc rather than an exception, so the separate existence check
+    " that used to run first (its own describe of the same class) is not
+    " needed here
+    TRY.
+        cl_abap_classdescr=>describe_by_name( EXPORTING p_name          = lv_class
+                                              RECEIVING p_descr_ref     = lo_typedescr
+                                              EXCEPTIONS type_not_found = 1 ).
+        IF sy-subrc = 0.
+          " an interface or a data type carries the name too - the cast is
+          " what says "class", and a failed one is a plain abap_false
+          lo_classdescr ?= lo_typedescr.
+          " a handful of rows per class - the read is not the cost here
+          result = xsdbool( line_exists( lo_classdescr->interfaces[ name = lv_intf ] ) ). "#EC CI_SORTSEQ
+        ENDIF.
+
+      CATCH cx_sy_move_cast_error ##NO_HANDLER.
+        " an interface or a data type - no class, a plain abap_false
+      CATCH cx_root.
+        " the descriptor failed - not cached, so a class fixed meanwhile is
+        " checked anew; rtti_get_class_load_error( ) says why
+        RETURN.
+    ENDTRY.
+
+    INSERT VALUE #( name   = lv_class
+                    intf   = lv_intf
+                    result = result ) INTO TABLE gt_class_impl_intf.
+
+  ENDMETHOD.
+
+  METHOD rtti_get_ref_type_name.
+
+    DATA lo_refdescr TYPE REF TO cl_abap_refdescr.
+
+    TRY.
+        " the relative name, not the absolute one: `\INTERFACE=ZIF_ANY` on a
+        " system, `\CLASS=ZIF_ANY` in the transpiled runtime - the relative
+        " name is `ZIF_ANY` on both
+        lo_refdescr ?= cl_abap_typedescr=>describe_by_data( val ).
+        result = lo_refdescr->get_referenced_type( )->get_relative_name( ).
+      CATCH cx_root INTO DATA(lx).
+        " not a reference variable - a programming error at the caller
+        RAISE EXCEPTION TYPE z2ui5_cx_pdf_error
+          EXPORTING
+            val      = `RTTI_NOT_AN_OBJECT_REFERENCE`
+            previous = lx.
+    ENDTRY.
 
   ENDMETHOD.
 

@@ -23,6 +23,19 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS wrong_colour_keeps_pdf    FOR TESTING RAISING cx_static_check.
     METHODS download_hands_over_pdf   FOR TESTING RAISING cx_static_check.
     METHODS save_needs_a_name         FOR TESTING RAISING cx_static_check.
+    METHODS data_class_offers_fields  FOR TESTING RAISING cx_static_check.
+    METHODS data_class_fills_preview  FOR TESTING RAISING cx_static_check.
+    METHODS data_class_that_is_none   FOR TESTING RAISING cx_static_check.
+    METHODS field_into_a_text         FOR TESTING RAISING cx_static_check.
+    METHODS field_table_and_column    FOR TESTING RAISING cx_static_check.
+
+    "! The position of a field in the list of the data fields, 0 for none
+    METHODS field_index
+      IMPORTING
+        path          TYPE string
+        kind          TYPE string
+      RETURNING
+        VALUE(result) TYPE i.
 
     "! The form the editor holds after the last roundtrip
     METHODS form
@@ -92,7 +105,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->event( val   = `SELECT`
                     t_arg = VALUE #( ( `1` ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = `Address` act = mo_test->model( `/MS_EDIT/NAME` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = |\{NAME\}\n\{STREET\}\n\{POSTCODE\} \{CITY\}|
+    cl_abap_unit_assert=>assert_equals( exp = |\{NAME\}\n\{ADDRESS-STREET\}\n\{ADDRESS-POSTCODE\} \{ADDRESS-CITY\}|
                                         act = mo_test->model( `/MS_EDIT/TEXT` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `Information` act = mo_test->model( `/MT_LIST/1/HIGHLIGHT` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `None` act = mo_test->model( `/MT_LIST/0/HIGHLIGHT` ) ).
@@ -231,18 +244,18 @@ CLASS ltcl_editor IMPLEMENTATION.
 
     mo_test->event( `COLUMN_ADD` ).
     DATA(ls_form) = form( ).
-    cl_abap_unit_assert=>assert_equals( exp = 5 act = lines( ls_form-t_element[ lv_index ]-t_column ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 6 act = lines( ls_form-t_element[ lv_index ]-t_column ) ).
 
     " the new column gets its component, the first one goes
-    mo_test->set_model( path = `/MT_COLUMN/4/NAME`
-                        val  = `MEINS` ).
+    mo_test->set_model( path = `/MT_COLUMN/5/NAME`
+                        val  = `EXTRA` ).
     mo_test->event( val   = `COLUMN_DELETE`
                     t_arg = VALUE #( ( `0` ) ) ).
     ls_form = form( ).
-    cl_abap_unit_assert=>assert_equals( exp = 4 act = lines( ls_form-t_element[ lv_index ]-t_column ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 5 act = lines( ls_form-t_element[ lv_index ]-t_column ) ).
     cl_abap_unit_assert=>assert_equals( exp = `MATNR` act = ls_form-t_element[ lv_index ]-t_column[ 1 ]-name ).
-    cl_abap_unit_assert=>assert_equals( exp = `MEINS` act = ls_form-t_element[ lv_index ]-t_column[ 4 ]-name ).
-    cl_abap_unit_assert=>assert_equals( exp = `4 columns from T_ITEMS`
+    cl_abap_unit_assert=>assert_equals( exp = `EXTRA` act = ls_form-t_element[ lv_index ]-t_column[ 5 ]-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `5 columns from T_ITEMS`
                                         act = mo_test->model( |/MT_LIST/{ lv_index - 1 }/INFO| ) ).
   ENDMETHOD.
 
@@ -303,6 +316,132 @@ CLASS ltcl_editor IMPLEMENTATION.
     DATA(lv_response) = mo_test->response( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `DOWNLOAD_B64_FILE` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `DELIVERY_NOTE.pdf` ) ).
+  ENDMETHOD.
+
+  METHOD field_index.
+    DATA(lo_app) = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    LOOP AT lo_app->mt_field ASSIGNING FIELD-SYMBOL(<field>).
+      IF <field>-path = path AND <field>-kind = kind.
+        result = sy-tabix.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD data_class_offers_fields.
+    " the sample form names the demo data class: its public attributes are
+    " in the list, a structure as a level of the path, a table with its columns
+    cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_CL_PDF_DATA_DEMO` act = mo_test->model( `/MS_HEAD/DATA_CLASS` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `VBELN`
+                                                            kind = `VALUE` ) > 0 ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `ADDRESS-CITY`
+                                                            kind = `VALUE` ) > 0 ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `T_ITEMS`
+                                                            kind = `TABLE` ) > 0 ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `MATNR`
+                                                            kind = `COLUMN` ) > 0 ) ).
+    " the order is the one the class descriptor has; a value shows how a text names it
+    DATA(lv_index) = field_index( path = `VBELN`
+                                  kind = `VALUE` ) - 1.
+    cl_abap_unit_assert=>assert_equals( exp = `VBELN` act = mo_test->model( |/MT_FIELD/{ lv_index }/PATH| ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `{VBELN}` act = mo_test->model( |/MT_FIELD/{ lv_index }/INFO| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `Data fields` ) ).
+  ENDMETHOD.
+
+  METHOD data_class_fills_preview.
+    " without the class the same form prints its placeholders: another file,
+    " and nothing to offer
+    DATA(lv_with_data) = mo_test->model( `/MV_PREVIEW` ).
+    mo_test->set_model( path = `/MS_HEAD/DATA_CLASS`
+                        val  = `` ).
+    mo_test->event( `APPLY` ).
+    cl_abap_unit_assert=>assert_differs( exp = lv_with_data act = mo_test->model( `/MV_PREVIEW` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `[]` act = mo_test->model( `/MT_FIELD` ) ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+
+    " typed in lower case, it is the class again and the first printout
+    mo_test->set_model( path = `/MS_HEAD/DATA_CLASS`
+                        val  = ` z2ui5_cl_pdf_data_demo ` ).
+    mo_test->event( `APPLY` ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_with_data act = mo_test->model( `/MV_PREVIEW` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_CL_PDF_DATA_DEMO` act = mo_test->model( `/MS_HEAD/DATA_CLASS` ) ).
+    DATA(ls_form) = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_CL_PDF_DATA_DEMO` act = ls_form-data_class ).
+  ENDMETHOD.
+
+  METHOD data_class_that_is_none.
+    " a class that is no data class is not created: a message, no fields,
+    " and the form still prints
+    DATA lt_name TYPE string_table.
+    lt_name = VALUE #( ( `Z2UI5_CL_PDF_EDITOR` ) ( `NO_SUCH_CLASS` ) ).
+    LOOP AT lt_name INTO DATA(lv_name).
+      mo_test->set_model( path = `/MS_HEAD/DATA_CLASS`
+                          val  = lv_name ).
+      mo_test->event( `APPLY` ).
+      DATA(lt_message) = mo_test->messages( ).
+      cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( lt_message ) ).
+      cl_abap_unit_assert=>assert_true( xsdbool( lt_message[ 1 ]-text CS lv_name ) ).
+      cl_abap_unit_assert=>assert_equals( exp = `[]` act = mo_test->model( `/MT_FIELD` ) ).
+      cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MV_PREVIEW` ) CS `data:application/pdf;base64,` ) ).
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD field_into_a_text.
+    DATA(lv_text) = first_of( z2ui5_cl_pdf_form=>cs_type-text ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE #( ( |{ lv_text - 1 }| ) ) ).
+    mo_test->set_model( path = `/MS_EDIT/TEXT`
+                        val  = `To: ` ).
+    DATA(lv_field) = field_index( path = `ADDRESS-CITY`
+                                  kind = `VALUE` ).
+    mo_test->event( val   = `FIELD`
+                    t_arg = VALUE #( ( |{ lv_field - 1 }| ) ) ).
+    " behind what was typed in the same roundtrip
+    DATA(ls_form) = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `To: {ADDRESS-CITY}` act = ls_form-t_element[ lv_text ]-text ).
+    cl_abap_unit_assert=>assert_equals( exp = `To: {ADDRESS-CITY}` act = mo_test->model( `/MS_EDIT/TEXT` ) ).
+
+    " a value is no property of a box: a hint, nothing changes
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE #( ( `0` ) ) ).
+    DATA(ls_before) = form( ).
+    mo_test->event( val   = `FIELD`
+                    t_arg = VALUE #( ( |{ lv_field - 1 }| ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( mo_test->messages( ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before act = form( ) ).
+  ENDMETHOD.
+
+  METHOD field_table_and_column.
+    " with no table selected a click on a table adds one, with its columns
+    mo_test->event( `NEW` ).
+    mo_test->set_model( path = `/MS_HEAD/DATA_CLASS`
+                        val  = `Z2UI5_CL_PDF_DATA_DEMO` ).
+    mo_test->event( `APPLY` ).
+    DATA(lv_table) = field_index( path = `T_ITEMS`
+                                  kind = `TABLE` ).
+    mo_test->event( val   = `FIELD`
+                    t_arg = VALUE #( ( |{ lv_table - 1 }| ) ) ).
+    DATA(ls_form) = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( ls_form-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `TABLE` act = ls_form-t_element[ 1 ]-type ).
+    cl_abap_unit_assert=>assert_equals( exp = `T_ITEMS` act = ls_form-t_element[ 1 ]-source ).
+    cl_abap_unit_assert=>assert_equals( exp = 5 act = lines( ls_form-t_element[ 1 ]-t_column ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `POSNR` act = ls_form-t_element[ 1 ]-t_column[ 1 ]-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/TABLE` ) ).
+
+    " a column goes into the selected table once more
+    DATA(lv_column) = field_index( path = `MATNR`
+                                   kind = `COLUMN` ).
+    mo_test->event( val   = `FIELD`
+                    t_arg = VALUE #( ( |{ lv_column - 1 }| ) ) ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = 6 act = lines( ls_form-t_element[ 1 ]-t_column ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `MATNR` act = ls_form-t_element[ 1 ]-t_column[ 6 ]-name ).
+
+    " a position that is no field is ignored
+    mo_test->event( val   = `FIELD`
+                    t_arg = VALUE #( ( `99` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_form act = form( ) ).
   ENDMETHOD.
 
   METHOD save_needs_a_name.

@@ -5,7 +5,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     " The editor of a PDF form (z2ui5_cl_pdf_form=>ty_s_form): the elements
     " of the form on the left, the properties of the selected one in the
     " middle, the printout on the right. Every change renders the form
-    " again - without data, so the placeholders show.
+    " again. A form that names a data class (z2ui5_if_pdf_data) is printed
+    " with the sample values of that class, and its fields are offered for
+    " a click; without one the placeholders show.
     "
     " A form is stored under its name with z2ui5_cl_pdf_db and printed with
     " z2ui5_cl_pdf_form=>render( val = load( `NAME` ) data = ls_data ).
@@ -28,6 +30,7 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         margin_bottom TYPE p LENGTH 8 DECIMALS 2,
         header        TYPE string,
         footer        TYPE string,
+        data_class    TYPE string,
       END OF ty_s_head.
 
     TYPES:
@@ -72,6 +75,17 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         table    TYPE abap_bool,
       END OF ty_s_show.
 
+    " a field of the data class, as the list offers it
+    TYPES:
+      BEGIN OF ty_s_field,
+        path   TYPE string,
+        kind   TYPE string,
+        parent TYPE string,
+        info   TYPE string,
+        icon   TYPE string,
+      END OF ty_s_field.
+    TYPES ty_t_field TYPE STANDARD TABLE OF ty_s_field WITH EMPTY KEY.
+
     TYPES:
       BEGIN OF ty_s_saved,
         name  TYPE string,
@@ -85,6 +99,7 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     DATA ms_edit   TYPE ty_s_edit.
     DATA ms_show   TYPE ty_s_show.
     DATA mt_column TYPE z2ui5_cl_pdf_form=>ty_t_column.
+    DATA mt_field  TYPE ty_t_field.
     DATA mt_saved  TYPE ty_t_saved.
     "! the printout as the HTML of the preview pane: an iframe whose source is
     "! the file as a data URI
@@ -136,7 +151,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
 
     "! The element list, the properties of the selected element and the printout
     METHODS refresh.
-    METHODS preview.
+    METHODS preview
+      IMPORTING
+        data TYPE REF TO z2ui5_if_pdf_data.
     "! The properties on screen back into the selected element
     METHODS edit_store.
     "! The selected element into the properties on screen
@@ -148,6 +165,20 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     METHODS element_move
       IMPORTING
         offset TYPE i.
+
+    "! A click on a field of the data class: a value goes into the selected
+    "! text, a table becomes the source of a table element, a column is added
+    METHODS field_use
+      IMPORTING
+        val TYPE i.
+    "! The sample instance of the form's data class; unbound without one, and
+    "! with a message when the class is none
+    METHODS data_sample
+      RETURNING
+        VALUE(result) TYPE REF TO z2ui5_if_pdf_data.
+    METHODS field_list
+      IMPORTING
+        data TYPE REF TO z2ui5_if_pdf_data.
 
     METHODS form_set
       IMPORTING
@@ -322,6 +353,25 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                 )->a( n = `type`        v = `Active`
                 )->a( n = `press`       v = client->_event(
                                               val = `SELECT`
+                                              arg = `$event.getSource().getBindingContext().getPath().split('/').pop()` ) ).
+
+    area->ele( `Toolbar`
+        )->tag( `Title`
+            )->a( n = `text` v = `Data fields` ).
+
+    area->ele( `List`
+        )->a( n = `items`      v = client->_bind( mt_field )
+        )->a( n = `noDataText` v = `Name a data class in the form properties`
+
+        )->ele( `items`
+
+            )->tag( `StandardListItem`
+                )->a( n = `title`       v = `{PATH}`
+                )->a( n = `description` v = `{INFO}`
+                )->a( n = `icon`        v = `{ICON}`
+                )->a( n = `type`        v = `Active`
+                )->a( n = `press`       v = client->_event(
+                                              val = `FIELD`
                                               arg = `$event.getSource().getBindingContext().getPath().split('/').pop()` ) ).
 
   ENDMETHOD.
@@ -659,6 +709,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `min`    v = `0`
             )->a( n = `change` v = client->_event( `APPLY` )
         )->tag( `Label`
+            )->a( n = `text` v = `Data class`
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( ms_head-data_class )
+            )->a( n = `placeholder` v = `a class with z2ui5_if_pdf_data`
+            )->a( n = `maxLength`   v = `30`
+            )->a( n = `change`      v = client->_event( `APPLY` )
+        )->tag( `Label`
             )->a( n = `text` v = `Header`
         )->tag( `Input`
             )->a( n = `value`  v = client->_bind( ms_head-header )
@@ -719,7 +776,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA(event) = client->get_event( ).
     CASE event.
       WHEN `SELECT` OR `ADD_TEXT` OR `ADD_TABLE` OR `ADD_LINE` OR `ADD_RECT` OR `ADD_SPACE` OR `ADD_PAGE_BREAK`
-          OR `DELETE` OR `UP` OR `DOWN` OR `COLUMN_ADD` OR `COLUMN_DELETE` OR `APPLY`.
+          OR `DELETE` OR `UP` OR `DOWN` OR `COLUMN_ADD` OR `COLUMN_DELETE` OR `FIELD` OR `APPLY`.
         on_event_element( ).
         refresh( ).
       WHEN OTHERS.
@@ -759,6 +816,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             mv_selected = lines( mt_element ).
           ENDIF.
         ENDIF.
+
+      WHEN `FIELD`.
+        lv_index = client->get_event_arg( ).
+        field_use( lv_index + 1 ).
 
       WHEN `UP`.
         element_move( -1 ).
@@ -880,22 +941,139 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ENDLOOP.
 
     edit_load( ).
-    preview( ).
+
+    " one sample instance for both: the fields it offers and the printout
+    DATA(li_data) = data_sample( ).
+    field_list( li_data ).
+    preview( li_data ).
 
   ENDMETHOD.
 
   METHOD preview.
 
-    " the printout of the form as it is, without data. A form that does
+    " the printout of the form as it is: with the sample values of its data
+    " class, or without data, so that the placeholders show. A form that does
     " not print - a colour that is none - keeps the last printout on screen
     TRY.
-        DATA(lv_file) = z2ui5_cl_pdf_form=>render( form( ) ).
+        DATA(ls_form) = form( ).
+        DATA lv_file TYPE xstring.
+        IF data IS BOUND.
+          lv_file = z2ui5_cl_pdf_form=>render( val  = ls_form
+                                               data = data ).
+        ELSE.
+          lv_file = z2ui5_cl_pdf_form=>render( ls_form ).
+        ENDIF.
         mv_pdf = `data:application/pdf;base64,` && z2ui5_cl_pdf_context=>conv_encode_x_base64( lv_file ).
         " base64 has no character that would end the attribute
         mv_preview = |<iframe title="Preview" style="width:100%;height:100%;border:none" src="{ mv_pdf }"></iframe>|.
       CATCH z2ui5_cx_pdf_error INTO DATA(lx_render).
         client->message_toast_display( lx_render->get_text( ) ).
     ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD data_sample.
+
+    ms_head-data_class = to_upper( condense( ms_head-data_class ) ).
+    IF ms_head-data_class IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    TRY.
+        result = z2ui5_cl_pdf_form=>data_sample( ms_head-data_class ).
+      CATCH z2ui5_cx_pdf_error INTO DATA(lx_data).
+        client->message_toast_display( lx_data->get_text( ) ).
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD field_list.
+
+    DATA ls_field TYPE ty_s_field.
+
+    CLEAR mt_field.
+    IF data IS NOT BOUND.
+      RETURN.
+    ENDIF.
+
+    LOOP AT z2ui5_cl_pdf_form=>fields( data ) ASSIGNING FIELD-SYMBOL(<field>).
+      CLEAR ls_field.
+      ls_field-path = <field>-path.
+      ls_field-kind = <field>-kind.
+      ls_field-parent = <field>-parent.
+      CASE <field>-kind.
+        WHEN z2ui5_cl_pdf_form=>cs_field_kind-table.
+          ls_field-icon = `sap-icon://table-view`.
+          ls_field-info = `Table`.
+        WHEN z2ui5_cl_pdf_form=>cs_field_kind-column.
+          ls_field-icon = `sap-icon://table-column`.
+          ls_field-info = |Column of { <field>-parent }|.
+        WHEN OTHERS.
+          ls_field-icon = `sap-icon://tag`.
+          ls_field-info = |\{{ <field>-path }\}|.
+      ENDCASE.
+      INSERT ls_field INTO TABLE mt_field.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD field_use.
+
+    DATA ls_column TYPE z2ui5_cl_pdf_form=>ty_s_column.
+
+    IF val < 1 OR val > lines( mt_field ).
+      RETURN.
+    ENDIF.
+    DATA(ls_field) = mt_field[ val ].
+
+    " the selected element, when there is one
+    DATA(lv_type) = ``.
+    IF mv_selected >= 1 AND mv_selected <= lines( mt_element ).
+      ASSIGN mt_element[ mv_selected ] TO FIELD-SYMBOL(<element>).
+      lv_type = <element>-type.
+    ENDIF.
+
+    CASE ls_field-kind.
+
+      WHEN z2ui5_cl_pdf_form=>cs_field_kind-value.
+        IF lv_type <> z2ui5_cl_pdf_form=>cs_type-text.
+          client->message_toast_display( `Select a text to put the field into` ).
+          RETURN.
+        ENDIF.
+        <element>-text = |{ <element>-text }\{{ ls_field-path }\}|.
+
+      WHEN z2ui5_cl_pdf_form=>cs_field_kind-table.
+        " into the selected table, or into a new one behind the selection
+        IF lv_type <> z2ui5_cl_pdf_form=>cs_type-table.
+          element_add( z2ui5_cl_pdf_form=>cs_type-table ).
+          ASSIGN mt_element[ mv_selected ] TO <element>.
+        ENDIF.
+        <element>-source = ls_field-path.
+        CLEAR <element>-t_column.
+        LOOP AT mt_field ASSIGNING FIELD-SYMBOL(<column>)
+             WHERE kind = z2ui5_cl_pdf_form=>cs_field_kind-column AND parent = ls_field-path.
+          ls_column-name = <column>-path.
+          ls_column-title = <column>-path.
+          ls_column-width = 0.
+          ls_column-align = `L`.
+          INSERT ls_column INTO TABLE <element>-t_column.
+        ENDLOOP.
+
+      WHEN z2ui5_cl_pdf_form=>cs_field_kind-column.
+        IF lv_type <> z2ui5_cl_pdf_form=>cs_type-table.
+          client->message_toast_display( `Select a table to add the column to` ).
+          RETURN.
+        ENDIF.
+        IF <element>-source IS INITIAL.
+          <element>-source = ls_field-parent.
+        ENDIF.
+        ls_column-name = ls_field-path.
+        ls_column-title = ls_field-path.
+        ls_column-width = 0.
+        ls_column-align = `L`.
+        INSERT ls_column INTO TABLE <element>-t_column.
+
+    ENDCASE.
 
   ENDMETHOD.
 
@@ -1045,6 +1223,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     result-margin_bottom = ms_head-margin_bottom.
     result-header = ms_head-header.
     result-footer = ms_head-footer.
+    result-data_class = ms_head-data_class.
     result-t_element = mt_element.
 
   ENDMETHOD.
@@ -1061,6 +1240,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ms_head-margin_bottom = val-margin_bottom.
     ms_head-header = val-header.
     ms_head-footer = val-footer.
+    ms_head-data_class = val-data_class.
     mt_element = val-t_element.
 
     mv_selected = 0.
@@ -1132,18 +1312,23 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD sample.
 
+    " the name of the demo class from a reference typed with it: in a
+    " renamed installation it is the renamed class
+    DATA lo_demo TYPE REF TO z2ui5_cl_pdf_data_demo.
+
     result = z2ui5_cl_pdf_form=>new_form( ).
     result-name = `DELIVERY_NOTE`.
     result-title = `Delivery note`.
     result-header = `Delivery note {VBELN}`.
     result-footer = `Page {page} of {pages}`.
+    result-data_class = z2ui5_cl_pdf_context=>rtti_get_ref_type_name( lo_demo ).
 
     result-t_element = VALUE #(
         ( type = z2ui5_cl_pdf_form=>cs_type-rect name = `Address window` fixed = abap_true
           x = 20 y = 45 w = 85 h = 40 color = `BBBBBB` )
         ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Address` fixed = abap_true
           x = 24 y = 50 w = 77 font = `Helvetica` size = 10 align = `L`
-          text = |\{NAME\}\n\{STREET\}\n\{POSTCODE\} \{CITY\}| )
+          text = |\{NAME\}\n\{ADDRESS-STREET\}\n\{ADDRESS-POSTCODE\} \{ADDRESS-CITY\}| )
         ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Sender` fixed = abap_true every_page = abap_true
           x = 120 y = 20 w = 70 font = `Helvetica-Bold` size = 12 align = `R` color = `003366`
           text = `ACME Corporation` )
@@ -1160,7 +1345,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           t_column = VALUE #( ( name = `POSNR` title = `Item`        width = 15 align = `R` )
                               ( name = `MATNR` title = `Material`    width = 35 align = `L` )
                               ( name = `ARKTX` title = `Description` width = 0  align = `L` )
-                              ( name = `LFIMG` title = `Quantity`    width = 25 align = `R` ) ) )
+                              ( name = `LFIMG` title = `Quantity`    width = 25 align = `R` )
+                              ( name = `MEINS` title = `Unit`        width = 15 align = `L` ) ) )
         ( type = z2ui5_cl_pdf_form=>cs_type-line )
         ( type = z2ui5_cl_pdf_form=>cs_type-text name = `Closing`
           font = `Helvetica` size = 10 align = `L` text = `Thank you for your order.` ) ).

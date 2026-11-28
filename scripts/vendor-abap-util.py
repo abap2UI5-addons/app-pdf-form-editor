@@ -11,10 +11,11 @@ RENAME = [
     ('zabaputil_cl_util_db', 'z2ui5_cl_pdf_db'),
     ('zabaputil_t_91', 'z2ui5_t_pdf_91'),
     ('zabaputil_if_pdf_font', 'z2ui5_if_pdf_font'),
+    ('zabaputil_if_pdf_data', 'z2ui5_if_pdf_data'),
     ('zabaputil_cl_pdf', 'z2ui5_cl_pdf'),      # prefix of every PDF class
 ]
 NEED = ['conv_get_xstring_by_string', 'conv_get_string_by_xstring', 'zlib_compress', 'zlib_decompress',
-        'c_get_codepoints', 'c_pad_left', 'rtti_get_type_kind', 'conv_encode_x_base64',
+        'c_get_codepoints', 'c_pad_left', 'rtti_get_type_kind', 'conv_encode_x_base64', 'rtti_get_ref_type_name',
         'xml_parse', 'xml_stringify', 'hash_string', 'uuid_get_c32']
 
 def rename(text):
@@ -181,8 +182,9 @@ def sidecar(master_name, new_name, with_tests=False):
 
 COPIES = [('src/zabaputil_cx_util_error', 'z2ui5_cx_pdf_error', 'clas'),
           ('src/zabaputil_cl_util_db', 'z2ui5_cl_pdf_db', 'clas'),
-          ('src/pdf/zabaputil_if_pdf_font', 'z2ui5_if_pdf_font', 'intf')]
-for cls in ('', '_writer', '_page', '_layout', '_font_std', '_font_ttf', '_image', '_form'):
+          ('src/pdf/zabaputil_if_pdf_font', 'z2ui5_if_pdf_font', 'intf'),
+          ('src/pdf/zabaputil_if_pdf_data', 'z2ui5_if_pdf_data', 'intf')]
+for cls in ('', '_writer', '_page', '_layout', '_font_std', '_font_ttf', '_image', '_form', '_data_demo'):
     COPIES.append((f'src/pdf/zabaputil_cl_pdf{cls}', f'z2ui5_cl_pdf{cls}', 'clas'))
 ctx, kept = trim_context()
 write('z2ui5_cl_pdf_context.clas.abap', ctx)
