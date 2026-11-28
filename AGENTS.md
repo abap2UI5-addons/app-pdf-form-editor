@@ -11,7 +11,6 @@ Everything is in English: code, comments, commit messages, documentation.
 | --- | --- |
 | `src/z2ui5_cl_pdf_editor` | **The editor - the one class written here.** An abap2UI5 app with its ABAP Unit tests |
 | `src/z2ui5_cl_pdf*`, `src/z2ui5_if_pdf_font` | The PDF engine and the form renderer - **copies from abap-util, see below** |
-| `src/z2ui5_cl_pdf_db`, `src/z2ui5_t_pdf_91` | The key-value store the forms are saved in - a copy |
 | `src/z2ui5_cl_pdf_context`, `src/z2ui5_cx_pdf_error` | The utility context, trimmed, and its exception - copies |
 | `src/z2ui5_cl_pdf_designer` | Adds the canvas control to a view - written here, no copy |
 | `app/webapp/pdf/Designer.js` | **The canvas control**, `z2ui5_ccc.pdf.Designer`: pdfme's Designer between the rows of a form and the user |
@@ -36,8 +35,10 @@ methods the other classes here call**, with the private helpers, types and attri
    abap-util.
 2. After a refresh, set `commit` in `.github/abap-util.json` to the abap-util commit the copies
    were taken from, and run the checks.
-3. `abaplint.jsonc` exempts the three utility copies (`_context`, `_error`, `_db`) from four
-   rules the master does not follow. Do not widen that list for the editor.
+3. `abaplint.jsonc` exempts the two utility copies (`_context`, `_error`) from the rules the
+   master does not follow, and the demo class from `unused_variables` (its public attributes
+   are what a form prints; nothing in the class reads them). Do not widen that list for the
+   editor.
 
 ## Build & verify
 
@@ -132,5 +133,12 @@ boots the backend in the browser and routes the page's requests into it.
 - **An object named in a text literal is a rename trap.** The sample form takes the name of the
   demo data class from a reference typed with it (`rtti_get_ref_type_name`), so a renamed
   installation names its own class.
-- The test that saves and loads writes the database and commits: it is a test class of its own
-  with `RISK LEVEL DANGEROUS`.
+- **A form is a class, and the editor stores nothing.** `Open` reads the form of the class in
+  the toolbar (`form_of`), `Code` shows `code( )` - the method `get( )` with the text of the form
+  in literals of 100 characters, a statement per 100 literals - and `Paste` reads such a source
+  back (`literal_text`: every second piece between backquotes, a doubled backquote one). There
+  is no table and no test with a risk level. Do not bring a store back for convenience: that a
+  form is a repository object is the point.
+- **The text of a form is written and read by `z2ui5_cl_pdf_form`, not here** - and there with
+  string handling of its own, because the identity transformation behaves differently on a
+  system and in the transpiled runtime. The editor only wraps it into ABAP source.

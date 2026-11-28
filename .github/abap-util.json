@@ -1,11 +1,9 @@
 {
   "master": "abap-util/abap-util",
-  "commit": "2efd92517144b23292069ffe8bb225939b8f1109",
+  "commit": "e18abb8630851cc1abd0c32a3c8ed7112f4c5074",
   "rename": [
     ["z2ui5_cl_pdf_context", "zabaputil_cl_util_context"],
     ["z2ui5_cx_pdf_error", "zabaputil_cx_util_error"],
-    ["z2ui5_cl_pdf_db", "zabaputil_cl_util_db"],
-    ["z2ui5_t_pdf_91", "zabaputil_t_91"],
     ["z2ui5_if_pdf_font", "zabaputil_if_pdf_font"],
     ["z2ui5_cl_pdf", "zabaputil_cl_pdf"],
     ["z2ui5_cl_pdf_writer", "zabaputil_cl_pdf_writer"],
@@ -21,7 +19,6 @@
   "copies": [
     { "copy": "src/z2ui5_cl_pdf_context.clas.abap", "master": "src/zabaputil_cl_util_context.clas.abap", "trimmed": true },
     { "copy": "src/z2ui5_cx_pdf_error.clas.abap", "master": "src/zabaputil_cx_util_error.clas.abap" },
-    { "copy": "src/z2ui5_cl_pdf_db.clas.abap", "master": "src/zabaputil_cl_util_db.clas.abap" },
     { "copy": "src/z2ui5_if_pdf_font.intf.abap", "master": "src/pdf/zabaputil_if_pdf_font.intf.abap" },
     { "copy": "src/z2ui5_cl_pdf.clas.abap", "master": "src/pdf/zabaputil_cl_pdf.clas.abap" },
     { "copy": "src/z2ui5_cl_pdf_writer.clas.abap", "master": "src/pdf/zabaputil_cl_pdf_writer.clas.abap" },

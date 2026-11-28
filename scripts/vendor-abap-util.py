@@ -1,22 +1,19 @@
 #!/usr/bin/env python3
 """Vendors the abap-util classes the PDF editor addon needs: renamed copies of
-the PDF classes, the exception, the key-value store with its table, and the
-context class trimmed to the closure of the methods in NEED."""
+the PDF classes, the exception, and the context class trimmed to the closure
+of the methods in NEED."""
 import re, sys, os
 
 MASTER, TARGET = sys.argv[1], sys.argv[2]
 RENAME = [
     ('zabaputil_cl_util_context', 'z2ui5_cl_pdf_context'),
     ('zabaputil_cx_util_error', 'z2ui5_cx_pdf_error'),
-    ('zabaputil_cl_util_db', 'z2ui5_cl_pdf_db'),
-    ('zabaputil_t_91', 'z2ui5_t_pdf_91'),
     ('zabaputil_if_pdf_font', 'z2ui5_if_pdf_font'),
     ('zabaputil_if_pdf_data', 'z2ui5_if_pdf_data'),
     ('zabaputil_cl_pdf', 'z2ui5_cl_pdf'),      # prefix of every PDF class
 ]
 NEED = ['conv_get_xstring_by_string', 'conv_get_string_by_xstring', 'zlib_compress', 'zlib_decompress',
-        'c_get_codepoints', 'c_pad_left', 'rtti_get_type_kind', 'conv_encode_x_base64', 'rtti_get_ref_type_name',
-        'xml_parse', 'xml_stringify', 'hash_string', 'uuid_get_c32']
+        'c_get_codepoints', 'c_pad_left', 'rtti_get_type_kind', 'conv_encode_x_base64', 'rtti_get_ref_type_name']
 
 def rename(text):
     for old, new in RENAME:
@@ -181,7 +178,6 @@ def sidecar(master_name, new_name, with_tests=False):
     write(new_name, rename(s))
 
 COPIES = [('src/zabaputil_cx_util_error', 'z2ui5_cx_pdf_error', 'clas'),
-          ('src/zabaputil_cl_util_db', 'z2ui5_cl_pdf_db', 'clas'),
           ('src/pdf/zabaputil_if_pdf_font', 'z2ui5_if_pdf_font', 'intf'),
           ('src/pdf/zabaputil_if_pdf_data', 'z2ui5_if_pdf_data', 'intf')]
 for cls in ('', '_writer', '_page', '_layout', '_font_std', '_font_ttf', '_image', '_form', '_data_demo'):
@@ -192,5 +188,4 @@ sidecar('src/zabaputil_cl_util_context.clas.xml', 'z2ui5_cl_pdf_context.clas.xml
 for master, new, kind in COPIES:
     write(f'{new}.{kind}.abap', rename(open(f'{MASTER}/{master}.{kind}.abap').read()))
     sidecar(f'{master}.{kind}.xml', f'{new}.{kind}.xml')
-sidecar('src/zabaputil_t_91.tabl.xml', 'z2ui5_t_pdf_91.tabl.xml')
 print('context methods kept:', len(kept)); print(' '.join(kept))
