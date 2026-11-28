@@ -1,6 +1,9 @@
 {
   "global": {
-    "files": "/../../src/**/*.*"
+    "files": "/../../src/**/*.*",
+    // the generated BSP Z2UI5_CCC (JavaScript, padded to 255 characters a
+    // line): not ABAP, checked by `npm run check:js` and the bsp job of CI
+    "exclude": ["/src/01/"]
   },
   "dependencies": [
     {

@@ -99,6 +99,19 @@ module.exports = (env = {}) => ({
         // The z2ui5 frontend manifest includes css/style.css; without the
         // file every boot of the GitHub Pages demo logs a 404.
         { from: './app/css/style.css', to: "./css/style.css" },
+        // The designer control and pdfme, as the BSP Z2UI5_CCC ships them
+        // (../src/01, generated from ../app/webapp): on a system the frontend
+        // finds them under its reserved resource root z2ui5_ccc, here they
+        // are files next to the page, and app/web.mjs points the root there.
+        // A page is stored as lines padded to 255 characters, and a system
+        // serves it without the padding - so does this copy. Not minified
+        // again: both are what they are meant to be already.
+        ...[["pdf_-designer.js", "Designer.js"], ["pdf_-pdfme.js", "pdfme.js"]].map(([page, file]) => ({
+          from: `../src/01/z2ui5_ccc.wapa.${page}`,
+          to: `./z2ui5_ccc/pdf/${file}`,
+          transform: (content) => content.toString("utf8").replace(/ +$/gm, ""),
+          info: { minimized: true },
+        })),
       ],
     }),
     new webpack.ProvidePlugin({

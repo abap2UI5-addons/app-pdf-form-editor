@@ -166,21 +166,46 @@ globalThis.fetch = (input, options) =>
 // property those loaders set, script.src, answers a bundle URL from the
 // transpiled backend, handed to the element as a blob URL. Every other
 // script (UI5 from its CDN) is left alone.
+//
+// The frontend bundle also names where the designer control lives: the BSP
+// Z2UI5_CCC, an absolute path on a system. Here the control is a folder next
+// to the page (webpack.config.js copies it), so the path is rewritten on the
+// way. A bundle that spells it differently leaves the canvas of an absolute
+// form empty - which the smoke test sees.
+const CCC_SYSTEM_ROOT = 'cccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_ccc"';
+const CCC_PAGE_ROOT =
+  "cccResourceRoot:" + JSON.stringify(new URL("z2ui5_ccc", new URL("./", window.location.href)).pathname);
+
+// The URL of a bundle, as the backend is asked for it - or null for every
+// other script. The custom controls bundle is asked for next to the frontend
+// bundle, by the URL of the script that is running: here that is the blob URL
+// the frontend bundle was handed over as, so its query is put on the page's
+// own URL again.
+function bundleTarget(value) {
+  const query = value.indexOf("?z2ui5-bundle");
+  if (query === -1) return null;
+  if (value.startsWith("blob:")) return new URL(value.slice(query), window.location.href);
+  return backendTarget(value);
+}
+
 const scriptSrc = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, "src");
 Object.defineProperty(HTMLScriptElement.prototype, "src", {
   ...scriptSrc,
   set(value) {
-    const target = backendTarget(String(value));
-    if (target === null || !target.searchParams.has("z2ui5-bundle")) {
+    const target = bundleTarget(String(value));
+    if (target === null) {
       scriptSrc.set.call(this, value);
       return;
     }
     backendFetch(target.href, {method: "GET"})
       .then((response) => {
         if (!response.ok) throw new Error("status " + response.status);
-        return response.blob();
+        return response.text();
       })
-      .then((blob) => scriptSrc.set.call(this, URL.createObjectURL(blob)))
+      .then((text) => {
+        const blob = new Blob([text.replace(CCC_SYSTEM_ROOT, CCC_PAGE_ROOT)], {type: "text/javascript"});
+        scriptSrc.set.call(this, URL.createObjectURL(blob));
+      })
       .catch((error) => {
         console.error("abap2UI5: bundle " + target.search + " failed: " + (error?.message || error));
         this.dispatchEvent(new Event("error"));

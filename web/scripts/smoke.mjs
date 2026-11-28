@@ -1,6 +1,7 @@
 /*
  * Browser smoke of the static build: the backend boots in the browser, the
- * editor opens, a roundtrip answers and the preview holds a PDF.
+ * editor opens, a roundtrip answers, the preview holds a PDF, and the canvas
+ * of an absolute form draws and takes a drag.
  *
  *   node scripts/smoke.mjs
  *
@@ -42,6 +43,36 @@ try {
     const now = document.querySelector("iframe")?.src || "";
     return now !== "" && now !== before;
   }, first, {timeout: 30000}).catch(() => problems.push("the preview did not change after an edit"));
+
+  // the canvas of an absolute form: the designer control and pdfme load,
+  // draw the form, and what is dragged stays where it was dropped after the
+  // roundtrip that follows
+  await page.click("text=Designer sample");
+  await page.waitForSelector('.selectable[title="Closing"]', {timeout: 60000});
+  const top = () => page.evaluate(() => {
+    const element = document.querySelector('.selectable[title="Closing"]');
+    return element ? element.getBoundingClientRect().y : -1;
+  });
+  const box = await page.evaluate(() => {
+    const r = document.querySelector('.selectable[title="Closing"]').getBoundingClientRect();
+    return {x: r.x + 60, y: r.y + r.height / 2};
+  });
+  const before = await top();
+  await page.mouse.click(box.x, box.y);
+  await page.mouse.move(box.x, box.y);
+  await page.mouse.down();
+  await page.mouse.move(box.x, box.y + 80, {steps: 12});
+  await page.mouse.up();
+  await page.waitForTimeout(2500);
+  const after = await top();
+  if (!(after > before + 40)) problems.push(`the canvas did not keep a dragged element (top ${before} -> ${after})`);
+
+  // and the printout of that form is a PDF again
+  await page.click("text=Printout");
+  await page.waitForSelector("iframe", {timeout: 30000});
+  if (!(await pdf()).startsWith("data:application/pdf;base64,JVBERi0")) {
+    problems.push("the printout of the absolute form is no PDF");
+  }
 } catch (error) {
   problems.push(error.message);
 } finally {
@@ -54,4 +85,4 @@ if (problems.length > 0) {
   for (const problem of problems) console.error(`  ${problem}`);
   process.exit(1);
 }
-console.log("smoke: the editor boots, answers a roundtrip and renders a PDF");
+console.log("smoke: the editor boots, answers a roundtrip, renders a PDF and draws on the canvas");

@@ -6,3 +6,6 @@ node_modules/
 .github/abaplint/abap2UI5/
 .github/abaplint/output/
 build/
+
+# the pdfme bundle: built by npm run build:pdfme, committed as a BSP page under src/01
+/app/webapp/pdf/pdfme.js
