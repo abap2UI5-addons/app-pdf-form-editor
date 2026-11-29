@@ -207,6 +207,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     DATA mv_definition TYPE string.
     "! what the left pane shows: CLASS, ELEMENTS or FIELDS
     DATA mv_tab     TYPE string.
+    "! what the right pane shows: CANVAS or PDF - the key of the switch
+    "! above it. A form of the flow has no canvas and always shows PDF
+    DATA mv_view    TYPE string.
     "! the title of the page, with the name of the class
     DATA mv_title   TYPE string.
     "! the whole class, as the Export dialog shows it
@@ -263,7 +266,8 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     DATA mt_column_sent TYPE z2ui5_cl_pdf_form=>ty_t_column.
     "! the rows as they were handed to the canvas: what differs was drawn
     DATA mt_design_sent TYPE ty_t_design.
-    "! an absolute form shows its printout instead of the canvas
+    "! an absolute form shows its printout instead of the canvas. The user's
+    "! choice: it stays when another form is opened, a sample or New
     DATA mv_show_pdf    TYPE abap_bool.
     "! the implementation part of a class that was imported: what Export
     "! hands back around the form, so that its other methods stay
@@ -444,7 +448,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA temp276 TYPE z2ui5_cl_pdf_samples=>ty_t_sample.
     DATA ls_sample LIKE LINE OF temp276.
       DATA temp2 TYPE xsdboolean.
-    DATA temp3 TYPE xsdboolean.
+    DATA lv_view_tip TYPE string.
     DATA splitter TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA left TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA content TYPE REF TO z2ui5_cl_ui5_view_builder.
@@ -498,7 +502,18 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       lv_group = ls_sample-group.
     ENDLOOP.
 
-    temp3 = boolc( ms_head-absolute = abap_true AND mv_show_pdf = abap_true ).
+    " the switch shows what the right pane has; a form of the flow has no
+    " canvas to switch to
+    IF lv_canvas = abap_true.
+      mv_view = `CANVAS`.
+    ELSE.
+      mv_view = `PDF`.
+    ENDIF.
+    IF ms_head-absolute = abap_true.
+      lv_view_tip = `Placed on a canvas: drag the elements there, or see the printout`.
+    ELSE.
+      lv_view_tip = `A form of the flow has no canvas - the Layout of the form switches it over`.
+    ENDIF.
     bar->tag( `Button`
         )->a( n = `text`    v = `New`
         )->a( n = `icon`    v = `sap-icon://document`
@@ -509,23 +524,29 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `icon`    v = `sap-icon://upload`
             )->a( n = `tooltip` v = `Paste the source of a class: its definition and its form`
             )->a( n = `press`   v = client->_event( `PASTE` )
-        )->tag( `ToolbarSpacer`
-        )->tag( `Button`
-            )->a( n = `text`    v = `Canvas`
-            )->a( n = `icon`    v = `sap-icon://edit`
-            )->a( n = `visible` b = temp3
-            )->a( n = `press`   v = client->_event( `SHOW_CANVAS` )
-        )->tag( `Button`
-            )->a( n = `text`    v = `Printout`
-            )->a( n = `icon`    v = `sap-icon://pdf-attachment`
-            )->a( n = `visible` b = lv_canvas
-            )->a( n = `press`   v = client->_event( `SHOW_PDF` )
-        )->tag( `Button`
-            )->a( n = `text`    v = `Export`
-            )->a( n = `icon`    v = `sap-icon://syntax`
-            )->a( n = `type`    v = `Emphasized`
-            )->a( n = `tooltip` v = `The whole class with the form, and how to print it`
-            )->a( n = `press`   v = client->_event( `CODE` )
+        )->tag( `ToolbarSpacer` ).
+    " canvas or printout: always there, at the same place - only the canvas
+    " is off for a form of the flow
+    bar->ele( `SegmentedButton`
+        )->a( n = `selectedKey`     v = client->_bind( mv_view )
+        )->a( n = `selectionChange` v = client->_event( `VIEW` )
+        )->a( n = `tooltip`         t = lv_view_tip
+        )->ele( `items`
+            )->tag( `SegmentedButtonItem`
+                )->a( n = `key`     v = `CANVAS`
+                )->a( n = `text`    v = `Canvas`
+                )->a( n = `icon`    v = `sap-icon://edit`
+                )->a( n = `enabled` b = ms_head-absolute
+            )->tag( `SegmentedButtonItem`
+                )->a( n = `key`  v = `PDF`
+                )->a( n = `text` v = `Printout`
+                )->a( n = `icon` v = `sap-icon://pdf-attachment` ).
+    bar->tag( `Button`
+        )->a( n = `text`    v = `Export`
+        )->a( n = `icon`    v = `sap-icon://syntax`
+        )->a( n = `type`    v = `Emphasized`
+        )->a( n = `tooltip` v = `The whole class with the form, and how to print it`
+        )->a( n = `press`   v = client->_event( `CODE` )
         )->tag( `Button`
             )->a( n = `text`  v = `Download PDF`
             )->a( n = `icon`  v = `sap-icon://download`
@@ -1306,6 +1327,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `text` v = `Layout`
         )->tag( `CheckBox`
             )->a( n = `text`     v = `Absolute: drawn on a canvas`
+            )->a( n = `tooltip`  v = `Switches the form over: the flow onto a canvas, or back into a flow`
             )->a( n = `selected` v = client->_bind( ms_head-absolute )
             )->a( n = `select`   v = client->_event( `LAYOUT` )
         )->tag( `Label`
@@ -1675,7 +1697,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     " what is on screen now is the draft of this browser - unless the
     " event was the draft itself, or nothing changed
-    IF event <> `DRAFT` AND event <> `TAB` AND event <> `CODE_COPY` AND event <> `CALL_COPY`
+    IF event <> `DRAFT` AND event <> `TAB` AND event <> `VIEW` AND event <> `CODE_COPY` AND event <> `CALL_COPY`
         AND event <> `CALL_COPY_CLASSIC` AND event <> `DOWNLOAD` AND event <> `PASTE`.
       draft_store( ).
     ENDIF.
@@ -1818,13 +1840,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       WHEN `DRAFT`.
         draft_restore( client->get_event_arg( ) ).
 
-      WHEN `SHOW_PDF`.
-        mv_show_pdf = abap_true.
-        refresh( ).
-        view_display( ).
-
-      WHEN `SHOW_CANVAS`.
-        mv_show_pdf = abap_false.
+      WHEN `VIEW`.
+        " the switch above the right pane; its key is bound
+        mv_show_pdf = boolc( mv_view = `PDF` ).
         refresh( ).
         view_display( ).
 
@@ -2831,7 +2849,6 @@ DATA lt_line TYPE temp1.
     ms_form_rest = val.
     CLEAR ms_form_rest-t_element.
     mt_element = val-t_element.
-    mv_show_pdf = abap_false.
 
     mv_selected = 0.
     IF mt_element IS NOT INITIAL.

@@ -124,14 +124,14 @@ try {
   await page.waitForTimeout(500);
 
   // and the printout of that form is a PDF again
-  await page.click("text=Printout");
+  await page.click('.sapMSegBBtn:has-text("Printout")');
   await page.waitForSelector("iframe[title=Preview]", {timeout: 30000});
   if (!(await pdf()).startsWith("data:application/pdf;base64,JVBERi0")) {
     problems.push("the printout of the absolute form is no PDF");
   }
 
   // a document of the warehouse: its barcodes and its logo on the canvas
-  await page.click('button:has-text("Canvas")');
+  await page.click('.sapMSegBBtn:has-text("Canvas")');
   await sample("Pallet label (SSCC)");
   await page.waitForSelector('.selectable[title="SSCC barcode"]', {timeout: 60000})
     .catch(() => problems.push("the pallet label shows no barcode on the canvas"));
