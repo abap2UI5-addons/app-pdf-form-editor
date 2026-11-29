@@ -141,7 +141,7 @@ CLASS z2ui5_cl_pdf_writer DEFINITION
       END OF ty_s_object.
 
     " the row index is the object number
-    DATA mt_object   TYPE STANDARD TABLE OF ty_s_object WITH DEFAULT KEY.
+    DATA mt_object   TYPE STANDARD TABLE OF ty_s_object WITH EMPTY KEY.
     DATA mv_compress TYPE abap_bool.
     DATA mo_crypt    TYPE REF TO z2ui5_cl_pdf_crypt.
     DATA mv_crypt_id TYPE i.
@@ -164,20 +164,14 @@ CLASS z2ui5_cl_pdf_writer IMPLEMENTATION.
 
   METHOD reserve.
 
-    DATA temp22 TYPE z2ui5_cl_pdf_writer=>ty_s_object.
-    CLEAR temp22.
-    INSERT temp22 INTO TABLE mt_object.
+    INSERT VALUE #( ) INTO TABLE mt_object.
     result = lines( mt_object ).
 
   ENDMETHOD.
 
   METHOD set_object.
 
-    DATA temp23 TYPE string.
-    DATA lv_val LIKE temp23.
-    temp23 = val.
-
-    lv_val = temp23.
+    DATA(lv_val) = CONV string( val ).
     IF mo_crypt IS BOUND AND id <> mv_crypt_id.
       lv_val = mo_crypt->encrypt_strings( num = id
                                           val = lv_val ).
@@ -208,7 +202,6 @@ CLASS z2ui5_cl_pdf_writer IMPLEMENTATION.
     DATA lv_packed TYPE xstring.
     DATA lv_filter TYPE string.
     DATA lv_dict   TYPE string.
-    DATA temp24 TYPE string.
 
     lv_bytes = content.
     IF mv_compress = abap_true AND compress = abap_true AND xstrlen( content ) > 0.
@@ -235,11 +228,9 @@ CLASS z2ui5_cl_pdf_writer IMPLEMENTATION.
       lv_dict = lv_dict && ` `.
     ENDIF.
 
-
-    temp24 = lv_bytes.
     object_put( id  = id
                 hex = hex( |{ id } 0 obj\n<< { lv_dict }/Length { xstrlen( lv_bytes ) }{ lv_filter } >>\nstream\n| ) &&
-                      temp24 &&
+                      CONV string( lv_bytes ) &&
                       hex( |\nendstream\nendobj\n| ) ).
 
   ENDMETHOD.
@@ -269,15 +260,13 @@ CLASS z2ui5_cl_pdf_writer IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD object_put.
-    FIELD-SYMBOLS <object> TYPE z2ui5_cl_pdf_writer=>ty_s_object.
 
     IF id < 1 OR id > lines( mt_object ).
       RAISE EXCEPTION TYPE z2ui5_cx_pdf_error
         EXPORTING
           val = |PDF: object { id } is not reserved|.
     ENDIF.
-
-    READ TABLE mt_object INDEX id ASSIGNING <object>.
+    ASSIGN mt_object[ id ] TO FIELD-SYMBOL(<object>).
     <object>-hex = hex.
 
   ENDMETHOD.
@@ -290,9 +279,6 @@ CLASS z2ui5_cl_pdf_writer IMPLEMENTATION.
     DATA lv_offset TYPE i.
     DATA lv_info   TYPE string.
     DATA lv_head   TYPE string.
-    DATA temp25 LIKE LINE OF lt_xref.
-    FIELD-SYMBOLS <object> LIKE LINE OF mt_object.
-      DATA temp26 LIKE LINE OF lt_xref.
 
     " the parts of the file in a table, joined once at the end: a string
     " that grows by every object is copied again and again
@@ -302,19 +288,15 @@ CLASS z2ui5_cl_pdf_writer IMPLEMENTATION.
     INSERT lv_head INTO TABLE lt_hex.
     lv_offset = strlen( lv_head ) DIV 2.
 
-
-    temp25 = |xref\n0 { lines( mt_object ) + 1 }\n0000000000 65535 f \n|.
-    INSERT temp25 INTO TABLE lt_xref.
-
-    LOOP AT mt_object ASSIGNING <object>.
+    INSERT |xref\n0 { lines( mt_object ) + 1 }\n0000000000 65535 f \n| INTO TABLE lt_xref.
+    LOOP AT mt_object ASSIGNING FIELD-SYMBOL(<object>).
       lv_id = sy-tabix.
       IF <object>-hex IS INITIAL.
         " reserved and never written: an object has to be there
         <object>-hex = hex( |{ lv_id } 0 obj\nnull\nendobj\n| ).
       ENDIF.
-
-      temp26 = z2ui5_cl_pdf_context=>c_pad_left( val = |{ lv_offset }| len = 10 ) && | 00000 n \n|.
-      INSERT temp26 INTO TABLE lt_xref.
+      INSERT z2ui5_cl_pdf_context=>c_pad_left( val = |{ lv_offset }|
+                                                    len = 10 ) && | 00000 n \n| INTO TABLE lt_xref.
       INSERT <object>-hex INTO TABLE lt_hex.
       lv_offset = lv_offset + strlen( <object>-hex ) DIV 2.
     ENDLOOP.
@@ -373,23 +355,16 @@ CLASS z2ui5_cl_pdf_writer IMPLEMENTATION.
 
   METHOD hex.
 
-    DATA temp27 TYPE string.
-    DATA temp6 TYPE string.
-    temp6 = val.
-    temp27 = z2ui5_cl_pdf_context=>conv_get_xstring_by_string( temp6 ).
-    result = temp27.
+    result = CONV string( z2ui5_cl_pdf_context=>conv_get_xstring_by_string( CONV string( val ) ) ).
 
   ENDMETHOD.
 
   METHOD hex_utf16.
 
     DATA lv_cp TYPE i.
-    DATA temp28 TYPE z2ui5_cl_pdf_context=>ty_t_codepoint.
 
     result = `FEFF`.
-
-    temp28 = z2ui5_cl_pdf_context=>c_get_codepoints( val ).
-    LOOP AT temp28 INTO lv_cp.
+    LOOP AT z2ui5_cl_pdf_context=>c_get_codepoints( val ) INTO lv_cp.
       IF lv_cp < 65536.
         result = result && hex_word( lv_cp ).
       ELSE.

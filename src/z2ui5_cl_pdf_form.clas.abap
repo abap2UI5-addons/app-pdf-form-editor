@@ -93,7 +93,7 @@ CLASS z2ui5_cl_pdf_form DEFINITION
         "! L, C or R
         align TYPE string,
       END OF ty_s_column.
-    TYPES ty_t_column TYPE STANDARD TABLE OF ty_s_column WITH DEFAULT KEY.
+    TYPES ty_t_column TYPE STANDARD TABLE OF ty_s_column WITH EMPTY KEY.
 
     TYPES:
       BEGIN OF ty_s_element,
@@ -159,7 +159,7 @@ CLASS z2ui5_cl_pdf_form DEFINITION
         "! stripes and the lines of the cells
         options    TYPE z2ui5_cl_pdf_layout=>ty_s_table_options,
       END OF ty_s_element.
-    TYPES ty_t_element TYPE STANDARD TABLE OF ty_s_element WITH DEFAULT KEY.
+    TYPES ty_t_element TYPE STANDARD TABLE OF ty_s_element WITH EMPTY KEY.
 
     " A header or a footer in parts: texts at the left margin, in the
     " middle and at the right margin - a line feed starts another line,
@@ -252,7 +252,7 @@ CLASS z2ui5_cl_pdf_form DEFINITION
         "! for a column: the path of its table
         parent TYPE string,
       END OF ty_s_field.
-    TYPES ty_t_field TYPE STANDARD TABLE OF ty_s_field WITH DEFAULT KEY.
+    TYPES ty_t_field TYPE STANDARD TABLE OF ty_s_field WITH EMPTY KEY.
 
     CONSTANTS:
       BEGIN OF cs_part,
@@ -283,7 +283,7 @@ CLASS z2ui5_cl_pdf_form DEFINITION
         "! the name of the element, as an editor shows it
         label   TYPE string,
       END OF ty_s_unknown.
-    TYPES ty_t_unknown TYPE STANDARD TABLE OF ty_s_unknown WITH DEFAULT KEY.
+    TYPES ty_t_unknown TYPE STANDARD TABLE OF ty_s_unknown WITH EMPTY KEY.
 
     "! An empty form: A4 portrait, 20 mm margins
     CLASS-METHODS new_form
@@ -882,15 +882,7 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
 
     " without data the form prints its placeholders: the form itself
     " stands in, a structure that has none of the names
-    DATA temp1 TYPE xsdboolean.
-    DATA lo_layout TYPE REF TO z2ui5_cl_pdf_layout.
-    DATA temp215 TYPE REF TO z2ui5_if_pdf_font.
-      FIELD-SYMBOLS <element> LIKE LINE OF val-t_element.
-    DATA temp216 TYPE REF TO z2ui5_if_pdf_font.
-      DATA lo_background TYPE REF TO z2ui5_cl_pdf_reader.
-      DATA lo_first TYPE REF TO z2ui5_cl_pdf_reader.
-    temp1 = boolc( data IS SUPPLIED ).
-    lv_with_data = temp1.
+    lv_with_data = xsdbool( data IS SUPPLIED ).
     IF lv_with_data = abap_true.
       ASSIGN data TO <data>.
     ELSE.
@@ -920,19 +912,12 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
       result->set_fallback_font( result->font_ttf( val-fallback_font ) ).
     ENDIF.
 
-
-    CREATE OBJECT lo_layout TYPE z2ui5_cl_pdf_layout EXPORTING PDF = result.
+    DATA(lo_layout) = NEW z2ui5_cl_pdf_layout( result ).
     lo_layout->set_margins( left   = val-margin_left
                             top    = val-margin_top
                             right  = val-margin_right
                             bottom = val-margin_bottom ).
-
-    IF go_pdfa_font IS BOUND.
-      temp215 = go_pdfa_font.
-    ELSE.
-      temp215 = result->font( c_font ).
-    ENDIF.
-    lo_layout->set_font( font = temp215
+    lo_layout->set_font( font = COND #( WHEN go_pdfa_font IS BOUND THEN go_pdfa_font ELSE result->font( c_font ) )
                          size = c_size ).
     IF val-space_before > 0 OR val-space_after > 0.
       lo_layout->set_paragraph_spacing( before = val-space_before
@@ -949,8 +934,7 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
                          data      = <data>
                          with_data = lv_with_data ).
     ELSE.
-
-      LOOP AT val-t_element ASSIGNING <element>.
+      LOOP AT val-t_element ASSIGNING FIELD-SYMBOL(<element>).
         IF <element>-fixed = abap_true OR <element>-type = cs_type-rect OR <element>-block IS NOT INITIAL.
           CONTINUE.
         ENDIF.
@@ -982,13 +966,7 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
     lo_layout->page( ).
 
     " header and footer in the standard font, whatever the last element used
-
-    IF go_pdfa_font IS BOUND.
-      temp216 = go_pdfa_font.
-    ELSE.
-      temp216 = result->font( c_font ).
-    ENDIF.
-    lo_layout->set_font( font = temp216
+    lo_layout->set_font( font = COND #( WHEN go_pdfa_font IS BOUND THEN go_pdfa_font ELSE result->font( c_font ) )
                          size = c_size ).
     lo_layout->set_color( c_color ).
     lv_header = val-header.
@@ -1034,8 +1012,8 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
 
     " the letterhead under everything, once in the file however many pages
     IF val-background IS NOT INITIAL OR val-background_first IS NOT INITIAL.
-
-
+      DATA lo_background TYPE REF TO z2ui5_cl_pdf_reader.
+      DATA lo_first      TYPE REF TO z2ui5_cl_pdf_reader.
       IF val-background IS NOT INITIAL.
         lo_background = result->import_page( val-background ).
       ENDIF.
@@ -1093,7 +1071,6 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
     DATA lv_rest  TYPE string.
     DATA lv_open  TYPE i.
     DATA lv_close TYPE i.
-      DATA temp1 TYPE string.
 
     lv_rest = val.
     DO.
@@ -1108,9 +1085,9 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
       IF lv_close < 0.
         EXIT.
       ENDIF.
-
-      temp1 = substring( val = lv_rest off = lv_open + 1 len = lv_close - lv_open - 1 ).
-      INSERT temp1 INTO TABLE result.
+      INSERT substring( val = lv_rest
+                        off = lv_open + 1
+                        len = lv_close - lv_open - 1 ) INTO TABLE result.
       lv_rest = substring( val = lv_rest
                            off = lv_close + 1 ).
     ENDDO.
@@ -1126,12 +1103,6 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
     FIELD-SYMBOLS <rows>   TYPE ANY TABLE.
     FIELD-SYMBOLS <line>   TYPE any.
     FIELD-SYMBOLS <repeat> TYPE ty_s_element.
-    DATA temp217 TYPE string_table.
-    DATA lt_area LIKE temp217.
-    DATA lv_area LIKE LINE OF lt_area.
-    DATA temp219 TYPE string_table.
-    FIELD-SYMBOLS <element> LIKE LINE OF val-t_element.
-        DATA temp221 TYPE z2ui5_cl_pdf_form=>ty_s_unknown.
 
     check_text( EXPORTING text    = val-header
                           data    = data
@@ -1149,18 +1120,9 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
                 CHANGING  result  = result ).
 
     " the parts of the header and footer areas
-
-    CLEAR temp217.
-    INSERT val-header_area-left INTO TABLE temp217.
-    INSERT val-header_area-center INTO TABLE temp217.
-    INSERT val-header_area-right INTO TABLE temp217.
-    INSERT val-header_first-left INTO TABLE temp217.
-    INSERT val-header_first-center INTO TABLE temp217.
-    INSERT val-header_first-right INTO TABLE temp217.
-
-    lt_area = temp217.
-
-    LOOP AT lt_area INTO lv_area.
+    DATA(lt_area) = VALUE string_table( ( val-header_area-left ) ( val-header_area-center ) ( val-header_area-right )
+                                        ( val-header_first-left ) ( val-header_first-center ) ( val-header_first-right ) ).
+    LOOP AT lt_area INTO DATA(lv_area).
       check_text( EXPORTING text    = lv_area
                             data    = data
                             outer   = data
@@ -1169,15 +1131,8 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
                             label   = ``
                   CHANGING  result  = result ).
     ENDLOOP.
-
-    CLEAR temp219.
-    INSERT val-footer_area-left INTO TABLE temp219.
-    INSERT val-footer_area-center INTO TABLE temp219.
-    INSERT val-footer_area-right INTO TABLE temp219.
-    INSERT val-footer_first-left INTO TABLE temp219.
-    INSERT val-footer_first-center INTO TABLE temp219.
-    INSERT val-footer_first-right INTO TABLE temp219.
-    lt_area = temp219.
+    lt_area = VALUE #( ( val-footer_area-left ) ( val-footer_area-center ) ( val-footer_area-right )
+                       ( val-footer_first-left ) ( val-footer_first-center ) ( val-footer_first-right ) ).
     LOOP AT lt_area INTO lv_area.
       check_text( EXPORTING text    = lv_area
                             data    = data
@@ -1188,8 +1143,7 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
                   CHANGING  result  = result ).
     ENDLOOP.
 
-
-    LOOP AT val-t_element ASSIGNING <element>.
+    LOOP AT val-t_element ASSIGNING FIELD-SYMBOL(<element>).
       lv_index = sy-tabix.
 
       IF <element>-block IS INITIAL.
@@ -1212,13 +1166,10 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
         UNASSIGN <repeat>.
       ENDLOOP.
       IF <repeat> IS NOT ASSIGNED.
-
-        CLEAR temp221.
-        temp221-name = <element>-block.
-        temp221-part = cs_part-block.
-        temp221-element = lv_index.
-        temp221-label = <element>-name.
-        INSERT temp221 INTO TABLE result.
+        INSERT VALUE #( name    = <element>-block
+                        part    = cs_part-block
+                        element = lv_index
+                        label   = <element>-name ) INTO TABLE result.
         CONTINUE.
       ENDIF.
       CLEAR lr_line.
@@ -1247,19 +1198,9 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
     DATA lt_name TYPE string_table.
 
     FIELD-SYMBOLS <rows> TYPE any.
-      DATA lv_condition TYPE string.
-        DATA temp222 TYPE z2ui5_cl_pdf_form=>ty_s_unknown.
-        DATA lr_rows TYPE REF TO data.
-          DATA temp223 TYPE z2ui5_cl_pdf_form=>ty_s_unknown.
-        FIELD-SYMBOLS <column> LIKE LINE OF element-t_column.
-          DATA temp224 TYPE string.
-          DATA temp50 LIKE sy-subrc.
-            DATA temp225 TYPE z2ui5_cl_pdf_form=>ty_s_unknown.
-          DATA temp226 TYPE z2ui5_cl_pdf_form=>ty_s_unknown.
 
     IF element-condition IS NOT INITIAL.
-
-      lv_condition = condense( element-condition ).
+      DATA(lv_condition) = condense( element-condition ).
       IF strlen( lv_condition ) > 0 AND lv_condition(1) = `!`.
         lv_condition = condense( substring( val = lv_condition
                                             off = 1 ) ).
@@ -1267,13 +1208,10 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
       IF component_ref( data = data
                         path = lv_condition ) IS NOT BOUND AND component_ref( data = outer
                                                                              path = lv_condition ) IS NOT BOUND.
-
-        CLEAR temp222.
-        temp222-name = element-condition.
-        temp222-part = cs_part-condition.
-        temp222-element = index.
-        temp222-label = element-name.
-        INSERT temp222 INTO TABLE result.
+        INSERT VALUE #( name    = element-condition
+                        part    = cs_part-condition
+                        element = index
+                        label   = element-name ) INTO TABLE result.
       ENDIF.
     ENDIF.
 
@@ -1289,37 +1227,24 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
                     CHANGING  result  = result ).
 
       WHEN cs_type-table OR cs_type-repeat.
-
-        lr_rows = rows_of( element = element
+        DATA(lr_rows) = rows_of( element = element
                                  data    = data ).
         IF lr_rows IS NOT BOUND.
-
-          CLEAR temp223.
-          temp223-name = element-source.
-          temp223-part = cs_part-source.
-          temp223-element = index.
-          temp223-label = element-name.
-          INSERT temp223 INTO TABLE result.
+          INSERT VALUE #( name    = element-source
+                          part    = cs_part-source
+                          element = index
+                          label   = element-name ) INTO TABLE result.
           RETURN.
         ENDIF.
         " the columns: components of the rows, also of a table without rows
         ASSIGN lr_rows->* TO <rows>.
         lt_name = component_names( <rows> ).
-
-        LOOP AT element-t_column ASSIGNING <column>.
-
-          temp224 = to_upper( condense( <column>-name ) ).
-
-          READ TABLE lt_name WITH KEY table_line = temp224 TRANSPORTING NO FIELDS.
-          temp50 = sy-subrc.
-          IF NOT temp50 = 0.
-
-            CLEAR temp225.
-            temp225-name = <column>-name.
-            temp225-part = cs_part-column.
-            temp225-element = index.
-            temp225-label = element-name.
-            INSERT temp225 INTO TABLE result.
+        LOOP AT element-t_column ASSIGNING FIELD-SYMBOL(<column>).
+          IF NOT line_exists( lt_name[ table_line = to_upper( condense( <column>-name ) ) ] ).
+            INSERT VALUE #( name    = <column>-name
+                            part    = cs_part-column
+                            element = index
+                            label   = element-name ) INTO TABLE result.
           ENDIF.
         ENDLOOP.
 
@@ -1327,13 +1252,10 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
         " an image the form carries needs no source
         IF element-source IS NOT INITIAL AND component_of( node = data
                                                            name = to_upper( element-source ) ) IS NOT BOUND.
-
-          CLEAR temp226.
-          temp226-name = element-source.
-          temp226-part = cs_part-source.
-          temp226-element = index.
-          temp226-label = element-name.
-          INSERT temp226 INTO TABLE result.
+          INSERT VALUE #( name    = element-source
+                          part    = cs_part-source
+                          element = index
+                          label   = element-name ) INTO TABLE result.
         ENDIF.
 
     ENDCASE.
@@ -1344,11 +1266,7 @@ CLASS z2ui5_cl_pdf_form IMPLEMENTATION.
 
     FIELD-SYMBOLS <node> TYPE any.
 
-    DATA lv_path TYPE string.
-    TYPES temp1 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
-DATA lt_part TYPE temp1.
-    DATA lv_part LIKE LINE OF lt_part.
-    lv_path = to_upper( condense( path ) ).
+    DATA(lv_path) = to_upper( condense( path ) ).
     lv_path = replace( val  = lv_path
                        sub  = `.`
                        with = `-`
@@ -1356,13 +1274,10 @@ DATA lt_part TYPE temp1.
     IF lv_path IS INITIAL.
       RETURN.
     ENDIF.
-
-
-    SPLIT lv_path AT `-` INTO TABLE lt_part.
+    SPLIT lv_path AT `-` INTO TABLE DATA(lt_part).
 
     ASSIGN data TO <node>.
-
-    LOOP AT lt_part INTO lv_part.
+    LOOP AT lt_part INTO DATA(lv_part).
       result = component_of( node = <node>
                              name = lv_part ).
       IF result IS NOT BOUND.
@@ -1385,12 +1300,6 @@ DATA lt_part TYPE temp1.
     DATA lv_height    TYPE f.
 
     FIELD-SYMBOLS <data> TYPE any.
-    DATA temp2 TYPE xsdboolean.
-    DATA lo_pdf TYPE REF TO z2ui5_cl_pdf.
-    DATA lo_layout TYPE REF TO z2ui5_cl_pdf_layout.
-    DATA lo_page TYPE REF TO z2ui5_cl_pdf_page.
-    FIELD-SYMBOLS <element> LIKE LINE OF val-t_element.
-          DATA temp227 TYPE string.
 
     result = val.
     IF val-absolute = abap_true.
@@ -1399,9 +1308,7 @@ DATA lt_part TYPE temp1.
     result-absolute = abap_true.
     CLEAR result-t_element.
 
-
-    temp2 = boolc( data IS SUPPLIED ).
-    lv_with_data = temp2.
+    lv_with_data = xsdbool( data IS SUPPLIED ).
     IF lv_with_data = abap_true.
       ASSIGN data TO <data>.
     ELSE.
@@ -1414,25 +1321,21 @@ DATA lt_part TYPE temp1.
     IF lv_format IS INITIAL.
       lv_format = `A4`.
     ENDIF.
-
-    lo_pdf = z2ui5_cl_pdf=>create( unit        = `mm`
+    DATA(lo_pdf) = z2ui5_cl_pdf=>create( unit        = `mm`
                                              format      = lv_format
                                              orientation = val-orientation ).
-
-    CREATE OBJECT lo_layout TYPE z2ui5_cl_pdf_layout EXPORTING PDF = lo_pdf.
+    DATA(lo_layout) = NEW z2ui5_cl_pdf_layout( lo_pdf ).
     lo_layout->set_margins( left   = val-margin_left
                             top    = val-margin_top
                             right  = val-margin_right
                             bottom = val-margin_bottom ).
     lo_layout->set_font( font = lo_pdf->font( c_font )
                          size = c_size ).
-
-    lo_page = lo_layout->page( ).
+    DATA(lo_page) = lo_layout->page( ).
     lv_width = lo_page->width( ) - val-margin_left - val-margin_right.
     lv_height = lo_page->height( ).
 
-
-    LOOP AT val-t_element ASSIGNING <element>.
+    LOOP AT val-t_element ASSIGNING FIELD-SYMBOL(<element>).
       ls_element = <element>.
       ls_element-fixed = abap_false.
 
@@ -1482,14 +1385,11 @@ DATA lt_part TYPE temp1.
           ENDIF.
         WHEN cs_type-barcode.
           ls_element-h = lv_bottom - lv_top.
-
-          IF lv_with_data = abap_true.
-            temp227 = resolve( val = <element>-text data = <data> ).
-          ELSE.
-            temp227 = <element>-text.
-          ENDIF.
           ls_element-w = barcode_width( element = <element>
-                                        text    = temp227 ).
+                                        text    = COND #( WHEN lv_with_data = abap_true
+                                                          THEN resolve( val  = <element>-text
+                                                                        data = <data> )
+                                                          ELSE <element>-text ) ).
         WHEN OTHERS.
           ls_element-w = lv_width.
           ls_element-h = lv_bottom - lv_top.
@@ -1502,13 +1402,11 @@ DATA lt_part TYPE temp1.
   METHOD rows_of.
 
     FIELD-SYMBOLS <component> TYPE any.
-    DATA lr_component TYPE REF TO data.
 
     IF element-source IS INITIAL.
       RETURN.
     ENDIF.
-
-    lr_component = component_of( node = data
+    DATA(lr_component) = component_of( node = data
                                        name = to_upper( element-source ) ).
     IF lr_component IS NOT BOUND.
       RETURN.
@@ -1526,14 +1424,9 @@ DATA lt_part TYPE temp1.
     DATA lv_filled TYPE abap_bool.
 
     FIELD-SYMBOLS <value> TYPE any.
-    DATA lv_condition TYPE string.
-    DATA lr_value TYPE REF TO data.
-      DATA temp3 TYPE xsdboolean.
-      DATA temp4 TYPE xsdboolean.
 
     result = abap_true.
-
-    lv_condition = condense( element-condition ).
+    DATA(lv_condition) = condense( element-condition ).
     IF lv_condition IS INITIAL OR with_data = abap_false.
       RETURN.
     ENDIF.
@@ -1543,8 +1436,7 @@ DATA lt_part TYPE temp1.
                                           off = 1 ) ).
     ENDIF.
 
-
-    lr_value = component_ref( data = data
+    DATA(lr_value) = component_ref( data = data
                                     path = lv_condition ).
     IF lr_value IS NOT BOUND.
       lr_value = component_ref( data = outer
@@ -1552,15 +1444,11 @@ DATA lt_part TYPE temp1.
     ENDIF.
     IF lr_value IS BOUND.
       ASSIGN lr_value->* TO <value>.
-
-      temp3 = boolc( <value> IS NOT INITIAL ).
-      lv_filled = temp3.
+      lv_filled = xsdbool( <value> IS NOT INITIAL ).
     ENDIF.
 
     IF lv_negate = abap_true.
-
-      temp4 = boolc( lv_filled = abap_false ).
-      result = temp4.
+      result = xsdbool( lv_filled = abap_false ).
     ELSE.
       result = lv_filled.
     ENDIF.
@@ -1578,14 +1466,11 @@ DATA lt_part TYPE temp1.
 
   METHOD block_elements.
 
-    DATA lv_name TYPE string.
-    FIELD-SYMBOLS <element> LIKE LINE OF form-t_element.
-    lv_name = to_upper( condense( name ) ).
+    DATA(lv_name) = to_upper( condense( name ) ).
     IF lv_name IS INITIAL.
       RETURN.
     ENDIF.
-
-    LOOP AT form-t_element ASSIGNING <element>.
+    LOOP AT form-t_element ASSIGNING FIELD-SYMBOL(<element>).
       IF to_upper( condense( <element>-block ) ) = lv_name AND <element>-type <> cs_type-repeat.
         INSERT <element> INTO TABLE result.
       ENDIF.
@@ -1597,20 +1482,14 @@ DATA lt_part TYPE temp1.
 
     FIELD-SYMBOLS <rows> TYPE ANY TABLE.
 
-    DATA lt_block TYPE z2ui5_cl_pdf_form=>ty_t_element.
-    DATA lr_rows TYPE REF TO data.
-      FIELD-SYMBOLS <element> LIKE LINE OF lt_block.
-    FIELD-SYMBOLS <row> TYPE ANY.
-    lt_block = block_elements( form = form
+    DATA(lt_block) = block_elements( form = form
                                      name = element-name ).
 
-
-    lr_rows = rows_of( element = element
+    DATA(lr_rows) = rows_of( element = element
                              data    = data ).
     IF with_data = abap_false OR lr_rows IS NOT BOUND.
       " printed without its rows: the block once, with its placeholders
-
-      LOOP AT lt_block ASSIGNING <element> WHERE fixed = abap_false.
+      LOOP AT lt_block ASSIGNING FIELD-SYMBOL(<element>) WHERE fixed = abap_false.
         flow_element( pdf       = pdf
                       layout    = layout
                       element   = <element>
@@ -1622,8 +1501,7 @@ DATA lt_part TYPE temp1.
     ENDIF.
 
     ASSIGN lr_rows->* TO <rows>.
-
-    LOOP AT <rows> ASSIGNING <row>.
+    LOOP AT <rows> ASSIGNING FIELD-SYMBOL(<row>).
       LOOP AT lt_block ASSIGNING <element> WHERE fixed = abap_false.
         IF is_shown( element   = <element>
                      data      = <row>
@@ -1653,18 +1531,13 @@ DATA lt_part TYPE temp1.
 
     FIELD-SYMBOLS <rows> TYPE ANY TABLE.
 
-    DATA lt_block TYPE z2ui5_cl_pdf_form=>ty_t_element.
-      FIELD-SYMBOLS <element> LIKE LINE OF lt_block.
-    DATA lr_rows TYPE REF TO data.
-    FIELD-SYMBOLS <row> TYPE ANY.
-    lt_block = block_elements( form = form
+    DATA(lt_block) = block_elements( form = form
                                      name = element-name ).
 
     " the height of one block: as drawn, or what its elements need
     lv_height = element-h.
     IF lv_height <= 0.
-
-      LOOP AT lt_block ASSIGNING <element>.
+      LOOP AT lt_block ASSIGNING FIELD-SYMBOL(<element>).
         IF <element>-y + <element>-h > lv_height.
           lv_height = <element>-y + <element>-h.
         ENDIF.
@@ -1678,8 +1551,7 @@ DATA lt_part TYPE temp1.
     end_page = page.
     lv_y = element-y.
 
-
-    lr_rows = rows_of( element = element
+    DATA(lr_rows) = rows_of( element = element
                              data    = data ).
     IF with_data = abap_false OR lr_rows IS NOT BOUND.
       " printed without its rows: the block once, with its placeholders
@@ -1698,8 +1570,7 @@ DATA lt_part TYPE temp1.
     ENDIF.
 
     ASSIGN lr_rows->* TO <rows>.
-
-    LOOP AT <rows> ASSIGNING <row>.
+    LOOP AT <rows> ASSIGNING FIELD-SYMBOL(<row>).
       " a block that does not fit above the bottom margin starts the next
       " page - unless it is the first one there
       IF lv_y + lv_height > lv_bottom AND lv_y > form-margin_top.
@@ -1740,12 +1611,7 @@ DATA lt_part TYPE temp1.
     DATA lv_option TYPE string.
     DATA lv_found  TYPE abap_bool.
 
-    DATA temp228 TYPE string_table.
-    DATA lv_name LIKE LINE OF temp228.
-      DATA temp229 TYPE z2ui5_cl_pdf_form=>ty_s_unknown.
-    temp228 = placeholders_raw( text ).
-
-    LOOP AT temp228 INTO lv_name.
+    LOOP AT placeholders_raw( text ) INTO DATA(lv_name).
       " the page numbers are the layout's, in the header and the footer
       IF ( part = cs_part-header OR part = cs_part-footer )
           AND ( to_lower( condense( lv_name ) ) = `page` OR to_lower( condense( lv_name ) ) = `pages` ).
@@ -1780,22 +1646,18 @@ DATA lt_part TYPE temp1.
                                                                               name = lv_path ) = abap_true ).
         CONTINUE.
       ENDIF.
-
-      CLEAR temp229.
-      temp229-name = lv_name.
-      temp229-part = part.
-      temp229-element = element.
-      temp229-label = label.
-      INSERT temp229 INTO TABLE result.
+      INSERT VALUE #( name    = lv_name
+                      part    = part
+                      element = element
+                      label   = label ) INTO TABLE result.
     ENDLOOP.
 
   ENDMETHOD.
 
   METHOD has_component.
 
-    DATA temp5 TYPE xsdboolean.
-    temp5 = boolc( component_ref( data = data path = name ) IS BOUND ).
-    result = temp5.
+    result = xsdbool( component_ref( data = data
+                                     path = name ) IS BOUND ).
 
   ENDMETHOD.
 
@@ -1862,8 +1724,6 @@ DATA lt_part TYPE temp1.
     DATA lv_name  TYPE string.
     DATA lv_open  TYPE i.
     DATA lv_close TYPE i.
-      DATA lv_format TYPE string.
-      DATA temp230 LIKE sy-subrc.
 
     lv_rest = val.
     DO.
@@ -1882,13 +1742,9 @@ DATA lt_part TYPE temp1.
                                                off = lv_open + 1
                                                len = lv_close - lv_open - 1 ) ) ).
       " the name without its format: {BSTDK:date} names BSTDK
-
-      SPLIT lv_name AT `:` INTO lv_name lv_format ##NEEDED.
+      SPLIT lv_name AT `:` INTO lv_name DATA(lv_format) ##NEEDED.
       lv_name = condense( lv_name ).
-
-      READ TABLE result WITH KEY table_line = lv_name TRANSPORTING NO FIELDS.
-      temp230 = sy-subrc.
-      IF lv_name IS NOT INITIAL AND NOT temp230 = 0.
+      IF lv_name IS NOT INITIAL AND NOT line_exists( result[ table_line = lv_name ] ).
         INSERT lv_name INTO TABLE result.
       ENDIF.
       lv_rest = substring( val = lv_rest
@@ -1903,16 +1759,6 @@ DATA lt_part TYPE temp1.
     DATA lr_node TYPE REF TO data.
 
     FIELD-SYMBOLS <node> TYPE any.
-    TYPES temp2 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
-DATA lt_part TYPE temp2.
-    DATA lv_part LIKE LINE OF lt_part.
-    DATA lv_kind TYPE string.
-    DATA lv_format TYPE string.
-        DATA lv_date TYPE d.
-        DATA lv_time TYPE t.
-        DATA lv_decimals TYPE i.
-        DATA lv_currency TYPE string.
-        DATA lv_unit TYPE string.
 
     CLEAR found.
     CLEAR text.
@@ -1925,13 +1771,10 @@ DATA lt_part TYPE temp2.
     IF lv_path IS INITIAL.
       RETURN.
     ENDIF.
-
-
-    SPLIT lv_path AT `-` INTO TABLE lt_part.
+    SPLIT lv_path AT `-` INTO TABLE DATA(lt_part).
 
     ASSIGN data TO <node>.
-
-    LOOP AT lt_part INTO lv_part.
+    LOOP AT lt_part INTO DATA(lv_part).
       lr_node = component_of( node = <node>
                               name = lv_part ).
       IF lr_node IS NOT BOUND.
@@ -1941,14 +1784,12 @@ DATA lt_part TYPE temp2.
     ENDLOOP.
 
     " a structure, a table or a reference is no text
-
-    lv_kind = z2ui5_cl_pdf_context=>rtti_get_type_kind( <node> ).
+    DATA(lv_kind) = z2ui5_cl_pdf_context=>rtti_get_type_kind( <node> ).
     IF lv_kind = `u` OR lv_kind = `v` OR lv_kind = `h` OR lv_kind = `l` OR lv_kind = `r`.
       RETURN.
     ENDIF.
 
-
-    lv_format = to_lower( condense( format ) ).
+    DATA(lv_format) = to_lower( condense( format ) ).
     CASE lv_format.
 
       WHEN ``.
@@ -1957,7 +1798,7 @@ DATA lt_part TYPE temp2.
       WHEN `date`.
         " a date in a text or a number field is a date all the same, if
         " it is one: eight digits
-
+        DATA lv_date TYPE d.
         IF lv_kind <> `D` AND <node> IS NOT INITIAL AND is_digits( val = <node>
                                                                    len = 8 ) = abap_false.
           RETURN.
@@ -1966,7 +1807,7 @@ DATA lt_part TYPE temp2.
         text = z2ui5_cl_pdf_context=>conv_get_text_by_user( lv_date ).
 
       WHEN `time`.
-
+        DATA lv_time TYPE t.
         IF lv_kind <> `T` AND is_digits( val = <node>
                                          len = 6 ) = abap_false.
           RETURN.
@@ -1975,7 +1816,7 @@ DATA lt_part TYPE temp2.
         text = z2ui5_cl_pdf_context=>conv_get_text_by_user( lv_time ).
 
       WHEN `number`.
-
+        DATA lv_decimals TYPE i.
         lv_decimals = -1.
         IF option IS NOT INITIAL.
           TRY.
@@ -1988,8 +1829,7 @@ DATA lt_part TYPE temp2.
                                                                  decimals = lv_decimals ).
 
       WHEN `amount`.
-
-        lv_currency = option_value( option = option
+        DATA(lv_currency) = option_value( option = option
                                           data   = data ).
         text = z2ui5_cl_pdf_context=>conv_get_text_by_user( val      = <node>
                                                                  currency = lv_currency ).
@@ -1998,8 +1838,7 @@ DATA lt_part TYPE temp2.
         ENDIF.
 
       WHEN `quantity`.
-
-        lv_unit = option_value( option = option
+        DATA(lv_unit) = option_value( option = option
                                       data   = data ).
         text = z2ui5_cl_pdf_context=>conv_get_text_by_user( val  = <node>
                                                                  unit = lv_unit ).
@@ -2040,12 +1879,8 @@ DATA lt_part TYPE temp2.
 
   METHOD is_digits.
 
-    DATA lv_text TYPE string.
-    DATA temp6 TYPE xsdboolean.
-    lv_text = condense( |{ val }| ).
-
-    temp6 = boolc( strlen( lv_text ) = len AND lv_text CO `0123456789` ).
-    result = temp6.
+    DATA(lv_text) = condense( |{ val }| ).
+    result = xsdbool( strlen( lv_text ) = len AND lv_text CO `0123456789` ).
 
   ENDMETHOD.
 
@@ -2073,10 +1908,7 @@ DATA lt_part TYPE temp2.
 
     FIELD-SYMBOLS <component> TYPE any.
 
-    DATA lv_kind TYPE string.
-        DATA lt_name TYPE string_table.
-        DATA temp231 LIKE sy-subrc.
-    lv_kind = z2ui5_cl_pdf_context=>rtti_get_type_kind( node ).
+    DATA(lv_kind) = z2ui5_cl_pdf_context=>rtti_get_type_kind( node ).
     CASE lv_kind.
 
       WHEN `u` OR `v`.
@@ -2093,12 +1925,8 @@ DATA lt_part TYPE temp2.
         IF lo_object IS NOT BOUND.
           RETURN.
         ENDIF.
-
-        lt_name = component_names( lo_object ).
-
-        READ TABLE lt_name WITH KEY table_line = name TRANSPORTING NO FIELDS.
-        temp231 = sy-subrc.
-        IF NOT temp231 = 0.
+        DATA(lt_name) = component_names( lo_object ).
+        IF NOT line_exists( lt_name[ table_line = name ] ).
           RETURN.
         ENDIF.
         ASSIGN lo_object->(name) TO <component>.
@@ -2106,7 +1934,7 @@ DATA lt_part TYPE temp2.
     ENDCASE.
 
     IF <component> IS ASSIGNED.
-      GET REFERENCE OF <component> INTO result.
+      result = REF #( <component> ).
     ENDIF.
 
   ENDMETHOD.
@@ -2115,26 +1943,14 @@ DATA lt_part TYPE temp2.
 
     DATA lo_object TYPE REF TO object.
 
-    DATA lv_kind TYPE string.
-            DATA temp232 TYPE abap_component_tab.
-            FIELD-SYMBOLS <component> LIKE LINE OF temp232.
-              DATA temp233 LIKE LINE OF result.
-        DATA temp234 TYPE abap_attrdescr_tab.
-        FIELD-SYMBOLS <attribute> LIKE LINE OF temp234.
-            DATA temp235 LIKE LINE OF result.
-    lv_kind = z2ui5_cl_pdf_context=>rtti_get_type_kind( node ).
+    DATA(lv_kind) = z2ui5_cl_pdf_context=>rtti_get_type_kind( node ).
     CASE lv_kind.
 
       WHEN `u` OR `v` OR `h`.
         " of a table: the components of its rows
         TRY.
-
-            temp232 = z2ui5_cl_pdf_context=>rtti_get_t_attri_by_any( node ).
-
-            LOOP AT temp232 ASSIGNING <component>.
-
-              temp233 = <component>-name.
-              INSERT temp233 INTO TABLE result.
+            LOOP AT z2ui5_cl_pdf_context=>rtti_get_t_attri_by_any( node ) ASSIGNING FIELD-SYMBOL(<component>).
+              INSERT CONV string( <component>-name ) INTO TABLE result.
             ENDLOOP.
           CATCH cx_root ##NO_HANDLER.
             " rows that are no structure have no components
@@ -2149,15 +1965,10 @@ DATA lt_part TYPE temp2.
         IF lo_object IS NOT BOUND.
           RETURN.
         ENDIF.
-
-        temp234 = z2ui5_cl_pdf_context=>rtti_get_t_attri_by_oref( lo_object ).
-
-        LOOP AT temp234 ASSIGNING <attribute>.
+        LOOP AT z2ui5_cl_pdf_context=>rtti_get_t_attri_by_oref( lo_object ) ASSIGNING FIELD-SYMBOL(<attribute>).
           IF <attribute>-visibility = z2ui5_cl_pdf_context=>cv_objectdescr_public
               AND <attribute>-is_class = abap_false AND <attribute>-is_constant = abap_false.
-
-            temp235 = <attribute>-name.
-            INSERT temp235 INTO TABLE result.
+            INSERT CONV string( <attribute>-name ) INTO TABLE result.
           ENDIF.
         ENDLOOP.
 
@@ -2180,47 +1991,25 @@ DATA lt_part TYPE temp2.
 
     FIELD-SYMBOLS <component> TYPE any.
 
-    DATA temp236 TYPE string_table.
-    DATA lv_name LIKE LINE OF temp236.
-      DATA lv_path TYPE string.
-      DATA lv_kind TYPE string.
-          DATA temp237 TYPE z2ui5_cl_pdf_form=>ty_s_field.
-          DATA temp238 TYPE string_table.
-          DATA lv_column LIKE LINE OF temp238.
-            DATA temp239 TYPE z2ui5_cl_pdf_form=>ty_s_field.
-          DATA temp240 TYPE z2ui5_cl_pdf_form=>ty_s_field.
-    temp236 = component_names( node ).
-
-    LOOP AT temp236 INTO lv_name.
+    LOOP AT component_names( node ) INTO DATA(lv_name).
       lr_component = component_of( node = node
                                    name = lv_name ).
       IF lr_component IS NOT BOUND.
         CONTINUE.
       ENDIF.
       ASSIGN lr_component->* TO <component>.
+      DATA(lv_path) = prefix && lv_name.
 
-      lv_path = prefix && lv_name.
-
-
-      lv_kind = z2ui5_cl_pdf_context=>rtti_get_type_kind( <component> ).
+      DATA(lv_kind) = z2ui5_cl_pdf_context=>rtti_get_type_kind( <component> ).
       CASE lv_kind.
 
         WHEN `h`.
-
-          CLEAR temp237.
-          temp237-path = lv_path.
-          temp237-kind = cs_field_kind-table.
-          INSERT temp237 INTO TABLE result.
-
-          temp238 = component_names( <component> ).
-
-          LOOP AT temp238 INTO lv_column.
-
-            CLEAR temp239.
-            temp239-path = lv_column.
-            temp239-kind = cs_field_kind-column.
-            temp239-parent = lv_path.
-            INSERT temp239 INTO TABLE result.
+          INSERT VALUE #( path = lv_path
+                          kind = cs_field_kind-table ) INTO TABLE result.
+          LOOP AT component_names( <component> ) INTO DATA(lv_column).
+            INSERT VALUE #( path   = lv_column
+                            kind   = cs_field_kind-column
+                            parent = lv_path ) INTO TABLE result.
           ENDLOOP.
 
         WHEN `u` OR `v` OR `r`.
@@ -2238,11 +2027,8 @@ DATA lt_part TYPE temp2.
           CONTINUE.
 
         WHEN OTHERS.
-
-          CLEAR temp240.
-          temp240-path = lv_path.
-          temp240-kind = cs_field_kind-value.
-          INSERT temp240 INTO TABLE result.
+          INSERT VALUE #( path = lv_path
+                          kind = cs_field_kind-value ) INTO TABLE result.
 
       ENDCASE.
     ENDLOOP.
@@ -2256,12 +2042,8 @@ DATA lt_part TYPE temp2.
 
     " the name of the interface from a reference typed with it: a renamed
     " copy of this class asks for its own interface
-    DATA lv_interface TYPE string.
-    DATA lv_class TYPE string.
-        DATA lx_create TYPE REF TO cx_root.
-    lv_interface = z2ui5_cl_pdf_context=>rtti_get_ref_type_name( li_data ).
-
-    lv_class = to_upper( condense( val ) ).
+    DATA(lv_interface) = z2ui5_cl_pdf_context=>rtti_get_ref_type_name( li_data ).
+    DATA(lv_class) = to_upper( condense( val ) ).
 
     " asked of the class descriptor, before anything is created: a class
     " that is no data class is never instantiated from a name somebody typed
@@ -2275,8 +2057,7 @@ DATA lt_part TYPE temp2.
     TRY.
         CREATE OBJECT lo_object TYPE (lv_class).
         result ?= lo_object.
-
-      CATCH cx_root INTO lx_create.
+      CATCH cx_root INTO DATA(lx_create).
         RAISE EXCEPTION TYPE z2ui5_cx_pdf_error
           EXPORTING
             val      = |PDF: { lv_class } cannot be created - a data class needs a constructor without parameters|
@@ -2304,22 +2085,14 @@ DATA lt_part TYPE temp2.
     FIELD-SYMBOLS <component> TYPE any.
     FIELD-SYMBOLS <rows>      TYPE ANY TABLE.
     FIELD-SYMBOLS <row>       TYPE any.
-    DATA temp241 TYPE string_table.
-    DATA lv_name LIKE LINE OF temp241.
-      DATA lr_component TYPE REF TO data.
-            DATA lv_kind TYPE string.
 
     " a structure in a structure in a table: deep enough for a form
     IF depth > 3.
       RETURN.
     ENDIF.
 
-
-    temp241 = component_names( node ).
-
-    LOOP AT temp241 INTO lv_name.
-
-      lr_component = component_of( node = node
+    LOOP AT component_names( node ) INTO DATA(lv_name).
+      DATA(lr_component) = component_of( node = node
                                          name = lv_name ).
       IF lr_component IS NOT BOUND.
         CONTINUE.
@@ -2345,8 +2118,7 @@ DATA lt_part TYPE temp2.
           DO 3 TIMES.
             lv_number = sy-index.
             CLEAR <row>.
-
-            lv_kind = z2ui5_cl_pdf_context=>rtti_get_type_kind( <row> ).
+            DATA(lv_kind) = z2ui5_cl_pdf_context=>rtti_get_type_kind( <row> ).
             IF lv_kind = `u` OR lv_kind = `v`.
               sample_fill( EXPORTING row   = lv_number
                                      depth = depth + 1
@@ -2441,17 +2213,11 @@ DATA lt_part TYPE temp2.
     FIELD-SYMBOLS <rows>      TYPE ANY TABLE.
     FIELD-SYMBOLS <row>       TYPE any.
 
-    DATA lv_kind TYPE string.
-        DATA temp242 TYPE string_table.
-        DATA lv_name LIKE LINE OF temp242.
-    lv_kind = z2ui5_cl_pdf_context=>rtti_get_type_kind( node ).
+    DATA(lv_kind) = z2ui5_cl_pdf_context=>rtti_get_type_kind( node ).
     CASE lv_kind.
 
       WHEN `u` OR `v`.
-
-        temp242 = component_names( node ).
-
-        LOOP AT temp242 INTO lv_name.
+        LOOP AT component_names( node ) INTO DATA(lv_name).
           ASSIGN COMPONENT lv_name OF STRUCTURE node TO <component>.
           IF sy-subrc <> 0 OR <component> IS INITIAL.
             CONTINUE.
@@ -2523,14 +2289,8 @@ DATA lt_part TYPE temp2.
     " a class that has no form yet returns nothing: an empty page to start on.
     " The text itself is read as it is - blanks in a row are a text's own;
     " what stands in front of the first tag is skipped by xml_open( )
-    DATA temp243 TYPE string.
-    DATA lv_text LIKE temp243.
-    DATA lv_content TYPE string.
-    temp243 = val.
-
-    lv_text = temp243.
-
-    lv_content = condense( lv_text ).
+    DATA(lv_text) = CONV string( val ).
+    DATA(lv_content) = condense( lv_text ).
     IF lv_content IS INITIAL.
       result = new_form( ).
       RETURN.
@@ -2553,15 +2313,10 @@ DATA lt_part TYPE temp2.
   METHOD xml_open.
 
     " at an opening tag: its name, and `pos` behind its `>`
-    DATA lv_start TYPE i.
-    DATA lv_end TYPE i.
-    DATA temp7 TYPE xsdboolean.
-    DATA lv_blank TYPE i.
-    lv_start = find( val = xml
+    DATA(lv_start) = find( val = xml
                            sub = `<`
                            off = pos ).
-
-    lv_end = -1.
+    DATA(lv_end) = -1.
     IF lv_start >= 0.
       lv_end = find( val = xml
                      sub = `>`
@@ -2578,16 +2333,14 @@ DATA lt_part TYPE temp2.
                       len = lv_end - lv_start - 1 ).
     pos = lv_end + 1.
     " <NAME/> is an element without content: nothing to read, nothing to close
-
-    temp7 = boolc( strlen( name ) > 0 AND substring( val = name off = strlen( name ) - 1 ) = `/` ).
-    empty = temp7.
+    empty = xsdbool( strlen( name ) > 0 AND substring( val = name
+                                                         off = strlen( name ) - 1 ) = `/` ).
     IF empty = abap_true.
       name = substring( val = name
                         len = strlen( name ) - 1 ).
     ENDIF.
     " attributes - the version of the form - are not part of the name
-
-    lv_blank = find( val = name
+    DATA(lv_blank) = find( val = name
                            sub = ` ` ).
     IF lv_blank >= 0.
       name = substring( val = name
@@ -2610,18 +2363,13 @@ DATA lt_part TYPE temp2.
 
     " `pos` is behind an opening tag: read what the element holds into the
     " node, and leave `pos` behind the closing tag
-    DATA lv_kind TYPE string.
-      DATA lv_next TYPE i.
-        DATA lv_close TYPE i.
-        DATA lx_value TYPE REF TO cx_root.
-    lv_kind = z2ui5_cl_pdf_context=>rtti_get_type_kind( node ).
+    DATA(lv_kind) = z2ui5_cl_pdf_context=>rtti_get_type_kind( node ).
     IF lv_kind = `h`.
       ASSIGN node TO <rows>.
     ENDIF.
 
     DO.
-
-      lv_next = find( val = xml
+      DATA(lv_next) = find( val = xml
                             sub = `<`
                             off = pos ).
       IF lv_next < 0.
@@ -2642,8 +2390,7 @@ DATA lt_part TYPE temp2.
                                                off = pos + 1
                                                len = 1 ) = `/`.
         " the closing tag of this element
-
-        lv_close = find( val = xml
+        DATA(lv_close) = find( val = xml
                                sub = `>`
                                off = pos ).
         IF lv_close < 0.
@@ -2735,8 +2482,7 @@ DATA lt_part TYPE temp2.
         ELSE.
           node = lv_text.
         ENDIF.
-
-      CATCH cx_root INTO lx_value.
+      CATCH cx_root INTO DATA(lx_value).
         RAISE EXCEPTION TYPE z2ui5_cx_pdf_error
           EXPORTING
             val      = |PDF: the text is no form - "{ lv_text }" is no value of its field|
@@ -2766,8 +2512,7 @@ DATA lt_part TYPE temp2.
 
   METHOD element_font.
 
-    DATA lv_name LIKE element-font.
-    lv_name = element-font.
+    DATA(lv_name) = element-font.
     IF lv_name IS INITIAL.
       lv_name = c_font.
     ENDIF.
@@ -2782,8 +2527,7 @@ DATA lt_part TYPE temp2.
 
   METHOD element_font_bold.
 
-    DATA lv_name LIKE element-font.
-    lv_name = element-font.
+    DATA(lv_name) = element-font.
     IF lv_name IS INITIAL.
       lv_name = c_font.
     ENDIF.
@@ -2830,19 +2574,15 @@ DATA lt_part TYPE temp2.
     DATA lv_bytes TYPE xstring.
 
     FIELD-SYMBOLS <component> TYPE any.
-      DATA lr_component TYPE REF TO data.
-        DATA lv_kind TYPE string.
 
     lv_bytes = element-image.
     IF with_data = abap_true AND element-source IS NOT INITIAL.
-
-      lr_component = component_of( node = data
+      DATA(lr_component) = component_of( node = data
                                          name = to_upper( element-source ) ).
       IF lr_component IS BOUND.
         ASSIGN lr_component->* TO <component>.
         " an xstring, or raw bytes of a fixed length
-
-        lv_kind = z2ui5_cl_pdf_context=>rtti_get_type_kind( <component> ).
+        DATA(lv_kind) = z2ui5_cl_pdf_context=>rtti_get_type_kind( <component> ).
         IF lv_kind = `y` OR lv_kind = `X`.
           lv_bytes = <component>.
         ENDIF.
@@ -2867,8 +2607,7 @@ DATA lt_part TYPE temp2.
         y      TYPE f,
       END OF ty_s_anchor.
 
-    TYPES temp3 TYPE STANDARD TABLE OF ty_s_anchor WITH DEFAULT KEY.
-DATA lt_anchor  TYPE temp3.
+    DATA lt_anchor  TYPE STANDARD TABLE OF ty_s_anchor WITH EMPTY KEY.
     DATA ls_anchor  TYPE ty_s_anchor.
     DATA lt_element TYPE ty_t_element.
     DATA ls_element TYPE ty_s_element.
@@ -2885,8 +2624,7 @@ DATA lt_anchor  TYPE temp3.
     DATA lv_text    TYPE string.
     DATA lt_line    TYPE string_table.
 
-    DATA lo_first TYPE REF TO z2ui5_cl_pdf_page.
-    lo_first = layout->page( ).
+    DATA(lo_first) = layout->page( ).
     lv_width = lo_first->width( ).
     lv_height = lo_first->height( ).
 
@@ -3039,8 +2777,6 @@ DATA lt_anchor  TYPE temp3.
 
     DATA lv_text   TYPE string.
     DATA lv_height TYPE f.
-        DATA lo_image TYPE REF TO z2ui5_cl_pdf_image.
-        DATA lo_page TYPE REF TO z2ui5_cl_pdf_page.
 
     CASE element-type.
 
@@ -3102,8 +2838,7 @@ DATA lt_anchor  TYPE temp3.
         layout->set_y( layout->y( ) + lv_height ).
 
       WHEN cs_type-image.
-
-        lo_image = element_image( pdf       = pdf
+        DATA(lo_image) = element_image( pdf       = pdf
                                         element   = element
                                         data      = data
                                         with_data = with_data ).
@@ -3112,8 +2847,7 @@ DATA lt_anchor  TYPE temp3.
         ENDIF.
         " at the left margin, where the flow is; its height moves the flow on.
         " A text wraps, an image does not: it is not moved to the next page
-
-        lo_page = layout->page( ).
+        DATA(lo_page) = layout->page( ).
         lv_height = element-h.
         IF lv_height <= 0 AND element-w > 0.
           lv_height = element-w * lo_image->height( ) / lo_image->width( ).
@@ -3140,16 +2874,11 @@ DATA lt_anchor  TYPE temp3.
 
     FIELD-SYMBOLS <rows>      TYPE ANY TABLE.
     FIELD-SYMBOLS <component> TYPE any.
-    FIELD-SYMBOLS <column> LIKE LINE OF element-t_column.
-      DATA lr_component TYPE REF TO data.
-        DATA lv_kind TYPE string.
-      DATA temp244 LIKE LINE OF lt_cell.
 
     IF element-t_column IS INITIAL.
       RETURN.
     ENDIF.
-
-    LOOP AT element-t_column ASSIGNING <column>.
+    LOOP AT element-t_column ASSIGNING FIELD-SYMBOL(<column>).
       ls_column-name = to_upper( <column>-name ).
       ls_column-title = <column>-title.
       ls_column-width = <column>-width.
@@ -3164,13 +2893,11 @@ DATA lt_anchor  TYPE temp3.
 
     " the rows: the table the data has under the name of the source
     IF with_data = abap_true AND element-source IS NOT INITIAL.
-
-      lr_component = component_of( node = data
+      DATA(lr_component) = component_of( node = data
                                          name = to_upper( element-source ) ).
       IF lr_component IS BOUND.
         ASSIGN lr_component->* TO <component>.
-
-        lv_kind = z2ui5_cl_pdf_context=>rtti_get_type_kind( <component> ).
+        DATA(lv_kind) = z2ui5_cl_pdf_context=>rtti_get_type_kind( <component> ).
         IF lv_kind = `h`.
           ASSIGN <component> TO <rows>.
         ENDIF.
@@ -3188,9 +2915,7 @@ DATA lt_anchor  TYPE temp3.
 
     " printed without its rows: three rows that name their components
     LOOP AT lt_column INTO ls_column.
-
-      temp244 = |\{{ ls_column-name }\}|.
-      INSERT temp244 INTO TABLE lt_cell.
+      INSERT |\{{ ls_column-name }\}| INTO TABLE lt_cell.
     ENDLOOP.
     DO 3 TIMES.
       INSERT lt_cell INTO TABLE lt_sample.
@@ -3209,12 +2934,7 @@ DATA lt_anchor  TYPE temp3.
     DATA lv_width TYPE f.
 
     " turned or see-through: in a graphics state of its own
-    DATA lv_state TYPE abap_bool.
-    DATA temp8 TYPE xsdboolean.
-          DATA lv_number TYPE i.
-        DATA lo_image TYPE REF TO z2ui5_cl_pdf_image.
-    temp8 = boolc( element-angle <> 0 OR ( element-opacity > 0 AND element-opacity < 1 ) ).
-    lv_state = temp8.
+    DATA(lv_state) = xsdbool( element-angle <> 0 OR ( element-opacity > 0 AND element-opacity < 1 ) ).
     IF lv_state = abap_true.
       page->save( ).
       IF element-opacity > 0 AND element-opacity < 1.
@@ -3236,8 +2956,7 @@ DATA lt_anchor  TYPE temp3.
                              data = data ).
         ENDIF.
         IF element-bookmark > 0 AND lv_text IS NOT INITIAL.
-
-          lv_number = 1.
+          DATA(lv_number) = 1.
           WHILE lv_number < pdf->page_count( ) AND pdf->page( lv_number ) <> page.
             lv_number = lv_number + 1.
           ENDWHILE.
@@ -3295,8 +3014,7 @@ DATA lt_anchor  TYPE temp3.
                       y       = element-y ).
 
       WHEN cs_type-image.
-
-        lo_image = element_image( pdf       = pdf
+        DATA(lo_image) = element_image( pdf       = pdf
                                         element   = element
                                         data      = data
                                         with_data = with_data ).
@@ -3323,12 +3041,7 @@ DATA lt_anchor  TYPE temp3.
     DATA lv_side TYPE f.
 
     " a matrix code: square, as wide as the element or 0.33 mm a module
-    DATA lv_symbology TYPE string.
-    DATA lv_modules TYPE string.
-    DATA lv_width TYPE f.
-      DATA lo_font TYPE REF TO z2ui5_if_pdf_font.
-      DATA lv_readable TYPE string.
-    lv_symbology = to_upper( condense( element-symbology ) ).
+    DATA(lv_symbology) = to_upper( condense( element-symbology ) ).
     IF lv_symbology = z2ui5_cl_pdf_barcode=>cs_type-qr OR lv_symbology = z2ui5_cl_pdf_barcode=>cs_type-datamatrix.
       lv_side = barcode_width( element = element
                                text    = text ).
@@ -3343,11 +3056,9 @@ DATA lt_anchor  TYPE temp3.
       RETURN.
     ENDIF.
 
-
-    lv_modules = barcode_modules( element = element
+    DATA(lv_modules) = barcode_modules( element = element
                                         text    = text ).
-
-    lv_width = barcode_width( element = element
+    DATA(lv_width) = barcode_width( element = element
                                     text    = text ).
     result = element-h.
     IF result <= 0.
@@ -3374,15 +3085,13 @@ DATA lt_anchor  TYPE temp3.
                                     h       = lv_bars ).
 
     IF element-size > 0.
-
-      lo_font = element_font( pdf     = pdf
+      DATA(lo_font) = element_font( pdf     = pdf
                                     element = element ).
       page->set_font( font = lo_font
                       size = element-size ).
       page->set_text_color( element_color( element ) ).
       " an EAN-13 of twelve digits reads with the check digit it encodes
-
-      lv_readable = condense( text ).
+      DATA(lv_readable) = condense( text ).
       IF lv_symbology = z2ui5_cl_pdf_barcode=>cs_type-ean13 AND strlen( lv_readable ) = 12.
         lv_readable = lv_readable && z2ui5_cl_pdf_context=>barcode_gs1_calc_check_digit( lv_readable ).
       ENDIF.
@@ -3408,28 +3117,15 @@ DATA lt_anchor  TYPE temp3.
 
     " Code 128 unless the element names another symbology; a matrix code
     " counts the modules of a row
-    DATA lv_symbology TYPE string.
-    DATA lt_row TYPE string_table.
-      FIELD-SYMBOLS <temp245> LIKE LINE OF lt_row.
-      DATA temp246 LIKE sy-tabix.
-    lv_symbology = to_upper( condense( element-symbology ) ).
+    DATA(lv_symbology) = to_upper( condense( element-symbology ) ).
     IF lv_symbology IS INITIAL OR lv_symbology = z2ui5_cl_pdf_barcode=>cs_type-code128.
       result = z2ui5_cl_pdf_barcode=>code128( text ).
       RETURN.
     ENDIF.
-
-    lt_row = z2ui5_cl_pdf_barcode=>modules( type = lv_symbology
+    DATA(lt_row) = z2ui5_cl_pdf_barcode=>modules( type = lv_symbology
                                                       val  = text ).
     IF lt_row IS NOT INITIAL.
-
-
-      temp246 = sy-tabix.
-      READ TABLE lt_row INDEX 1 ASSIGNING <temp245>.
-      sy-tabix = temp246.
-      IF sy-subrc <> 0.
-        ASSERT 1 = 0.
-      ENDIF.
-      result = <temp245>.
+      result = lt_row[ 1 ].
     ENDIF.
 
   ENDMETHOD.
@@ -3449,65 +3145,27 @@ DATA lt_anchor  TYPE temp3.
   ENDMETHOD.
 
   METHOD text_lines.
-    DATA lv_line_feed TYPE string.
-    DATA lv_text TYPE string.
-    TYPES temp4 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
-DATA lt_paragraph TYPE temp4.
-    DATA lv_paragraph LIKE LINE OF lt_paragraph.
-        DATA lv_last TYPE i.
-        FIELD-SYMBOLS <temp247> LIKE LINE OF result.
-        DATA temp248 LIKE sy-tabix.
-        FIELD-SYMBOLS <temp51> LIKE LINE OF result.
-        DATA temp52 LIKE sy-tabix.
-          DATA lt_wrapped TYPE string_table.
-      FIELD-SYMBOLS <temp249> LIKE LINE OF result.
-      DATA temp250 LIKE sy-tabix.
-      FIELD-SYMBOLS <temp53> LIKE LINE OF result.
-      DATA temp54 LIKE sy-tabix.
 
     " the layout measures: a text with a width wraps in it
     layout->set_font( font = element_font( pdf     = pdf
                                            element = element )
                       size = element_size( element ) ).
-
-    lv_line_feed = |\n|.
-
-    lv_text = replace( val  = text
+    DATA(lv_line_feed) = |\n|.
+    DATA(lv_text) = replace( val  = text
                              sub  = |\r\n|
                              with = lv_line_feed
                              occ  = 0 ).
-
-
-    SPLIT lv_text AT lv_line_feed INTO TABLE lt_paragraph.
-
-    LOOP AT lt_paragraph INTO lv_paragraph.
+    SPLIT lv_text AT lv_line_feed INTO TABLE DATA(lt_paragraph).
+    LOOP AT lt_paragraph INTO DATA(lv_paragraph).
       " justified: the last line of a paragraph keeps a line feed at its
       " end, text_draw( ) writes it at the left
       IF to_upper( element-align ) = `J` AND element-w > 0 AND result IS NOT INITIAL.
-
-        lv_last = lines( result ).
-
-
-        temp248 = sy-tabix.
-        READ TABLE result INDEX lv_last ASSIGNING <temp247>.
-        sy-tabix = temp248.
-        IF sy-subrc <> 0.
-          ASSERT 1 = 0.
-        ENDIF.
-
-
-        temp52 = sy-tabix.
-        READ TABLE result INDEX lv_last ASSIGNING <temp51>.
-        sy-tabix = temp52.
-        IF sy-subrc <> 0.
-          ASSERT 1 = 0.
-        ENDIF.
-        <temp247> = <temp51> && lv_line_feed.
+        DATA(lv_last) = lines( result ).
+        result[ lv_last ] = result[ lv_last ] && lv_line_feed.
       ENDIF.
       IF element-w > 0.
         IF element-markup = abap_true.
-
-          lt_wrapped = layout->wrap_markup( val   = lv_paragraph
+          DATA(lt_wrapped) = layout->wrap_markup( val   = lv_paragraph
                                                   width = element-w ).
         ELSE.
           lt_wrapped = layout->wrap( val   = lv_paragraph
@@ -3524,23 +3182,7 @@ DATA lt_paragraph TYPE temp4.
     ENDLOOP.
     IF to_upper( element-align ) = `J` AND element-w > 0 AND result IS NOT INITIAL.
       lv_last = lines( result ).
-
-
-      temp250 = sy-tabix.
-      READ TABLE result INDEX lv_last ASSIGNING <temp249>.
-      sy-tabix = temp250.
-      IF sy-subrc <> 0.
-        ASSERT 1 = 0.
-      ENDIF.
-
-
-      temp54 = sy-tabix.
-      READ TABLE result INDEX lv_last ASSIGNING <temp53>.
-      sy-tabix = temp54.
-      IF sy-subrc <> 0.
-        ASSERT 1 = 0.
-      ENDIF.
-      <temp249> = <temp53> && lv_line_feed.
+      result[ lv_last ] = result[ lv_last ] && lv_line_feed.
     ENDIF.
 
   ENDMETHOD.
@@ -3556,19 +3198,10 @@ DATA lt_paragraph TYPE temp4.
     DATA lv_x TYPE f.
     DATA lv_y TYPE f.
 
-    DATA lo_font TYPE REF TO z2ui5_if_pdf_font.
-    DATA lv_size TYPE f.
-    DATA lv_align TYPE string.
-      DATA lv_justified LIKE LINE OF lines.
-        DATA lv_length TYPE i.
-      DATA lv_rich LIKE LINE OF lines.
-    DATA lv_line LIKE LINE OF lines.
-    lo_font = element_font( pdf     = pdf
+    DATA(lo_font) = element_font( pdf     = pdf
                                   element = element ).
-
-    lv_size = element_size( element ).
-
-    lv_align = to_upper( element-align ).
+    DATA(lv_size) = element_size( element ).
+    DATA(lv_align) = to_upper( element-align ).
 
     " x is where the text starts, ends or is centred; with a width it is
     " the left edge of the box the text is aligned in
@@ -3590,10 +3223,8 @@ DATA lt_paragraph TYPE temp4.
       layout->set_font( font = lo_font
                         size = lv_size ).
       layout->set_color( element_color( element ) ).
-
-      LOOP AT lines INTO lv_justified.
-
-        lv_length = strlen( lv_justified ).
+      LOOP AT lines INTO DATA(lv_justified).
+        DATA(lv_length) = strlen( lv_justified ).
         IF lv_length > 0 AND substring( val = lv_justified
                                         off = lv_length - 1 ) = |\n|.
           lv_justified = substring( val = lv_justified
@@ -3630,8 +3261,7 @@ DATA lt_paragraph TYPE temp4.
       layout->set_font( font = lo_font
                         size = lv_size ).
       layout->set_color( element_color( element ) ).
-
-      LOOP AT lines INTO lv_rich.
+      LOOP AT lines INTO DATA(lv_rich).
         layout->markup_line( page  = page
                              x     = lv_x
                              y     = lv_y
@@ -3646,8 +3276,7 @@ DATA lt_paragraph TYPE temp4.
     page->set_font( font = lo_font
                     size = lv_size ).
     page->set_text_color( element_color( element ) ).
-
-    LOOP AT lines INTO lv_line.
+    LOOP AT lines INTO DATA(lv_line).
       page->text( x     = lv_x
                   y     = lv_y
                   val   = lv_line
@@ -3665,17 +3294,14 @@ DATA lt_paragraph TYPE temp4.
     DATA lv_top    TYPE f.
     DATA lv_bottom TYPE f.
 
-    DATA lv_line_height TYPE f.
-    DATA lv_line LIKE LINE OF lines.
-    lv_line_height = line_height( pdf     = pdf
+    DATA(lv_line_height) = line_height( pdf     = pdf
                                         element = element ).
     lv_bottom = layout->page( )->height( ) - form-margin_bottom.
     end_page = page.
     lv_top = element-y.
     lv_y = lv_top.
 
-
-    LOOP AT lines INTO lv_line.
+    LOOP AT lines INTO DATA(lv_line).
       " a line that does not fit above the bottom margin starts the next
       " page - unless it is the first one of the page
       IF lv_y + lv_line_height > lv_bottom AND lt_chunk IS NOT INITIAL.

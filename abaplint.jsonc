@@ -14,12 +14,12 @@
       // the abap2UI5 framework the editor runs on - cloned by abaplint for
       // dependency resolution (z2ui5_if_app, z2ui5_if_client, z2ui5_cl_ui5_view_builder)
       "url": "https://github.com/abap2UI5/abap2UI5",
-      // 702: the framework's downported main - the source here is 7.02 syntax
-      // and is linted against what a 7.02 system installs. The editor draws
-      // its canvas with PdfDesigner of custom-controls, which the framework
-      // serves as ?z2ui5-bundle=cci - on main, in no release yet. The key is
-      // "branch": abaplint hands the value to `git clone --branch`.
-      "branch": "702",
+      // main: the editor draws its canvas with PdfDesigner of custom-controls,
+      // which the framework serves as ?z2ui5-bundle=cci - on main, in no
+      // release yet. The key is "branch": abaplint hands the value to
+      // `git clone --branch`. The branch 702 of this repository is linted
+      // against the branch 702 of the framework (.github/abaplint/abap_702.jsonc)
+      "branch": "main",
       "folder": "/abap2UI5",
       "files": "/src/0[0-2]/**/*.*"
     },
@@ -28,19 +28,16 @@
       // PdfDesigner, the canvas of an absolute form - the classes of the
       // controls, not the generated ones of src/01
       "url": "https://github.com/abap2UI5-addons/custom-controls",
-      // its branch 702, downported as abap2UI5's is
-      "branch": "702",
       "folder": "/custom-controls",
       "files": "/src/z2ui5_cl_cci*.clas.abap"
     }
   ],
   "syntax": {
-    // the source is written for NetWeaver 7.02 - the lowest release abap2UI5
-    // runs on - and checked at it: inline declarations, VALUE #( ), NEW,
-    // table expressions and the like are syntax errors here. The branch
-    // `cloud` is the same source with the SQL of ABAP Cloud
-    // (scripts/cloud.mjs)
-    "version": "v702",
+    // main is Standard ABAP from 7.50 on and ABAP Cloud
+    // (.github/abaplint/abap_cloud.jsonc lints the same source as Cloud).
+    // The branch 702 is this source downported by `abaplint --fix` with
+    // .github/abaplint/abap_702.jsonc (scripts/downport.mjs)
+    "version": "v750",
     // own namespace fully checked; unknown SAP-standard objects are void so
     // the lint does not depend on a full standard-API mirror
     "errorNamespace": "^(Z|Y)"
@@ -121,8 +118,8 @@
     "no_chained_assignment": true,
     "parser_bad_exceptions": true,
     "parser_missing_space": true,
-    // 7.02 code keeps sy-tabix of a READ TABLE where a table expression of
-    // the newer syntax left it alone: the downported idiom sets it back
+    // the editor is written in 7.02 style and keeps sy-tabix of a READ TABLE
+    // where a table expression would have left it alone: it sets it back
     "sy_modification": false,
     "try_without_catch": true,
     // the copies of abap-util stay as the master has them (AGENTS.md)
@@ -155,11 +152,11 @@
     "select_single_full_key": {
       "exclude": ["/src/z2ui5_cl_pdf_context", "/src/z2ui5_cx_pdf_error"]
     },
-    // the SQL of 7.02: no @, INTO before WHERE. The branch `cloud` has the
-    // strict SQL ABAP Cloud requires, and its lint checks it
-    "sql_escape_host_variables": false,
+    // the strict SQL ABAP Cloud requires: @ before a host variable, INTO
+    // last - the downport writes the SQL of 7.02 for the branch 702
+    "sql_escape_host_variables": true,
     "sql_value_conversion": true,
-    "strict_sql": false,
+    "strict_sql": true,
     "unsecure_fae": true,
 
     // Dead weight - shipped, serialized, read by nobody

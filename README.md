@@ -161,9 +161,9 @@ Install with [abapGit](https://abapgit.org), in this order:
    release has yet; on 7.02 the branch `702`
 2. [custom-controls](https://github.com/abap2UI5-addons/custom-controls) - the canvas of an
    absolute form is its control `PdfDesigner`; on 7.02 its branch `702`
-3. this repository: **`main` on every system from NetWeaver 7.02 on** - it is written in the
-   syntax of 7.02 - and **the branch `cloud` on ABAP Cloud**: the same source with the SQL
-   ABAP Cloud requires (`@` before a host variable, `INTO` last), which 7.02 does not know
+3. this repository: **`main` on ABAP Cloud and on Standard ABAP from 7.50 on**, **the branch
+   `702` on every older release down to NetWeaver 7.02** - `main` downported to the syntax
+   of 7.02, written by a workflow on every push to `main`
 
 Start the editor with `?app_start=z2ui5_cl_pdf_editor`. Without custom-controls the editor
 still edits and prints every form; only the canvas of an absolute form stays empty.

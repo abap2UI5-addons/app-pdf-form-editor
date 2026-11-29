@@ -189,7 +189,7 @@ CLASS z2ui5_cl_pdf_page DEFINITION
         "! from the top of the target page, in the unit of the document
         y    TYPE f,
       END OF ty_s_goto.
-    TYPES ty_t_goto TYPE STANDARD TABLE OF ty_s_goto WITH DEFAULT KEY.
+    TYPES ty_t_goto TYPE STANDARD TABLE OF ty_s_goto WITH EMPTY KEY.
 
     "! An area that leads to a page of the document when it is clicked -
     "! a table of contents. It draws nothing
@@ -349,7 +349,7 @@ CLASS z2ui5_cl_pdf_page DEFINITION
         height  TYPE f,
         size    TYPE f,
       END OF ty_s_field.
-    TYPES ty_t_field TYPE STANDARD TABLE OF ty_s_field WITH DEFAULT KEY.
+    TYPES ty_t_field TYPE STANDARD TABLE OF ty_s_field WITH EMPTY KEY.
 
     "! A text field of a fillable form, in Helvetica
     "! @parameter name  | the name of the field, unique in the document
@@ -601,8 +601,7 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
 
   METHOD paint.
 
-    DATA lv_style TYPE string.
-    lv_style = to_upper( style ).
+    DATA(lv_style) = to_upper( style ).
     CASE lv_style.
       WHEN `F`.
         result = `f`.
@@ -686,16 +685,6 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
 
     DATA lv_x    TYPE f.
     DATA lv_show TYPE string.
-    DATA temp7 TYPE string.
-    DATA lv_text LIKE temp7.
-    DATA lv_align TYPE string.
-    DATA lo_std TYPE REF TO z2ui5_cl_pdf_font_std.
-      DATA lt_part TYPE z2ui5_cl_pdf_font_std=>ty_t_part.
-      FIELD-SYMBOLS <temp8> LIKE LINE OF lt_part.
-      DATA temp9 LIKE sy-tabix.
-        DATA ls_part LIKE LINE OF lt_part.
-          DATA temp10 TYPE REF TO z2ui5_if_pdf_font.
-          DATA lo_font LIKE temp10.
 
     result = me.
     IF mo_font IS NOT BOUND.
@@ -704,17 +693,13 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
           val = `PDF: set a font before a text is measured or written (set_font)`.
     ENDIF.
 
-
-    temp7 = val.
-
-    lv_text = temp7.
+    DATA(lv_text) = CONV string( val ).
     IF lv_text IS INITIAL.
       RETURN.
     ENDIF.
 
     lv_x = x.
-
-    lv_align = to_upper( align ).
+    DATA(lv_align) = to_upper( align ).
     CASE lv_align.
       WHEN `R`.
         lv_x = lv_x - text_width( lv_text ).
@@ -724,35 +709,16 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
 
     " a standard font with a fallback font: the characters it does not
     " have are written in the other one, piece by piece
-
+    DATA lo_std TYPE REF TO z2ui5_cl_pdf_font_std.
     TRY.
         lo_std ?= mo_font.
       CATCH cx_sy_move_cast_error ##NO_HANDLER.
     ENDTRY.
     IF lo_std IS BOUND AND lo_std->fallback( ) IS BOUND.
-
-      lt_part = lo_std->parts( lv_text ).
-
-
-      IF NOT ( lines( lt_part ) > 1 ).
-        temp9 = sy-tabix.
-        READ TABLE lt_part INDEX 1 ASSIGNING <temp8>.
-        sy-tabix = temp9.
-        IF sy-subrc <> 0.
-          ASSERT 1 = 0.
-        ENDIF.
-      ENDIF.
-      IF lines( lt_part ) > 1 OR <temp8>-fallback = abap_true.
-
-        LOOP AT lt_part INTO ls_part.
-
-          IF ls_part-fallback = abap_true.
-            temp10 = lo_std->fallback( ).
-          ELSE.
-            temp10 = mo_font.
-          ENDIF.
-
-          lo_font = temp10.
+      DATA(lt_part) = lo_std->parts( lv_text ).
+      IF lines( lt_part ) > 1 OR lt_part[ 1 ]-fallback = abap_true.
+        LOOP AT lt_part INTO DATA(ls_part).
+          DATA(lo_font) = COND #( WHEN ls_part-fallback = abap_true THEN lo_std->fallback( ) ELSE mo_font ).
           lv_show = |BT /{ lo_font->resource( ) } { z2ui5_cl_pdf_writer=>num( mv_font_size ) } Tf | &&
                     |{ px( lv_x ) } { py( y ) } Td { lo_font->encode( ls_part-text ) } Tj ET|.
           IF mv_text_color = mv_fill_color.
@@ -783,18 +749,14 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
     DATA lv_y TYPE f.
     DATA lv_w TYPE f.
     DATA lv_h TYPE f.
-    DATA temp11 TYPE z2ui5_cl_pdf_page=>ty_s_goto.
 
     lv_x = x.
     lv_y = y.
     lv_w = w.
     lv_h = h.
-
-    CLEAR temp11.
-    temp11-rect = |{ px( lv_x ) } { py( lv_y + lv_h ) } { px( lv_x + lv_w ) } { py( lv_y ) }|.
-    temp11-page = page.
-    temp11-y = target_y.
-    INSERT temp11 INTO TABLE mt_goto.
+    INSERT VALUE #( rect = |{ px( lv_x ) } { py( lv_y + lv_h ) } { px( lv_x + lv_w ) } { py( lv_y ) }|
+                    page = page
+                    y    = target_y ) INTO TABLE mt_goto.
     result = me.
 
   ENDMETHOD.
@@ -863,7 +825,6 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
     DATA lv_sx TYPE f.
     DATA lv_sy TYPE f.
     DATA lv_y  TYPE f.
-    DATA temp12 TYPE f.
 
     " in points: the size asked for, or the page's own
     lv_w = w.
@@ -884,10 +845,8 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
     lv_y = mv_height - lv_y * mv_scale - lv_h.
 
     " the box of the page moved to the lower left corner of the place
-
-    temp12 = x.
     emit( |q { z2ui5_cl_pdf_writer=>num( lv_sx ) } 0 0 { z2ui5_cl_pdf_writer=>num( lv_sy ) } | &&
-          |{ z2ui5_cl_pdf_writer=>num( temp12 * mv_scale - page->origin_x( ) * lv_sx ) } | &&
+          |{ z2ui5_cl_pdf_writer=>num( CONV f( x ) * mv_scale - page->origin_x( ) * lv_sx ) } | &&
           |{ z2ui5_cl_pdf_writer=>num( lv_y - page->origin_y( ) * lv_sy ) } cm /{ page->resource( ) } Do Q| ).
     result = me.
 
@@ -896,8 +855,7 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
   METHOD background.
 
     " drawn first: what the page draws covers it
-    DATA lt_content LIKE mt_content.
-    lt_content = mt_content.
+    DATA(lt_content) = mt_content.
     CLEAR mt_content.
     place( page ).
     INSERT LINES OF lt_content INTO TABLE mt_content.
@@ -962,9 +920,6 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
     DATA lv_stroke      TYPE f.
     DATA lv_fill_name   TYPE i.
     DATA lv_stroke_name TYPE i.
-    DATA lv_name TYPE string.
-    DATA lv_entry TYPE string.
-    DATA temp13 LIKE sy-subrc.
 
     lv_fill = nmax( val1 = 0
                     val2 = nmin( val1 = 1
@@ -980,14 +935,9 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
     " a graphics state per pair of values, named after them
     lv_fill_name = round( val = lv_fill * 1000 dec = 0 ).
     lv_stroke_name = round( val = lv_stroke * 1000 dec = 0 ).
-
-    lv_name = |GS{ lv_fill_name }_{ lv_stroke_name }|.
-
-    lv_entry = |{ lv_name } { z2ui5_cl_pdf_writer=>num( lv_fill ) } { z2ui5_cl_pdf_writer=>num( lv_stroke ) }|.
-
-    READ TABLE mt_alpha WITH KEY table_line = lv_entry TRANSPORTING NO FIELDS.
-    temp13 = sy-subrc.
-    IF NOT temp13 = 0.
+    DATA(lv_name) = |GS{ lv_fill_name }_{ lv_stroke_name }|.
+    DATA(lv_entry) = |{ lv_name } { z2ui5_cl_pdf_writer=>num( lv_fill ) } { z2ui5_cl_pdf_writer=>num( lv_stroke ) }|.
+    IF NOT line_exists( mt_alpha[ table_line = lv_entry ] ).
       INSERT lv_entry INTO TABLE mt_alpha.
     ENDIF.
     emit( |/{ lv_name } gs| ).
@@ -1113,10 +1063,6 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
     DATA lv_x   TYPE f.
     DATA lv_y   TYPE f.
     DATA lv_off TYPE f.
-    DATA temp14 TYPE string.
-    DATA lv_text LIKE temp14.
-    DATA lv_align TYPE string.
-    DATA lv_show TYPE string.
 
     result = me.
     IF mo_font IS NOT BOUND.
@@ -1124,10 +1070,7 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
         EXPORTING
           val = `PDF: set a font before a text is measured or written (set_font)`.
     ENDIF.
-
-    temp14 = val.
-
-    lv_text = temp14.
+    DATA(lv_text) = CONV string( val ).
     IF lv_text IS INITIAL.
       RETURN.
     ENDIF.
@@ -1138,8 +1081,7 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
     lv_sin = sin( lv_rad ).
 
     " the start of the text, moved back along its direction to centre or end it
-
-    lv_align = to_upper( align ).
+    DATA(lv_align) = to_upper( align ).
     CASE lv_align.
       WHEN `R`.
         lv_off = mo_font->width( val  = lv_text
@@ -1153,8 +1095,7 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
     lv_y = y.
     lv_y = mv_height - lv_y * mv_scale - lv_off * lv_sin.
 
-
-    lv_show = |BT /{ mo_font->resource( ) } { z2ui5_cl_pdf_writer=>num( mv_font_size ) } Tf | &&
+    DATA(lv_show) = |BT /{ mo_font->resource( ) } { z2ui5_cl_pdf_writer=>num( mv_font_size ) } Tf | &&
                     |{ z2ui5_cl_pdf_writer=>num( lv_cos ) } { z2ui5_cl_pdf_writer=>num( lv_sin ) } | &&
                     |{ z2ui5_cl_pdf_writer=>num( 0 - lv_sin ) } { z2ui5_cl_pdf_writer=>num( lv_cos ) } | &&
                     |{ z2ui5_cl_pdf_writer=>num( lv_x ) } { z2ui5_cl_pdf_writer=>num( lv_y ) } Tm | &&
@@ -1197,16 +1138,6 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
     DATA lv_ky TYPE f.
     " the distance of the control points that comes closest to a circle
     CONSTANTS lc_kappa TYPE f VALUE '0.5523'.
-    DATA lv_left TYPE string.
-    DATA lv_right TYPE string.
-    DATA lv_top TYPE string.
-    DATA lv_bottom TYPE string.
-    DATA lv_mid_x TYPE string.
-    DATA lv_mid_y TYPE string.
-    DATA lv_x_minus TYPE string.
-    DATA lv_x_plus TYPE string.
-    DATA lv_y_minus TYPE string.
-    DATA lv_y_plus TYPE string.
 
     " everything in points, y from the bottom
     lv_cx = x.
@@ -1225,26 +1156,16 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
     lv_kx = lv_rx * lc_kappa.
     lv_ky = lv_ry * lc_kappa.
 
-
-    lv_left = z2ui5_cl_pdf_writer=>num( lv_cx - lv_rx ).
-
-    lv_right = z2ui5_cl_pdf_writer=>num( lv_cx + lv_rx ).
-
-    lv_top = z2ui5_cl_pdf_writer=>num( lv_cy + lv_ry ).
-
-    lv_bottom = z2ui5_cl_pdf_writer=>num( lv_cy - lv_ry ).
-
-    lv_mid_x = z2ui5_cl_pdf_writer=>num( lv_cx ).
-
-    lv_mid_y = z2ui5_cl_pdf_writer=>num( lv_cy ).
-
-    lv_x_minus = z2ui5_cl_pdf_writer=>num( lv_cx - lv_kx ).
-
-    lv_x_plus = z2ui5_cl_pdf_writer=>num( lv_cx + lv_kx ).
-
-    lv_y_minus = z2ui5_cl_pdf_writer=>num( lv_cy - lv_ky ).
-
-    lv_y_plus = z2ui5_cl_pdf_writer=>num( lv_cy + lv_ky ).
+    DATA(lv_left) = z2ui5_cl_pdf_writer=>num( lv_cx - lv_rx ).
+    DATA(lv_right) = z2ui5_cl_pdf_writer=>num( lv_cx + lv_rx ).
+    DATA(lv_top) = z2ui5_cl_pdf_writer=>num( lv_cy + lv_ry ).
+    DATA(lv_bottom) = z2ui5_cl_pdf_writer=>num( lv_cy - lv_ry ).
+    DATA(lv_mid_x) = z2ui5_cl_pdf_writer=>num( lv_cx ).
+    DATA(lv_mid_y) = z2ui5_cl_pdf_writer=>num( lv_cy ).
+    DATA(lv_x_minus) = z2ui5_cl_pdf_writer=>num( lv_cx - lv_kx ).
+    DATA(lv_x_plus) = z2ui5_cl_pdf_writer=>num( lv_cx + lv_kx ).
+    DATA(lv_y_minus) = z2ui5_cl_pdf_writer=>num( lv_cy - lv_ky ).
+    DATA(lv_y_plus) = z2ui5_cl_pdf_writer=>num( lv_cy + lv_ky ).
 
     emit( |{ lv_right } { lv_mid_y } m | &&
           |{ lv_right } { lv_y_plus } { lv_x_plus } { lv_top } { lv_mid_x } { lv_top } c | &&
@@ -1290,25 +1211,22 @@ CLASS z2ui5_cl_pdf_page IMPLEMENTATION.
     DATA lv_h TYPE f.
     DATA lv_x TYPE f.
     DATA lv_w TYPE f.
-    DATA temp15 LIKE LINE OF mt_annotation.
 
     lv_x = x.
     lv_y = y.
     lv_w = w.
     lv_h = h.
     " the address as a hex string: nothing in it has to be escaped
-
-    temp15 = |<< /Type /Annot /Subtype /Link /Rect [{ px( lv_x ) } { py( lv_y + lv_h ) } | && |{ px( lv_x + lv_w ) } { py( lv_y ) }] /Border [0 0 0] | && |/A << /S /URI /URI <{ z2ui5_cl_pdf_writer=>hex( url ) }> >> >>|.
-    INSERT temp15 INTO TABLE mt_annotation.
+    INSERT |<< /Type /Annot /Subtype /Link /Rect [{ px( lv_x ) } { py( lv_y + lv_h ) } | &&
+           |{ px( lv_x + lv_w ) } { py( lv_y ) }] /Border [0 0 0] | &&
+           |/A << /S /URI /URI <{ z2ui5_cl_pdf_writer=>hex( url ) }> >> >>| INTO TABLE mt_annotation.
     result = me.
 
   ENDMETHOD.
 
   METHOD raw.
 
-    DATA temp16 TYPE string.
-    temp16 = val.
-    emit( temp16 ).
+    emit( CONV string( val ) ).
     result = me.
 
   ENDMETHOD.
