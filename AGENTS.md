@@ -5,24 +5,25 @@ Single source of truth for agents working on this repository: the PDF form edito
 
 Everything is in English: code, comments, commit messages, documentation.
 
-## The source is 7.02
+## main is Standard ABAP and ABAP Cloud, the branch 702 is generated
 
-**main is written in the syntax of NetWeaver 7.02**, the lowest release abap2UI5 runs on, and
-`abaplint.jsonc` checks it at `v702`: an inline declaration, `VALUE #( )`, `NEW`, `COND`,
-`CONV`, a table expression, `xsdbool( )` or a predicative method call is a syntax error there.
-Write what 7.02 has - `DATA` at the top, `CREATE OBJECT`, `READ TABLE`, `boolc( )`,
-`IS NOT INITIAL` on a method call; string templates, `&&` and method chaining are 7.02. Code
-written in the newer syntax by habit is lowered with `npm run downport` (`abaplint --fix` at
-v702, then what the downport cannot keep: an `ASSERT` for the exception of a table expression,
-no blank at a line end) - read what it wrote before you commit it.
+**main runs on ABAP Cloud and on Standard ABAP from 7.50 on.** `abaplint.jsonc` lints it at
+`v750`, `.github/abaplint/abap_cloud.jsonc` the same source as ABAP Cloud - so the SQL is the
+strict one (`@` before a host variable, `INTO` last) and only objects ABAP Cloud releases are
+named. The newer syntax (inline declarations, `VALUE #( )`, `NEW`, table expressions) is fine.
 
-- **ABAP Cloud is the branch `cloud`**, not main: 7.02 has no `@` before a host variable and
-  puts `INTO` before `WHERE`, ABAP Cloud requires both the other way. `scripts/cloud.mjs`
-  changes exactly that (`abaplint --fix` with `.github/abaplint/sql_cloud.jsonc`) and lints the
-  result as ABAP Cloud; `npm run check:cloud` does it to a copy, the workflow `cloud.yaml`
-  pushes it to `cloud` on every push to main. Never commit that SQL to main.
-- abaplint resolves abap2UI5 and custom-controls from their branches `702`, the downported
-  main each publishes: what the editor names must exist there.
+- **The branch `702` is main downported to NetWeaver 7.02**, the lowest release abap2UI5 runs
+  on. `scripts/downport.mjs` writes it: `abaplint --fix` with `.github/abaplint/abap_702.jsonc`
+  (the rule `downport`, which also writes the SQL of 7.02), then what the downport cannot keep
+  (an `ASSERT` for the exception of a table expression, no blank at a line end), then the lint
+  of the result at `v702`. `npm run check:702` does it to a copy; the workflow `downport.yaml`
+  pushes it to `702` on every push to main. **Never commit the downported source to main**, and
+  never commit to `702` by hand - it is overwritten.
+- What the downport cannot lower fails `check:702`: write main so that it can. **Never
+  RETURNING together with EXPORTING or CHANGING** (does not compile before 7.40, the downport
+  leaves it) - `mix_returning` refuses it.
+- abaplint resolves abap2UI5 and custom-controls from their `main` for main and from their
+  branches `702` for the downport: what the editor names must exist in both.
 
 ## What this repository is
 
@@ -47,14 +48,14 @@ methods the other classes here call**, with the private helpers, types and attri
 
 1. **Do not edit a copy by hand to improve it.** A fix belongs in abap-util
    (`src/pdf/`, `src/zabaputil_cl_util_*`), then the copies are written again **from abap-util's
-   branch `702`** - its downported main, which its workflow `auto_downport` writes on every
-   push: `git -C ../abap-util worktree add ../abap-util-702 origin/702`, then
-   `python3 scripts/vendor-abap-util.py ../abap-util-702 .` - it renames, trims the context class to
+   `main`** - main here is the same language level as main there, and the branch `702` of each
+   is its own downport: `python3 scripts/vendor-abap-util.py ../abap-util .` - it renames,
+   trims the context class to
    the closure of what the copies and the editor need (the list `NEED` in the script names the
    editor's own calls) and leaves the test includes behind: the tests of the engine run in
    abap-util.
-2. After a refresh, set `commit` in `.github/abap-util.json` to the commit of the branch `702`
-   the copies were taken from, and run the checks.
+2. After a refresh, set `commit` in `.github/abap-util.json` to the commit of abap-util's
+   `main` the copies were taken from, and run the checks (`check:702` included).
 3. `abaplint.jsonc` exempts the two utility copies (`_context`, `_error`) from the rules the
    master does not follow, and the demo class from `unused_variables` (its public attributes
    are what a form prints; nothing in the class reads them). Do not widen that list for the
@@ -64,18 +65,18 @@ methods the other classes here call**, with the private helpers, types and attri
 
 ```bash
 npm ci
-npm run check        # abaplint at 7.02, ABAP Cloud on the copy with its SQL - and the abap2UI5 linter
+npm run check        # abaplint at 7.50, as ABAP Cloud, the 7.02 downport of a copy - and the abap2UI5 linter
 npm run test:unit    # the ABAP Unit tests in the transpiled backend of abap2UI5 main
 npm run fix          # the linter's mechanical corrections (the layout of a view chain)
 ```
 
 All of it runs without an SAP system. **The editor runs on abap2UI5 `main`**: its canvas is
 `PdfDesigner` of abap2UI5-addons/custom-controls, which the framework serves as
-`?z2ui5-bundle=cci` - in no release yet. abaplint clones the branches `702` of both (the
-ABAP Cloud lint their `main`; only the classes `z2ui5_cl_cci*` of custom-controls); the unit tests and the
+`?z2ui5-bundle=cci` - in no release yet. abaplint clones the `main` of both (the 7.02 lint
+their branches `702`; only the classes `z2ui5_cl_cci*` of custom-controls); the unit tests and the
 static site take the commits `.github/upstream.json` pins (`scripts/upstream.mjs` checks them
 out and builds the framework under `.deps/`, once per commit). Bump those commits to move on;
-once abap2UI5 releases, pin the release again. A green run proves that the code parses, lints at 7.02 and as ABAP Cloud and runs under
+once abap2UI5 releases, pin the release again. A green run proves that the code parses, lints at 7.50, as ABAP Cloud and downported at 7.02 and runs under
 the transpiler - not that a system activates it. Say which checks ran.
 
 ## The canvas
@@ -179,8 +180,9 @@ browser and routes the page's requests into it.
   the form as data. Its tests hold a form to its class - every placeholder a declared field,
   every table a declared table - so a sample cannot drift from its model.
 - **Never RETURNING together with EXPORTING or CHANGING** in one method: bad style, and it
-  does not compile before 7.40 - the downport leaves it as it is. abaplint's `mix_returning`
-  refuses it; a method that hands back more than one thing exports all of it (`type_of`).
+  does not compile before 7.40 - the downport to the branch `702` leaves it as it is.
+  abaplint's `mix_returning` refuses it; a method that hands back more than one thing exports
+  all of it (`type_of`).
 - **`z2ui5_cl_pdf_source` reads declarations, not ABAP.** It cuts the public section into
   statements (a period or a quotation mark inside a literal does not count, a chain is its
   parts) and knows `DATA`, `TYPES`, `BEGIN OF`, `END OF`, `TABLE OF`, `REF TO`. A type of the
@@ -197,7 +199,8 @@ browser and routes the page's requests into it.
   what the engine cannot read before it is in the form.
 - **The canvas's rows carry symbology, angle, opacity, radius and block** - the type of
   custom-controls at the commit `.github/upstream.json` pins. abaplint reads custom-controls
-  from `main`: a component added there has to be merged before the editor names it.
+  from `main` (and from `702` for the downport): a component added there has to be merged
+  before the editor names it.
 - **The text of a form is written and read by `z2ui5_cl_pdf_form`, not here** - and there with
   string handling of its own, because the identity transformation behaves differently on a
   system and in the transpiled runtime. The editor only wraps it into ABAP source.

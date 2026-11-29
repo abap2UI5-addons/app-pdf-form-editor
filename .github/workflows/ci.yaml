@@ -2,9 +2,9 @@ name: ci
 
 # Every check of this repository, none of which needs an SAP system:
 #
-#   abaplint      the source as main has it, at 7.02 - and a copy with the
-#                 SQL of ABAP Cloud as ABAP Cloud (scripts/cloud.mjs), what
-#                 the branch `cloud` is
+#   abaplint      the source as main has it, at 7.50 and as ABAP Cloud - and
+#                 a copy downported to 7.02, linted at 7.02
+#                 (scripts/downport.mjs), what the branch `702` is
 #   abap2ui5lint  the editor class and the view it builds, rendered headless
 #   unit          the ABAP Unit tests in the transpiled backend of abap2UI5
 #                 main, with the classes of custom-controls the editor names
@@ -34,10 +34,12 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci
-      - name: abaplint - the source at 7.02
+      - name: abaplint - Standard ABAP 7.50
         run: npm run check:abap
-      - name: abaplint - ABAP Cloud, with the SQL of the branch cloud
+      - name: abaplint - ABAP Cloud
         run: npm run check:cloud
+      - name: abaplint - downported to 7.02, what the branch 702 is
+        run: npm run check:702
       - name: abap2UI5-linter (property gate + headless render)
         uses: abap2UI5/linter@927aa0c08c98b6216bc6def36fa47c9f860cb5c4 # v0.13.0
 
