@@ -177,7 +177,8 @@ draws: the form stays the ABAP structure it is, and the PDF is written by the AB
 never by the browser.
 
 - Nine of the samples are drawn; `Layout` in the form properties switches a form over.
-  `Printout` shows the PDF instead of the canvas.
+  The switch `Canvas | Printout` above the right pane shows the PDF instead of the canvas; the
+  choice stays when another sample is opened. A form of the flow has only the printout.
 - The editor hands the canvas the elements as flat rows (`mt_design`, of the type
   `z2ui5_cl_cci_pdf_designer=>ty_t_element`). The control writes the rows the user changed
   into the bound table before it raises `DESIGN`. What the canvas cannot draw - a line that is

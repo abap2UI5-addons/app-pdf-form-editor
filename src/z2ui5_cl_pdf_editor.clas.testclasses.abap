@@ -52,6 +52,7 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS canvas_and_properties     FOR TESTING RAISING cx_static_check.
     METHODS canvas_before_any_event   FOR TESTING RAISING cx_static_check.
     METHODS printout_instead_of_canvas FOR TESTING RAISING cx_static_check.
+    METHODS view_stays_with_the_sample FOR TESTING RAISING cx_static_check.
     METHODS layout_is_a_form_property FOR TESTING RAISING cx_static_check.
     METHODS add_on_the_canvas         FOR TESTING RAISING cx_static_check.
     METHODS barcode_and_image         FOR TESTING RAISING cx_static_check.
@@ -1436,7 +1437,9 @@ kind = `VALUE` ) - 1 }|.
     INSERT `DELIVERY_CANVAS` INTO TABLE temp179.
     mo_test->event( val   = `SAMPLE`
                     t_arg = temp179 ).
-    mo_test->event( `SHOW_PDF` ).
+    mo_test->set_model( path = `/MV_VIEW`
+                        val  = `PDF` ).
+    mo_test->event( `VIEW` ).
     lv_view = mo_test->view_xml( ).
     temp33 = boolc( lv_view CS `<core:HTML` ).
     cl_abap_unit_assert=>assert_true( temp33 ).
@@ -1460,9 +1463,60 @@ kind = `VALUE` ) - 1 }|.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 85 act = <temp182>-w ).
 
-    mo_test->event( `SHOW_CANVAS` ).
+    mo_test->set_model( path = `/MV_VIEW`
+                        val  = `CANVAS` ).
+    mo_test->event( `VIEW` ).
     temp36 = boolc( mo_test->view_xml( ) CS `<z2ui5_cci:PdfDesigner` ).
     cl_abap_unit_assert=>assert_true( temp36 ).
+  ENDMETHOD.
+
+  METHOD view_stays_with_the_sample.
+    DATA temp_arg TYPE string_table.
+    DATA lv_view TYPE string.
+    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp_bool TYPE xsdboolean.
+
+    " the printout of a drawn form, chosen with the switch
+    CLEAR temp_arg.
+    INSERT `DELIVERY_CANVAS` INTO TABLE temp_arg.
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = temp_arg ).
+    lo_app ?= mo_test->app( ).
+    cl_abap_unit_assert=>assert_equals( exp = `CANVAS` act = lo_app->mv_view ).
+    mo_test->set_model( path = `/MV_VIEW`
+                        val  = `PDF` ).
+    mo_test->event( `VIEW` ).
+    lv_view = mo_test->view_xml( ).
+    temp_bool = boolc( lv_view CS `<z2ui5_cci:PdfDesigner` ).
+    cl_abap_unit_assert=>assert_false( temp_bool ).
+
+    " a form of the flow has the printout only, and the switch says so
+    CLEAR temp_arg.
+    INSERT `PAYMENT_ADVICE` INTO TABLE temp_arg.
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = temp_arg ).
+    lo_app ?= mo_test->app( ).
+    cl_abap_unit_assert=>assert_equals( exp = `PDF` act = lo_app->mv_view ).
+    temp_bool = boolc( mo_test->view_xml( ) CS `<SegmentedButton` ).
+    cl_abap_unit_assert=>assert_true( temp_bool ).
+
+    " the next drawn form opens as the printout still - the choice stays
+    CLEAR temp_arg.
+    INSERT `STATEMENT` INTO TABLE temp_arg.
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = temp_arg ).
+    lv_view = mo_test->view_xml( ).
+    temp_bool = boolc( lv_view CS `<z2ui5_cci:PdfDesigner` ).
+    cl_abap_unit_assert=>assert_false( temp_bool ).
+    lo_app ?= mo_test->app( ).
+    cl_abap_unit_assert=>assert_equals( exp = `PDF` act = lo_app->mv_view ).
+
+    " and back to the canvas
+    mo_test->set_model( path = `/MV_VIEW`
+                        val  = `CANVAS` ).
+    mo_test->event( `VIEW` ).
+    temp_bool = boolc( mo_test->view_xml( ) CS `<z2ui5_cci:PdfDesigner` ).
+    cl_abap_unit_assert=>assert_true( temp_bool ).
   ENDMETHOD.
 
   METHOD layout_is_a_form_property.
