@@ -7,6 +7,7 @@ CLASS ltcl_samples DEFINITION FINAL
     METHODS what_a_form_can_do      FOR TESTING.
     METHODS sales_and_finance       FOR TESTING.
     METHODS logistics_scan          FOR TESTING.
+    METHODS barcode_per_row         FOR TESTING.
     METHODS every_sample_is_a_class FOR TESTING.
     METHODS every_form_fits_its_class FOR TESTING.
     METHODS every_sample_prints     FOR TESTING.
@@ -145,6 +146,48 @@ CLASS ltcl_samples IMPLEMENTATION.
       cl_abap_unit_assert=>assert_true( act = temp10
                                         msg = ls_sample-id ).
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD barcode_per_row.
+    " the goods receipt: the handling unit and its bin of every row as a
+    " barcode to scan, the bars drawn in the printout
+    DATA ls_form    TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_element TYPE z2ui5_cl_utk_pdf_form=>ty_s_element.
+    DATA ls_column  TYPE z2ui5_cl_utk_pdf_form=>ty_s_column.
+    DATA lv_symbols TYPE string.
+    DATA lr_data    TYPE REF TO data.
+    DATA lv_content TYPE string.
+    DATA lv_bars    TYPE i.
+    FIELD-SYMBOLS <data>    TYPE data.
+    FIELD-SYMBOLS <element> LIKE LINE OF ls_form-t_element.
+    FIELD-SYMBOLS <column>  LIKE LINE OF <element>-t_column.
+
+    ls_form = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-goods_receipt ).
+    READ TABLE ls_form-t_element WITH KEY type = z2ui5_cl_utk_pdf_form=>cs_type-table INTO ls_element.
+    cl_abap_unit_assert=>assert_subrc( ).
+    LOOP AT ls_element-t_column INTO ls_column WHERE symbology IS NOT INITIAL.
+      lv_symbols = lv_symbols && ls_column-name && ` `.
+    ENDLOOP.
+    cl_abap_unit_assert=>assert_equals( exp = `HU TO_BIN ` act = lv_symbols ).
+
+    lr_data = z2ui5_cl_utk_pdf_source=>sample_data(
+                  z2ui5_cl_pdf_samples=>definition( z2ui5_cl_pdf_samples=>cs_id-goods_receipt ) ).
+    ASSIGN lr_data->* TO <data>.
+    lv_content = z2ui5_cl_utk_pdf_form=>build( val  = ls_form
+                                               data = <data> )->page( 1 )->content( ).
+    lv_bars = count( val = lv_content
+                     sub = ` re f` ).
+
+    " the same table with texts: only the bars of the receipt are left
+    LOOP AT ls_form-t_element ASSIGNING <element> WHERE type = z2ui5_cl_utk_pdf_form=>cs_type-table.
+      LOOP AT <element>-t_column ASSIGNING <column>.
+        CLEAR <column>-symbology.
+      ENDLOOP.
+    ENDLOOP.
+    lv_content = z2ui5_cl_utk_pdf_form=>build( val  = ls_form
+                                               data = <data> )->page( 1 )->content( ).
+    cl_abap_unit_assert=>assert_true( boolc( lv_bars > count( val = lv_content
+                                                              sub = ` re f` ) ) ).
   ENDMETHOD.
 
   METHOD logistics_scan.

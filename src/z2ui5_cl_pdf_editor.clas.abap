@@ -335,6 +335,7 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     METHODS design_columns
       IMPORTING
         val           TYPE string
+        old           TYPE z2ui5_cl_utk_pdf_form=>ty_t_column OPTIONAL
       RETURNING
         VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_t_column.
     "! The selected element into the properties on screen
@@ -1259,6 +1260,17 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                 )->a( n = `text` v = `Align`
         )->end(
         )->ele( `Column`
+            )->a( n = `width` v = `7.5rem`
+            )->tag( `Text`
+                )->a( n = `text` v = `Barcode`
+        )->end(
+        )->ele( `Column`
+            )->a( n = `width` v = `5rem`
+            )->tag( `Text`
+                )->a( n = `text`    v = `Bar mm`
+                )->a( n = `tooltip` v = `The height of the bars; of a QR or Data Matrix code its side`
+        )->end(
+        )->ele( `Column`
             )->a( n = `width` v = `3rem` ).
 
     cells = table->ele( `items`
@@ -1289,6 +1301,32 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         )->tag( n = `Item` ns = `core`
             )->a( n = `key`  v = `R`
             )->a( n = `text` v = `R` ).
+
+    " a column of barcodes: the value of every row as its symbol
+    cells->ele( `Select`
+        )->a( n = `selectedKey` v = `{SYMBOLOGY}`
+        )->a( n = `change`      v = client->_event( `APPLY` )
+
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = ``
+            )->a( n = `text` v = `Text`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = z2ui5_cl_utk_pdf_barcode=>cs_type-code128
+            )->a( n = `text` v = `Code 128`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = z2ui5_cl_utk_pdf_barcode=>cs_type-ean13
+            )->a( n = `text` v = `EAN-13`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = z2ui5_cl_utk_pdf_barcode=>cs_type-qr
+            )->a( n = `text` v = `QR`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = z2ui5_cl_utk_pdf_barcode=>cs_type-datamatrix
+            )->a( n = `text` v = `Data Matrix` ).
+
+    cells->tag( `Input`
+        )->a( n = `value`  v = `{HEIGHT}`
+        )->a( n = `type`   v = `Number`
+        )->a( n = `change` v = client->_event( `APPLY` ) ).
 
     cells->tag( `Button`
         )->a( n = `icon`    v = `sap-icon://delete`
@@ -2444,7 +2482,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       ls_element-opacity = <row>-opacity.
       ls_element-radius = <row>-radius.
       ls_element-block = <row>-block.
-      ls_element-t_column = design_columns( <row>-columns ).
+      ls_element-t_column = design_columns( val = <row>-columns
+                                            old = ls_element-t_column ).
       " an image the canvas was given or the user put on it
       IF <row>-image CS `;base64,`.
         ls_element-image = z2ui5_cl_utk_util_context=>conv_decode_x_base64(
@@ -2464,6 +2503,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
   METHOD design_columns.
 
     DATA ls_column TYPE z2ui5_cl_utk_pdf_form=>ty_s_column.
+    DATA ls_old    TYPE z2ui5_cl_utk_pdf_form=>ty_s_column.
+    DATA lv_index  TYPE i.
     DATA lv_width  TYPE string.
 
     DATA lv_line_feed TYPE string.
@@ -2486,6 +2527,14 @@ DATA lt_line TYPE temp1.
       ENDTRY.
       IF ls_column-align IS INITIAL.
         ls_column-align = `L`.
+      ENDIF.
+      " what the row does not carry - the barcode of a column - stays as it
+      " was, for a column at the same place of the same field
+      lv_index = lines( result ) + 1.
+      READ TABLE old INDEX lv_index INTO ls_old.
+      IF sy-subrc = 0 AND ls_old-name = ls_column-name.
+        ls_column-symbology = ls_old-symbology.
+        ls_column-height = ls_old-height.
       ENDIF.
       INSERT ls_column INTO TABLE result.
     ENDLOOP.

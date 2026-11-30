@@ -2669,7 +2669,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     INSERT temp39 INTO TABLE temp38.
     temp39-name = `MATNR`.
     temp39-title = `Material`.
-    temp39-width = 26.
+    temp39-width = 22.
     temp39-align = `L`.
     INSERT temp39 INTO TABLE temp38.
     temp39-name = `MAKTX`.
@@ -2679,7 +2679,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     INSERT temp39 INTO TABLE temp38.
     temp39-name = `QUANTITY`.
     temp39-title = `Quantity`.
-    temp39-width = 18.
+    temp39-width = 16.
     temp39-align = `R`.
     INSERT temp39 INTO TABLE temp38.
     temp39-name = `UNIT`.
@@ -2689,18 +2689,23 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     INSERT temp39 INTO TABLE temp38.
     temp39-name = `BATCH`.
     temp39-title = `Batch`.
-    temp39-width = 20.
+    temp39-width = 18.
     temp39-align = `L`.
     INSERT temp39 INTO TABLE temp38.
+    " the handling unit and its bin as the scanner reads them, row by row
     temp39-name = `HU`.
     temp39-title = `Handling unit`.
-    temp39-width = 26.
+    temp39-width = 34.
     temp39-align = `L`.
+    temp39-symbology = z2ui5_cl_utk_pdf_barcode=>cs_type-code128.
+    temp39-height = 8.
     INSERT temp39 INTO TABLE temp38.
     temp39-name = `TO_BIN`.
     temp39-title = `To bin`.
-    temp39-width = 22.
+    temp39-width = 26.
     temp39-align = `L`.
+    temp39-symbology = z2ui5_cl_utk_pdf_barcode=>cs_type-code128.
+    temp39-height = 8.
     INSERT temp39 INTO TABLE temp38.
     temp41-t_column = temp38.
     INSERT temp41 INTO TABLE temp40.
@@ -2714,7 +2719,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp41-size = 9.
     temp41-align = `L`.
     temp41-color = `666666`.
-    temp41-text = `Scan each handling unit and then its destination bin: the bin confirms the put-away.`.
+    temp41-text = `Scan each handling unit and then the barcode of its destination bin: the bin confirms the put-away.`.
     INSERT temp41 INTO TABLE temp40.
     result-t_element = temp40.
 

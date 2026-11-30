@@ -122,6 +122,13 @@ never by the browser.
 - **The barcodes of the PDF are not the control's**: the engine
   (`z2ui5_cl_utk_pdf_barcode`) writes them as bars of the PDF, in ABAP - on a system as in the
   browser. The canvas only shows where they are.
+- **A column of a table can be a barcode** (`Barcode` and `Bar mm` in the columns of a table):
+  every row prints the value of the column as Code 128, EAN-13, QR or Data Matrix, its quiet
+  zone inside the cell; the header row and the sums stay texts. The goods receipt scans its
+  handling units and their bins this way. The canvas shows the column as text.
+- **A GS1 key may be given one digit short**: `(00){SSCC}` with an SSCC of 17 digits, a GTIN
+  of 13, a GLN of 12 - the printout adds the check digit, in the bars and in the text below
+  them. A key of its full length is printed as it is.
 - The control and pdfme are classes of custom-controls, served by the framework through its
   one endpoint: no BSP, no ICF node, and it runs on ABAP Cloud.
 
@@ -225,6 +232,7 @@ What the editor is built on, what it is checked with, and the specifications it 
 | [@abap2ui5/mcp-server](https://github.com/abap2UI5/mcp-server) | MIT | the ABAP Unit tests in the transpiled backend |
 | [Playwright](https://playwright.dev) | Apache 2.0 | the browser smoke of the site |
 | [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (ZXing-C++, Apache 2.0) | MIT | reads the printed barcodes back, while they were developed |
+| [Mustang](https://www.mustangproject.org) ([GitHub](https://github.com/ZUGFeRD/mustangproject)) with [veraPDF](https://verapdf.org) | Apache 2.0; veraPDF GPLv3+ or MPL 2.0 | validates PDF/A-3b and Factur-X files of the engine - in abap-util's workflow `pdf_validate` |
 | [bwip-js](https://github.com/metafloor/bwip-js) | MIT | the symbol table of Code 128 was compared with its own |
 
 **Specifications**
@@ -250,17 +258,18 @@ What the editor is built on, what it is checked with, and the specifications it 
   - not on the system, not for another browser, and not when the storage is cleared.
 - **The canvas is not the printout**: it draws every text in one font (the printout has the
   font of the element) and without its markup, a table with three rows of placeholders and
-  without its sums, a block once, and a barcode in GS1 data as the plain Code 128 of its
-  digits. Header and footer areas and the background are not on it. A flow form switched to
+  without its sums, a block once, a barcode in GS1 data as the plain Code 128 of its
+  digits, and a barcode column as text. Header and footer areas and the background are not on it. A flow form switched to
   the canvas has the elements of later pages on the first one - an absolute form has one page
   to draw on.
-- **Barcodes**: a barcode cannot be a column of a table - a block per row can hold one. The
-  quiet zone (ten modules left and right) is the form's to leave free. A GS1 check digit is
-  not computed.
-- **PDF/A and e-invoices are checked, not validated**: the engine writes PDF/A-3b and the
-  Factur-X metadata. qpdf (pikepdf) finds no problem in such a file and reads the claim 3B;
-  the factur-x reference library extracts the XML byte for byte and finds it XSD-valid.
-  veraPDF and Mustang have not been run. The XML of an e-invoice is the program's.
+- **Barcodes**: the quiet zone of a barcode element (ten modules left and right) is the
+  form's to leave free - a barcode column has it inside its cells. A key of its full length is
+  not checked: a wrong check digit is printed as it is.
+- **The XML of an e-invoice is the program's**: the engine writes PDF/A-3b and the Factur-X
+  metadata, and abap-util validates both on every change of the engine (workflow
+  `pdf_validate`): veraPDF finds no failed assertion in a form printed as PDF/A-3b, Mustang a
+  Factur-X file valid as a whole. What the invoice XML says, and whether it fits EN 16931 or
+  XRechnung, is up to the program that makes it.
 - **PDF/A prints in one font**: every text is written in the font the form carries - bold and
   italic of markup and of the standard cuts are not there (colours are).
 - **abap2UI5 from `main`**: until the framework releases what serves custom-controls, the
