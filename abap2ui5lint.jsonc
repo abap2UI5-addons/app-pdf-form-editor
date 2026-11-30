@@ -42,7 +42,8 @@
     // samples-controls are written in - and `npm run fix` applies it.
     // Drop the line if your project settles on a different layout.
     "chain-house-layout": { "severity": "warning" },
-    // The source is 7.02: xsdbool( ) and the predicative method call
+    // The source is written in 7.02 style (main is linted at 7.50, the
+    // branch 702 is its downport): xsdbool( ) and the predicative method call
     // (IF client->check_on_init( ).) came with 7.40 - boolc( ) and
     // IS NOT INITIAL are what 7.02 has, and what the downport writes
     "boolc-instead-of-xsdbool": false,
