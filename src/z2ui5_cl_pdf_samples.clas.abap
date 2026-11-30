@@ -165,100 +165,79 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 
   METHOD list.
 
-    DATA temp16 TYPE z2ui5_cl_pdf_samples=>ty_t_sample.
-    DATA temp17 LIKE LINE OF temp16.
-    CLEAR temp16.
-    temp17-id = cs_id-delivery.
-    temp17-title = `Delivery note`.
-    temp17-group = cs_group-sales.
-    temp17-info = `Flow: texts and a table follow each other down the page`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-delivery_canvas.
-    temp17-title = `Delivery note, drawn`.
-    temp17-group = cs_group-sales.
-    temp17-info = `Canvas: the same note with every element at its position`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-quotation.
-    temp17-title = `Quotation`.
-    temp17-group = cs_group-sales.
-    temp17-info = `Flow: prices and values of the items, the total, validity and terms`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-order_confirm.
-    temp17-title = `Order confirmation`.
-    temp17-group = cs_group-sales.
-    temp17-info = `Canvas: sold-to and ship-to, the dates of delivery, totals below the table`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-invoice.
-    temp17-title = `Invoice`.
-    temp17-group = cs_group-sales.
-    temp17-info = `Canvas: a logo, a table of amounts, and totals that follow where it ends`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-invoice_totals.
-    temp17-title = `Invoice with totals`.
-    temp17-group = cs_group-sales.
-    temp17-info = `Flow: subtotals per order, a total, header and footer areas, formats - e-invoice ready`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-dunning.
-    temp17-title = `Dunning letter`.
-    temp17-group = cs_group-finance.
-    temp17-info = `Flow: the overdue items with their days in arrears, fees and the amount due`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-statement.
-    temp17-title = `Statement of account`.
-    temp17-group = cs_group-finance.
-    temp17-info = `Canvas: the postings of a period between the opening and the closing balance`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-payment_advice.
-    temp17-title = `Payment advice`.
-    temp17-group = cs_group-finance.
-    temp17-info = `Flow: the invoices a payment settles, cash discount, the barcode of the payment`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-pick_list.
-    temp17-title = `Pick list`.
-    temp17-group = cs_group-logistics.
-    temp17-info = `Canvas: bins in the order of the way, barcodes of the list and the delivery`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-goods_receipt.
-    temp17-title = `Goods receipt and put-away`.
-    temp17-group = cs_group-logistics.
-    temp17-info = `Flow: a barcode in the flow, handling units and their destination bins`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-pallet_label.
-    temp17-title = `Pallet label (SSCC)`.
-    temp17-group = cs_group-logistics.
-    temp17-info = `Canvas: A5, sender and ship-to, GS1-128 barcodes of the SSCC and the content`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-bin_label.
-    temp17-title = `Storage bin label`.
-    temp17-group = cs_group-logistics.
-    temp17-info = `Canvas: A5 landscape, the bin large and as a barcode to scan`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-shipping_label.
-    temp17-title = `Parcel label`.
-    temp17-group = cs_group-logistics.
-    temp17-info = `Canvas: QR code to track, Data Matrix to route, EAN-13, FRAGILE only when it is`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-packing_list.
-    temp17-title = `Packing list`.
-    temp17-group = cs_group-logistics.
-    temp17-info = `Flow: a block per package with its barcode, then all packages with the total weight`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-letter.
-    temp17-title = `Business letter`.
-    temp17-group = cs_group-office.
-    temp17-info = `Flow: an address window and paragraphs, no table`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-certificate.
-    temp17-title = `Certificate`.
-    temp17-group = cs_group-office.
-    temp17-info = `Canvas: A4 landscape, a frame, centred texts in several sizes`.
-    INSERT temp17 INTO TABLE temp16.
-    temp17-id = cs_id-letterhead.
-    temp17-title = `Letter on letterhead`.
-    temp17-group = cs_group-office.
-    temp17-info = `Flow: a PDF as the paper, bold and italic words, justified paragraphs, a COPY stamp`.
-    INSERT temp17 INTO TABLE temp16.
-    result = temp16.
+    result = VALUE #(
+        ( id = cs_id-delivery
+          title = `Delivery note`
+          group = cs_group-sales
+          info = `Flow: texts and a table follow each other down the page` )
+        ( id = cs_id-delivery_canvas
+          title = `Delivery note, drawn`
+          group = cs_group-sales
+          info = `Canvas: the same note with every element at its position` )
+        ( id = cs_id-quotation
+          title = `Quotation`
+          group = cs_group-sales
+          info = `Flow: prices and values of the items, the total, validity and terms` )
+        ( id = cs_id-order_confirm
+          title = `Order confirmation`
+          group = cs_group-sales
+          info = `Canvas: sold-to and ship-to, the dates of delivery, totals below the table` )
+        ( id = cs_id-invoice
+          title = `Invoice`
+          group = cs_group-sales
+          info = `Canvas: a logo, a table of amounts, and totals that follow where it ends` )
+        ( id = cs_id-invoice_totals
+          title = `Invoice with totals`
+          group = cs_group-sales
+          info = `Flow: subtotals per order, a total, header and footer areas, formats - e-invoice ready` )
+        ( id = cs_id-dunning
+          title = `Dunning letter`
+          group = cs_group-finance
+          info = `Flow: the overdue items with their days in arrears, fees and the amount due` )
+        ( id = cs_id-statement
+          title = `Statement of account`
+          group = cs_group-finance
+          info = `Canvas: the postings of a period between the opening and the closing balance` )
+        ( id = cs_id-payment_advice
+          title = `Payment advice`
+          group = cs_group-finance
+          info = `Flow: the invoices a payment settles, cash discount, the barcode of the payment` )
+        ( id = cs_id-pick_list
+          title = `Pick list`
+          group = cs_group-logistics
+          info = `Canvas: bins in the order of the way, barcodes of the list and the delivery` )
+        ( id = cs_id-goods_receipt
+          title = `Goods receipt and put-away`
+          group = cs_group-logistics
+          info = `Flow: a barcode in the flow, handling units and their destination bins` )
+        ( id = cs_id-pallet_label
+          title = `Pallet label (SSCC)`
+          group = cs_group-logistics
+          info = `Canvas: A5, sender and ship-to, GS1-128 barcodes of the SSCC and the content` )
+        ( id = cs_id-bin_label
+          title = `Storage bin label`
+          group = cs_group-logistics
+          info = `Canvas: A5 landscape, the bin large and as a barcode to scan` )
+        ( id = cs_id-shipping_label
+          title = `Parcel label`
+          group = cs_group-logistics
+          info = `Canvas: QR code to track, Data Matrix to route, EAN-13, FRAGILE only when it is` )
+        ( id = cs_id-packing_list
+          title = `Packing list`
+          group = cs_group-logistics
+          info = `Flow: a block per package with its barcode, then all packages with the total weight` )
+        ( id = cs_id-letter
+          title = `Business letter`
+          group = cs_group-office
+          info = `Flow: an address window and paragraphs, no table` )
+        ( id = cs_id-certificate
+          title = `Certificate`
+          group = cs_group-office
+          info = `Canvas: A4 landscape, a frame, centred texts in several sizes` )
+        ( id = cs_id-letterhead
+          title = `Letter on letterhead`
+          group = cs_group-office
+          info = `Flow: a PDF as the paper, bold and italic words, justified paragraphs, a COPY stamp` ) ).
 
   ENDMETHOD.
 
@@ -282,7 +261,6 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 
     " the two delivery notes print the same data
     DATA lv_delivery TYPE string.
-    DATA temp1 TYPE string.
     lv_delivery =
       |    TYPES:\n| &&
       |      BEGIN OF ty_s_address,\n| &&
@@ -307,8 +285,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
       |    DATA bstdk   TYPE string.\n| &&
       |    DATA t_items TYPE ty_t_item.\n|.
 
-    temp1 = to_upper( id ).
-    CASE temp1.
+    CASE to_upper( id ).
 
       WHEN cs_id-delivery_canvas.
         result = class_of( name         = `zcl_delivery_note_drawn`
@@ -738,9 +715,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 
   METHOD form.
 
-    DATA temp1 TYPE string.
-    temp1 = to_upper( id ).
-    CASE temp1.
+    CASE to_upper( id ).
       WHEN cs_id-delivery_canvas.
         result = form_delivery_canvas( ).
       WHEN cs_id-invoice.
@@ -782,136 +757,82 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_delivery.
-    DATA temp18 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp19 LIKE LINE OF temp18.
-    DATA temp20 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
-    DATA temp21 LIKE LINE OF temp20.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Delivery note`.
     result-header = `Delivery note {VBELN}`.
     result-footer = `Page {page} of {pages}`.
 
-    CLEAR temp18.
-    CLEAR temp19.
-    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
-    temp19-name = `Address window`.
-    temp19-fixed = abap_true.
-    temp19-x = 20.
-    temp19-y = 45.
-    temp19-w = 85.
-    temp19-h = 40.
-    temp19-color = `BBBBBB`.
-    INSERT temp19 INTO TABLE temp18.
-    CLEAR temp19.
-    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp19-name = `Address`.
-    temp19-fixed = abap_true.
-    temp19-x = 24.
-    temp19-y = 50.
-    temp19-w = 77.
-    temp19-font = `Helvetica`.
-    temp19-size = 10.
-    temp19-align = `L`.
-    temp19-text = |\{NAME\}\n\{ADDRESS-STREET\}\n\{ADDRESS-POSTCODE\} \{ADDRESS-CITY\}|.
-    INSERT temp19 INTO TABLE temp18.
-    CLEAR temp19.
-    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp19-name = `Sender`.
-    temp19-fixed = abap_true.
-    temp19-every_page = abap_true.
-    temp19-x = 120.
-    temp19-y = 20.
-    temp19-w = 70.
-    temp19-font = `Helvetica-Bold`.
-    temp19-size = 12.
-    temp19-align = `R`.
-    temp19-color = `003366`.
-    temp19-text = `ACME Corporation`.
-    INSERT temp19 INTO TABLE temp18.
-    CLEAR temp19.
-    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp19-name = `Below the address`.
-    temp19-h = 75.
-    INSERT temp19 INTO TABLE temp18.
-    CLEAR temp19.
-    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp19-name = `Headline`.
-    temp19-font = `Helvetica-Bold`.
-    temp19-size = 16.
-    temp19-align = `L`.
-    temp19-text = `Delivery note {VBELN}`.
-    INSERT temp19 INTO TABLE temp18.
-    CLEAR temp19.
-    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp19-h = 3.
-    INSERT temp19 INTO TABLE temp18.
-    CLEAR temp19.
-    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp19-name = `Introduction`.
-    temp19-font = `Helvetica`.
-    temp19-size = 10.
-    temp19-align = `L`.
-    temp19-text = `Dear {NAME}, we deliver the following items of your order {BSTNK} from {BSTDK}.`.
-    INSERT temp19 INTO TABLE temp18.
-    CLEAR temp19.
-    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp19-h = 4.
-    INSERT temp19 INTO TABLE temp18.
-    CLEAR temp19.
-    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-table.
-    temp19-name = `Items`.
-    temp19-source = `T_ITEMS`.
-    temp19-font = `Helvetica`.
-    temp19-size = 9.
-    CLEAR temp20.
-    temp21-name = `POSNR`.
-    temp21-title = `Item`.
-    temp21-width = 15.
-    temp21-align = `R`.
-    INSERT temp21 INTO TABLE temp20.
-    temp21-name = `MATNR`.
-    temp21-title = `Material`.
-    temp21-width = 35.
-    temp21-align = `L`.
-    INSERT temp21 INTO TABLE temp20.
-    temp21-name = `ARKTX`.
-    temp21-title = `Description`.
-    temp21-width = 0.
-    temp21-align = `L`.
-    INSERT temp21 INTO TABLE temp20.
-    temp21-name = `LFIMG`.
-    temp21-title = `Quantity`.
-    temp21-width = 25.
-    temp21-align = `R`.
-    INSERT temp21 INTO TABLE temp20.
-    temp21-name = `MEINS`.
-    temp21-title = `Unit`.
-    temp21-width = 15.
-    temp21-align = `L`.
-    INSERT temp21 INTO TABLE temp20.
-    temp19-t_column = temp20.
-    INSERT temp19 INTO TABLE temp18.
-    CLEAR temp19.
-    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    INSERT temp19 INTO TABLE temp18.
-    CLEAR temp19.
-    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp19-name = `Closing`.
-    temp19-font = `Helvetica`.
-    temp19-size = 10.
-    temp19-align = `L`.
-    temp19-text = `Thank you for your order.`.
-    INSERT temp19 INTO TABLE temp18.
-    result-t_element = temp18.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+          name = `Address window`
+          fixed = abap_true
+          x = 20
+          y = 45
+          w = 85
+          h = 40
+          color = `BBBBBB` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Address`
+          fixed = abap_true
+          x = 24
+          y = 50
+          w = 77
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = |\{NAME\}\n\{ADDRESS-STREET\}\n\{ADDRESS-POSTCODE\} \{ADDRESS-CITY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Sender`
+          fixed = abap_true
+          every_page = abap_true
+          x = 120
+          y = 20
+          w = 70
+          font = `Helvetica-Bold`
+          size = 12
+          align = `R`
+          color = `003366`
+          text = `ACME Corporation` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer
+          name = `Below the address`
+          h = 75 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Headline`
+          font = `Helvetica-Bold`
+          size = 16
+          align = `L`
+          text = `Delivery note {VBELN}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 3 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Introduction`
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = `Dear {NAME}, we deliver the following items of your order {BSTNK} from {BSTDK}.` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+          name = `Items`
+          source = `T_ITEMS`
+          font = `Helvetica`
+          size = 9
+          t_column = VALUE #(
+                         ( name = `POSNR` title = `Item` width = 15 align = `R` )
+                         ( name = `MATNR` title = `Material` width = 35 align = `L` )
+                         ( name = `ARKTX` title = `Description` width = 0 align = `L` )
+                         ( name = `LFIMG` title = `Quantity` width = 25 align = `R` )
+                         ( name = `MEINS` title = `Unit` width = 15 align = `L` ) ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Closing`
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = `Thank you for your order.` ) ).
 
   ENDMETHOD.
 
   METHOD form_delivery_canvas.
-    DATA temp20 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp21 LIKE LINE OF temp20.
-    DATA temp22 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
-    DATA temp23 LIKE LINE OF temp22.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Delivery note`.
@@ -920,132 +841,90 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 
     " the rule and the closing line stand below the table: they follow it
     " to wherever its rows end
-    CLEAR temp20.
-    CLEAR temp21.
-    temp21-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp21-name = `Sender`.
-    temp21-every_page = abap_true.
-    temp21-x = 120.
-    temp21-y = 12.
-    temp21-w = 70.
-    temp21-h = 6.
-    temp21-font = `Helvetica-Bold`.
-    temp21-size = 12.
-    temp21-align = `R`.
-    temp21-color = `003366`.
-    temp21-text = `ACME Corporation`.
-    INSERT temp21 INTO TABLE temp20.
-    CLEAR temp21.
-    temp21-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
-    temp21-name = `Address window`.
-    temp21-x = 20.
-    temp21-y = 45.
-    temp21-w = 85.
-    temp21-h = 40.
-    temp21-color = `BBBBBB`.
-    INSERT temp21 INTO TABLE temp20.
-    CLEAR temp21.
-    temp21-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp21-name = `Address`.
-    temp21-x = 24.
-    temp21-y = 50.
-    temp21-w = 77.
-    temp21-h = 16.
-    temp21-font = `Helvetica`.
-    temp21-size = 10.
-    temp21-align = `L`.
-    temp21-text = |\{NAME\}\n\{ADDRESS-STREET\}\n\{ADDRESS-POSTCODE\} \{ADDRESS-CITY\}|.
-    INSERT temp21 INTO TABLE temp20.
-    CLEAR temp21.
-    temp21-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp21-name = `Headline`.
-    temp21-x = 20.
-    temp21-y = 95.
-    temp21-w = 170.
-    temp21-h = 8.
-    temp21-font = `Helvetica-Bold`.
-    temp21-size = 16.
-    temp21-align = `L`.
-    temp21-text = `Delivery note {VBELN}`.
-    INSERT temp21 INTO TABLE temp20.
-    CLEAR temp21.
-    temp21-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp21-name = `Introduction`.
-    temp21-x = 20.
-    temp21-y = 106.
-    temp21-w = 170.
-    temp21-h = 6.
-    temp21-font = `Helvetica`.
-    temp21-size = 10.
-    temp21-align = `L`.
-    temp21-text = `Dear {NAME}, we deliver the following items of your order {BSTNK} from {BSTDK}.`.
-    INSERT temp21 INTO TABLE temp20.
-    CLEAR temp21.
-    temp21-type = zabaputil_cl_util_pdf_form=>cs_type-table.
-    temp21-name = `Items`.
-    temp21-source = `T_ITEMS`.
-    temp21-x = 20.
-    temp21-y = 116.
-    temp21-w = 170.
-    temp21-h = 30.
-    temp21-font = `Helvetica`.
-    temp21-size = 9.
-    CLEAR temp22.
-    temp23-name = `POSNR`.
-    temp23-title = `Item`.
-    temp23-width = 15.
-    temp23-align = `R`.
-    INSERT temp23 INTO TABLE temp22.
-    temp23-name = `MATNR`.
-    temp23-title = `Material`.
-    temp23-width = 35.
-    temp23-align = `L`.
-    INSERT temp23 INTO TABLE temp22.
-    temp23-name = `ARKTX`.
-    temp23-title = `Description`.
-    temp23-width = 0.
-    temp23-align = `L`.
-    INSERT temp23 INTO TABLE temp22.
-    temp23-name = `LFIMG`.
-    temp23-title = `Quantity`.
-    temp23-width = 25.
-    temp23-align = `R`.
-    INSERT temp23 INTO TABLE temp22.
-    temp23-name = `MEINS`.
-    temp23-title = `Unit`.
-    temp23-width = 15.
-    temp23-align = `L`.
-    INSERT temp23 INTO TABLE temp22.
-    temp21-t_column = temp22.
-    INSERT temp21 INTO TABLE temp20.
-    CLEAR temp21.
-    temp21-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    temp21-name = `Rule`.
-    temp21-x = 20.
-    temp21-y = 152.
-    temp21-w = 170.
-    INSERT temp21 INTO TABLE temp20.
-    CLEAR temp21.
-    temp21-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp21-name = `Closing`.
-    temp21-x = 20.
-    temp21-y = 156.
-    temp21-w = 170.
-    temp21-h = 6.
-    temp21-font = `Helvetica`.
-    temp21-size = 10.
-    temp21-align = `L`.
-    temp21-text = `Thank you for your order.`.
-    INSERT temp21 INTO TABLE temp20.
-    result-t_element = temp20.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Sender`
+          every_page = abap_true
+          x = 120
+          y = 12
+          w = 70
+          h = 6
+          font = `Helvetica-Bold`
+          size = 12
+          align = `R`
+          color = `003366`
+          text = `ACME Corporation` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+          name = `Address window`
+          x = 20
+          y = 45
+          w = 85
+          h = 40
+          color = `BBBBBB` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Address`
+          x = 24
+          y = 50
+          w = 77
+          h = 16
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = |\{NAME\}\n\{ADDRESS-STREET\}\n\{ADDRESS-POSTCODE\} \{ADDRESS-CITY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Headline`
+          x = 20
+          y = 95
+          w = 170
+          h = 8
+          font = `Helvetica-Bold`
+          size = 16
+          align = `L`
+          text = `Delivery note {VBELN}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Introduction`
+          x = 20
+          y = 106
+          w = 170
+          h = 6
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = `Dear {NAME}, we deliver the following items of your order {BSTNK} from {BSTDK}.` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+          name = `Items`
+          source = `T_ITEMS`
+          x = 20
+          y = 116
+          w = 170
+          h = 30
+          font = `Helvetica`
+          size = 9
+          t_column = VALUE #(
+                         ( name = `POSNR` title = `Item` width = 15 align = `R` )
+                         ( name = `MATNR` title = `Material` width = 35 align = `L` )
+                         ( name = `ARKTX` title = `Description` width = 0 align = `L` )
+                         ( name = `LFIMG` title = `Quantity` width = 25 align = `R` )
+                         ( name = `MEINS` title = `Unit` width = 15 align = `L` ) ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+          name = `Rule`
+          x = 20
+          y = 152
+          w = 170 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Closing`
+          x = 20
+          y = 156
+          w = 170
+          h = 6
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = `Thank you for your order.` ) ).
 
   ENDMETHOD.
 
   METHOD form_invoice.
-    DATA temp22 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp23 LIKE LINE OF temp22.
-    DATA temp24 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
-    DATA temp25 LIKE LINE OF temp24.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Invoice`.
@@ -1053,289 +932,205 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     result-absolute = abap_true.
 
     " the totals and the payment line stand below the table and follow it
-    CLEAR temp22.
-    CLEAR temp23.
-    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-image.
-    temp23-name = `Logo`.
-    temp23-every_page = abap_true.
-    temp23-x = 20.
-    temp23-y = 10.
-    temp23-w = 20.
-    temp23-h = 20.
-    temp23-image = logo( ).
-    INSERT temp23 INTO TABLE temp22.
-    CLEAR temp23.
-    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp23-name = `Sender`.
-    temp23-every_page = abap_true.
-    temp23-x = 120.
-    temp23-y = 12.
-    temp23-w = 70.
-    temp23-h = 6.
-    temp23-font = `Helvetica-Bold`.
-    temp23-size = 12.
-    temp23-align = `R`.
-    temp23-color = `003366`.
-    temp23-text = `ACME Corporation`.
-    INSERT temp23 INTO TABLE temp22.
-    CLEAR temp23.
-    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp23-name = `Address`.
-    temp23-x = 24.
-    temp23-y = 50.
-    temp23-w = 77.
-    temp23-h = 16.
-    temp23-font = `Helvetica`.
-    temp23-size = 10.
-    temp23-align = `L`.
-    temp23-text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}|.
-    INSERT temp23 INTO TABLE temp22.
-    CLEAR temp23.
-    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
-    temp23-name = `Dates box`.
-    temp23-x = 125.
-    temp23-y = 45.
-    temp23-w = 65.
-    temp23-h = 22.
-    temp23-color = `BBBBBB`.
-    temp23-fill = `F2F2F2`.
-    INSERT temp23 INTO TABLE temp22.
-    CLEAR temp23.
-    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp23-name = `Dates`.
-    temp23-x = 128.
-    temp23-y = 48.
-    temp23-w = 59.
-    temp23-h = 16.
-    temp23-font = `Helvetica`.
-    temp23-size = 9.
-    temp23-align = `L`.
-    temp23-text = |Invoice no. \{INVOICE_NO\}\nDate \{INVOICE_DATE\}\nDue \{DUE_DATE\}|.
-    INSERT temp23 INTO TABLE temp22.
-    CLEAR temp23.
-    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp23-name = `Headline`.
-    temp23-x = 20.
-    temp23-y = 95.
-    temp23-w = 170.
-    temp23-h = 8.
-    temp23-font = `Helvetica-Bold`.
-    temp23-size = 16.
-    temp23-align = `L`.
-    temp23-text = `Invoice {INVOICE_NO}`.
-    INSERT temp23 INTO TABLE temp22.
-    CLEAR temp23.
-    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-table.
-    temp23-name = `Items`.
-    temp23-source = `T_ITEMS`.
-    temp23-x = 20.
-    temp23-y = 108.
-    temp23-w = 170.
-    temp23-h = 30.
-    temp23-font = `Helvetica`.
-    temp23-size = 9.
-    CLEAR temp24.
-    temp25-name = `POS`.
-    temp25-title = `Pos`.
-    temp25-width = 12.
-    temp25-align = `R`.
-    INSERT temp25 INTO TABLE temp24.
-    temp25-name = `TEXT`.
-    temp25-title = `Description`.
-    temp25-width = 0.
-    temp25-align = `L`.
-    INSERT temp25 INTO TABLE temp24.
-    temp25-name = `QUANTITY`.
-    temp25-title = `Quantity`.
-    temp25-width = 24.
-    temp25-align = `R`.
-    INSERT temp25 INTO TABLE temp24.
-    temp25-name = `PRICE`.
-    temp25-title = `Price`.
-    temp25-width = 26.
-    temp25-align = `R`.
-    INSERT temp25 INTO TABLE temp24.
-    temp25-name = `AMOUNT`.
-    temp25-title = `Amount`.
-    temp25-width = 28.
-    temp25-align = `R`.
-    INSERT temp25 INTO TABLE temp24.
-    temp23-t_column = temp24.
-    INSERT temp23 INTO TABLE temp22.
-    CLEAR temp23.
-    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp23-name = `Net`.
-    temp23-x = 110.
-    temp23-y = 142.
-    temp23-w = 80.
-    temp23-h = 5.
-    temp23-font = `Helvetica`.
-    temp23-size = 10.
-    temp23-align = `R`.
-    temp23-text = `Net {NET} {CURRENCY}`.
-    INSERT temp23 INTO TABLE temp22.
-    CLEAR temp23.
-    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp23-name = `Tax`.
-    temp23-x = 110.
-    temp23-y = 148.
-    temp23-w = 80.
-    temp23-h = 5.
-    temp23-font = `Helvetica`.
-    temp23-size = 10.
-    temp23-align = `R`.
-    temp23-text = `VAT {TAX} {CURRENCY}`.
-    INSERT temp23 INTO TABLE temp22.
-    CLEAR temp23.
-    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    temp23-name = `Total rule`.
-    temp23-x = 130.
-    temp23-y = 154.
-    temp23-w = 60.
-    INSERT temp23 INTO TABLE temp22.
-    CLEAR temp23.
-    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp23-name = `Total`.
-    temp23-x = 110.
-    temp23-y = 156.
-    temp23-w = 80.
-    temp23-h = 6.
-    temp23-font = `Helvetica-Bold`.
-    temp23-size = 12.
-    temp23-align = `R`.
-    temp23-text = `Total {GROSS} {CURRENCY}`.
-    INSERT temp23 INTO TABLE temp22.
-    CLEAR temp23.
-    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp23-name = `Payment`.
-    temp23-x = 20.
-    temp23-y = 170.
-    temp23-w = 170.
-    temp23-h = 10.
-    temp23-font = `Helvetica`.
-    temp23-size = 10.
-    temp23-align = `L`.
-    temp23-text = `Please transfer the total by {DUE_DATE} to our account {IBAN}.`.
-    INSERT temp23 INTO TABLE temp22.
-    result-t_element = temp22.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+          name = `Logo`
+          every_page = abap_true
+          x = 20
+          y = 10
+          w = 20
+          h = 20
+          image = logo( ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Sender`
+          every_page = abap_true
+          x = 120
+          y = 12
+          w = 70
+          h = 6
+          font = `Helvetica-Bold`
+          size = 12
+          align = `R`
+          color = `003366`
+          text = `ACME Corporation` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Address`
+          x = 24
+          y = 50
+          w = 77
+          h = 16
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+          name = `Dates box`
+          x = 125
+          y = 45
+          w = 65
+          h = 22
+          color = `BBBBBB`
+          fill = `F2F2F2` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Dates`
+          x = 128
+          y = 48
+          w = 59
+          h = 16
+          font = `Helvetica`
+          size = 9
+          align = `L`
+          text = |Invoice no. \{INVOICE_NO\}\nDate \{INVOICE_DATE\}\nDue \{DUE_DATE\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Headline`
+          x = 20
+          y = 95
+          w = 170
+          h = 8
+          font = `Helvetica-Bold`
+          size = 16
+          align = `L`
+          text = `Invoice {INVOICE_NO}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+          name = `Items`
+          source = `T_ITEMS`
+          x = 20
+          y = 108
+          w = 170
+          h = 30
+          font = `Helvetica`
+          size = 9
+          t_column = VALUE #(
+                         ( name = `POS` title = `Pos` width = 12 align = `R` )
+                         ( name = `TEXT` title = `Description` width = 0 align = `L` )
+                         ( name = `QUANTITY` title = `Quantity` width = 24 align = `R` )
+                         ( name = `PRICE` title = `Price` width = 26 align = `R` )
+                         ( name = `AMOUNT` title = `Amount` width = 28 align = `R` ) ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Net`
+          x = 110
+          y = 142
+          w = 80
+          h = 5
+          font = `Helvetica`
+          size = 10
+          align = `R`
+          text = `Net {NET} {CURRENCY}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Tax`
+          x = 110
+          y = 148
+          w = 80
+          h = 5
+          font = `Helvetica`
+          size = 10
+          align = `R`
+          text = `VAT {TAX} {CURRENCY}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+          name = `Total rule`
+          x = 130
+          y = 154
+          w = 60 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Total`
+          x = 110
+          y = 156
+          w = 80
+          h = 6
+          font = `Helvetica-Bold`
+          size = 12
+          align = `R`
+          text = `Total {GROSS} {CURRENCY}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Payment`
+          x = 20
+          y = 170
+          w = 170
+          h = 10
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = `Please transfer the total by {DUE_DATE} to our account {IBAN}.` ) ).
 
   ENDMETHOD.
 
   METHOD form_letter.
-    DATA temp24 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp25 LIKE LINE OF temp24.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Letter`.
     result-margin_left = 25.
     result-footer = `Page {page} of {pages}`.
 
-    CLEAR temp24.
-    CLEAR temp25.
-    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp25-name = `Sender line`.
-    temp25-fixed = abap_true.
-    temp25-x = 25.
-    temp25-y = 45.
-    temp25-w = 80.
-    temp25-font = `Helvetica`.
-    temp25-size = 7.
-    temp25-align = `L`.
-    temp25-color = `666666`.
-    temp25-text = `{SENDER_LINE}`.
-    INSERT temp25 INTO TABLE temp24.
-    CLEAR temp25.
-    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp25-name = `Address`.
-    temp25-fixed = abap_true.
-    temp25-x = 25.
-    temp25-y = 50.
-    temp25-w = 80.
-    temp25-font = `Helvetica`.
-    temp25-size = 11.
-    temp25-align = `L`.
-    temp25-text = |\{RECIPIENT-NAME\}\n\{RECIPIENT-STREET\}\n\{RECIPIENT-POSTCODE\} \{RECIPIENT-CITY\}|.
-    INSERT temp25 INTO TABLE temp24.
-    CLEAR temp25.
-    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp25-name = `Below the address`.
-    temp25-h = 75.
-    INSERT temp25 INTO TABLE temp24.
-    CLEAR temp25.
-    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp25-name = `Place and date`.
-    temp25-font = `Helvetica`.
-    temp25-size = 11.
-    temp25-align = `R`.
-    temp25-text = `{PLACE}, {LETTER_DATE}`.
-    INSERT temp25 INTO TABLE temp24.
-    CLEAR temp25.
-    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp25-h = 8.
-    INSERT temp25 INTO TABLE temp24.
-    CLEAR temp25.
-    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp25-name = `Subject`.
-    temp25-font = `Helvetica-Bold`.
-    temp25-size = 12.
-    temp25-align = `L`.
-    temp25-text = `{SUBJECT}`.
-    INSERT temp25 INTO TABLE temp24.
-    CLEAR temp25.
-    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp25-h = 6.
-    INSERT temp25 INTO TABLE temp24.
-    CLEAR temp25.
-    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp25-name = `Salutation`.
-    temp25-font = `Helvetica`.
-    temp25-size = 11.
-    temp25-align = `L`.
-    temp25-text = `{SALUTATION}`.
-    INSERT temp25 INTO TABLE temp24.
-    CLEAR temp25.
-    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp25-h = 3.
-    INSERT temp25 INTO TABLE temp24.
-    CLEAR temp25.
-    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp25-name = `Text`.
-    temp25-font = `Helvetica`.
-    temp25-size = 11.
-    temp25-align = `L`.
-    temp25-text = `{TEXT}`.
-    INSERT temp25 INTO TABLE temp24.
-    CLEAR temp25.
-    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp25-h = 8.
-    INSERT temp25 INTO TABLE temp24.
-    CLEAR temp25.
-    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp25-name = `Closing`.
-    temp25-font = `Helvetica`.
-    temp25-size = 11.
-    temp25-align = `L`.
-    temp25-text = `Kind regards`.
-    INSERT temp25 INTO TABLE temp24.
-    CLEAR temp25.
-    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp25-h = 14.
-    INSERT temp25 INTO TABLE temp24.
-    CLEAR temp25.
-    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp25-name = `Signature`.
-    temp25-font = `Helvetica`.
-    temp25-size = 11.
-    temp25-align = `L`.
-    temp25-text = `{SIGNATURE}`.
-    INSERT temp25 INTO TABLE temp24.
-    result-t_element = temp24.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Sender line`
+          fixed = abap_true
+          x = 25
+          y = 45
+          w = 80
+          font = `Helvetica`
+          size = 7
+          align = `L`
+          color = `666666`
+          text = `{SENDER_LINE}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Address`
+          fixed = abap_true
+          x = 25
+          y = 50
+          w = 80
+          font = `Helvetica`
+          size = 11
+          align = `L`
+          text = |\{RECIPIENT-NAME\}\n\{RECIPIENT-STREET\}\n\{RECIPIENT-POSTCODE\} \{RECIPIENT-CITY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer
+          name = `Below the address`
+          h = 75 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Place and date`
+          font = `Helvetica`
+          size = 11
+          align = `R`
+          text = `{PLACE}, {LETTER_DATE}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 8 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Subject`
+          font = `Helvetica-Bold`
+          size = 12
+          align = `L`
+          text = `{SUBJECT}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 6 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Salutation`
+          font = `Helvetica`
+          size = 11
+          align = `L`
+          text = `{SALUTATION}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 3 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Text`
+          font = `Helvetica`
+          size = 11
+          align = `L`
+          text = `{TEXT}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 8 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Closing`
+          font = `Helvetica`
+          size = 11
+          align = `L`
+          text = `Kind regards` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 14 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Signature`
+          font = `Helvetica`
+          size = 11
+          align = `L`
+          text = `{SIGNATURE}` ) ).
 
   ENDMETHOD.
 
   METHOD form_certificate.
-    DATA temp26 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp27 LIKE LINE OF temp26.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Certificate`.
@@ -1347,148 +1142,119 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     result-absolute = abap_true.
 
     " A4 landscape is 297 x 210 mm
-    CLEAR temp26.
-    CLEAR temp27.
-    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
-    temp27-name = `Frame`.
-    temp27-x = 12.
-    temp27-y = 12.
-    temp27-w = 273.
-    temp27-h = 186.
-    temp27-color = `003366`.
-    temp27-size = 2.
-    INSERT temp27 INTO TABLE temp26.
-    CLEAR temp27.
-    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
-    temp27-name = `Inner frame`.
-    temp27-x = 15.
-    temp27-y = 15.
-    temp27-w = 267.
-    temp27-h = 180.
-    temp27-color = `003366`.
-    INSERT temp27 INTO TABLE temp26.
-    CLEAR temp27.
-    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp27-name = `Title`.
-    temp27-x = 20.
-    temp27-y = 38.
-    temp27-w = 257.
-    temp27-h = 14.
-    temp27-font = `Helvetica-Bold`.
-    temp27-size = 32.
-    temp27-align = `C`.
-    temp27-color = `003366`.
-    temp27-text = `CERTIFICATE`.
-    INSERT temp27 INTO TABLE temp26.
-    CLEAR temp27.
-    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp27-name = `Certifies`.
-    temp27-x = 20.
-    temp27-y = 66.
-    temp27-w = 257.
-    temp27-h = 6.
-    temp27-font = `Helvetica`.
-    temp27-size = 12.
-    temp27-align = `C`.
-    temp27-text = `This certifies that`.
-    INSERT temp27 INTO TABLE temp26.
-    CLEAR temp27.
-    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp27-name = `Participant`.
-    temp27-x = 20.
-    temp27-y = 78.
-    temp27-w = 257.
-    temp27-h = 12.
-    temp27-font = `Times-Bold`.
-    temp27-size = 26.
-    temp27-align = `C`.
-    temp27-text = `{PARTICIPANT}`.
-    INSERT temp27 INTO TABLE temp26.
-    CLEAR temp27.
-    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    temp27-name = `Name rule`.
-    temp27-x = 88.
-    temp27-y = 94.
-    temp27-w = 121.
-    temp27-color = `003366`.
-    INSERT temp27 INTO TABLE temp26.
-    CLEAR temp27.
-    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp27-name = `Completed`.
-    temp27-x = 20.
-    temp27-y = 102.
-    temp27-w = 257.
-    temp27-h = 6.
-    temp27-font = `Helvetica`.
-    temp27-size = 12.
-    temp27-align = `C`.
-    temp27-text = `has successfully completed the course`.
-    INSERT temp27 INTO TABLE temp26.
-    CLEAR temp27.
-    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp27-name = `Course`.
-    temp27-x = 20.
-    temp27-y = 113.
-    temp27-w = 257.
-    temp27-h = 9.
-    temp27-font = `Helvetica-Bold`.
-    temp27-size = 18.
-    temp27-align = `C`.
-    temp27-text = `{COURSE}`.
-    INSERT temp27 INTO TABLE temp26.
-    CLEAR temp27.
-    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp27-name = `Hours and date`.
-    temp27-x = 20.
-    temp27-y = 128.
-    temp27-w = 257.
-    temp27-h = 6.
-    temp27-font = `Helvetica`.
-    temp27-size = 11.
-    temp27-align = `C`.
-    temp27-text = `{HOURS} hours, {COURSE_DATE}`.
-    INSERT temp27 INTO TABLE temp26.
-    CLEAR temp27.
-    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    temp27-name = `Signature rule`.
-    temp27-x = 40.
-    temp27-y = 170.
-    temp27-w = 80.
-    INSERT temp27 INTO TABLE temp26.
-    CLEAR temp27.
-    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp27-name = `Issuer`.
-    temp27-x = 40.
-    temp27-y = 172.
-    temp27-w = 80.
-    temp27-h = 5.
-    temp27-font = `Helvetica`.
-    temp27-size = 10.
-    temp27-align = `C`.
-    temp27-text = `{ISSUER}`.
-    INSERT temp27 INTO TABLE temp26.
-    CLEAR temp27.
-    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp27-name = `Number`.
-    temp27-x = 197.
-    temp27-y = 172.
-    temp27-w = 60.
-    temp27-h = 5.
-    temp27-font = `Helvetica`.
-    temp27-size = 9.
-    temp27-align = `R`.
-    temp27-color = `666666`.
-    temp27-text = `No. {CERTIFICATE_NO}`.
-    INSERT temp27 INTO TABLE temp26.
-    result-t_element = temp26.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+          name = `Frame`
+          x = 12
+          y = 12
+          w = 273
+          h = 186
+          color = `003366`
+          size = 2 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+          name = `Inner frame`
+          x = 15
+          y = 15
+          w = 267
+          h = 180
+          color = `003366` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Title`
+          x = 20
+          y = 38
+          w = 257
+          h = 14
+          font = `Helvetica-Bold`
+          size = 32
+          align = `C`
+          color = `003366`
+          text = `CERTIFICATE` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Certifies`
+          x = 20
+          y = 66
+          w = 257
+          h = 6
+          font = `Helvetica`
+          size = 12
+          align = `C`
+          text = `This certifies that` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Participant`
+          x = 20
+          y = 78
+          w = 257
+          h = 12
+          font = `Times-Bold`
+          size = 26
+          align = `C`
+          text = `{PARTICIPANT}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+          name = `Name rule`
+          x = 88
+          y = 94
+          w = 121
+          color = `003366` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Completed`
+          x = 20
+          y = 102
+          w = 257
+          h = 6
+          font = `Helvetica`
+          size = 12
+          align = `C`
+          text = `has successfully completed the course` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Course`
+          x = 20
+          y = 113
+          w = 257
+          h = 9
+          font = `Helvetica-Bold`
+          size = 18
+          align = `C`
+          text = `{COURSE}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Hours and date`
+          x = 20
+          y = 128
+          w = 257
+          h = 6
+          font = `Helvetica`
+          size = 11
+          align = `C`
+          text = `{HOURS} hours, {COURSE_DATE}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+          name = `Signature rule`
+          x = 40
+          y = 170
+          w = 80 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Issuer`
+          x = 40
+          y = 172
+          w = 80
+          h = 5
+          font = `Helvetica`
+          size = 10
+          align = `C`
+          text = `{ISSUER}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Number`
+          x = 197
+          y = 172
+          w = 60
+          h = 5
+          font = `Helvetica`
+          size = 9
+          align = `R`
+          color = `666666`
+          text = `No. {CERTIFICATE_NO}` ) ).
 
   ENDMETHOD.
 
   METHOD form_quotation.
-    DATA temp28 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp29 LIKE LINE OF temp28.
-    DATA temp26 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
-    DATA temp27 LIKE LINE OF temp26.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Quotation`.
@@ -1496,173 +1262,103 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 
     " a flow: the items take as many pages as they need, the total and the
     " terms follow where they end
-    CLEAR temp28.
-    CLEAR temp29.
-    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-image.
-    temp29-name = `Logo`.
-    temp29-fixed = abap_true.
-    temp29-every_page = abap_true.
-    temp29-x = 172.
-    temp29-y = 10.
-    temp29-w = 18.
-    temp29-h = 18.
-    temp29-image = logo( ).
-    INSERT temp29 INTO TABLE temp28.
-    CLEAR temp29.
-    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp29-name = `Sender line`.
-    temp29-fixed = abap_true.
-    temp29-x = 20.
-    temp29-y = 45.
-    temp29-w = 85.
-    temp29-font = `Helvetica`.
-    temp29-size = 7.
-    temp29-align = `L`.
-    temp29-color = `666666`.
-    temp29-text = `ACME Corporation - Main Street 1 - 12345 Springfield`.
-    INSERT temp29 INTO TABLE temp28.
-    CLEAR temp29.
-    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp29-name = `Address`.
-    temp29-fixed = abap_true.
-    temp29-x = 20.
-    temp29-y = 50.
-    temp29-w = 85.
-    temp29-font = `Helvetica`.
-    temp29-size = 10.
-    temp29-align = `L`.
-    temp29-text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}|.
-    INSERT temp29 INTO TABLE temp28.
-    CLEAR temp29.
-    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp29-name = `Data`.
-    temp29-fixed = abap_true.
-    temp29-x = 125.
-    temp29-y = 50.
-    temp29-w = 65.
-    temp29-font = `Helvetica`.
-    temp29-size = 9.
-    temp29-align = `L`.
-    temp29-text = |Quotation \{VBELN\}\nCustomer \{KUNNR\}\nDate \{ANGDT\}\nValid until \{BNDDT\}\nContact \{CONTACT\}|.
-    INSERT temp29 INTO TABLE temp28.
-    CLEAR temp29.
-    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp29-name = `Below the address`.
-    temp29-h = 75.
-    INSERT temp29 INTO TABLE temp28.
-    CLEAR temp29.
-    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp29-name = `Headline`.
-    temp29-font = `Helvetica-Bold`.
-    temp29-size = 16.
-    temp29-align = `L`.
-    temp29-text = `Quotation {VBELN}`.
-    INSERT temp29 INTO TABLE temp28.
-    CLEAR temp29.
-    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp29-h = 3.
-    INSERT temp29 INTO TABLE temp28.
-    CLEAR temp29.
-    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp29-name = `Introduction`.
-    temp29-font = `Helvetica`.
-    temp29-size = 10.
-    temp29-align = `L`.
-    temp29-text = `Thank you for your inquiry. We are pleased to offer you the following items.`.
-    INSERT temp29 INTO TABLE temp28.
-    CLEAR temp29.
-    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp29-h = 4.
-    INSERT temp29 INTO TABLE temp28.
-    CLEAR temp29.
-    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-table.
-    temp29-name = `Items`.
-    temp29-source = `T_ITEMS`.
-    temp29-font = `Helvetica`.
-    temp29-size = 9.
-    CLEAR temp26.
-    temp27-name = `POSNR`.
-    temp27-title = `Item`.
-    temp27-width = 12.
-    temp27-align = `R`.
-    INSERT temp27 INTO TABLE temp26.
-    temp27-name = `MATNR`.
-    temp27-title = `Material`.
-    temp27-width = 28.
-    temp27-align = `L`.
-    INSERT temp27 INTO TABLE temp26.
-    temp27-name = `ARKTX`.
-    temp27-title = `Description`.
-    temp27-width = 0.
-    temp27-align = `L`.
-    INSERT temp27 INTO TABLE temp26.
-    temp27-name = `KWMENG`.
-    temp27-title = `Quantity`.
-    temp27-width = 20.
-    temp27-align = `R`.
-    INSERT temp27 INTO TABLE temp26.
-    temp27-name = `VRKME`.
-    temp27-title = `Unit`.
-    temp27-width = 12.
-    temp27-align = `L`.
-    INSERT temp27 INTO TABLE temp26.
-    temp27-name = `NETPR`.
-    temp27-title = `Price`.
-    temp27-width = 22.
-    temp27-align = `R`.
-    INSERT temp27 INTO TABLE temp26.
-    temp27-name = `NETWR`.
-    temp27-title = `Value`.
-    temp27-width = 24.
-    temp27-align = `R`.
-    INSERT temp27 INTO TABLE temp26.
-    temp29-t_column = temp26.
-    INSERT temp29 INTO TABLE temp28.
-    CLEAR temp29.
-    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    INSERT temp29 INTO TABLE temp28.
-    CLEAR temp29.
-    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp29-name = `Total`.
-    temp29-font = `Helvetica-Bold`.
-    temp29-size = 11.
-    temp29-align = `R`.
-    temp29-text = `Total net value {NETWR} {WAERK}`.
-    INSERT temp29 INTO TABLE temp28.
-    CLEAR temp29.
-    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp29-h = 6.
-    INSERT temp29 INTO TABLE temp28.
-    CLEAR temp29.
-    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp29-name = `Terms`.
-    temp29-font = `Helvetica`.
-    temp29-size = 9.
-    temp29-align = `L`.
-    temp29-text = |Prices plus VAT. Terms of payment: \{TERMS\}. Incoterms: \{INCOTERM\}.\n| &&
-|This quotation is valid until \{BNDDT\}.|.
-    INSERT temp29 INTO TABLE temp28.
-    CLEAR temp29.
-    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp29-h = 8.
-    INSERT temp29 INTO TABLE temp28.
-    CLEAR temp29.
-    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp29-name = `Closing`.
-    temp29-font = `Helvetica`.
-    temp29-size = 10.
-    temp29-align = `L`.
-    temp29-text = |We look forward to your order.\n\nKind regards\n\{CONTACT\}|.
-    INSERT temp29 INTO TABLE temp28.
-    result-t_element = temp28.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+          name = `Logo`
+          fixed = abap_true
+          every_page = abap_true
+          x = 172
+          y = 10
+          w = 18
+          h = 18
+          image = logo( ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Sender line`
+          fixed = abap_true
+          x = 20
+          y = 45
+          w = 85
+          font = `Helvetica`
+          size = 7
+          align = `L`
+          color = `666666`
+          text = `ACME Corporation - Main Street 1 - 12345 Springfield` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Address`
+          fixed = abap_true
+          x = 20
+          y = 50
+          w = 85
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Data`
+          fixed = abap_true
+          x = 125
+          y = 50
+          w = 65
+          font = `Helvetica`
+          size = 9
+          align = `L`
+          text = |Quotation \{VBELN\}\nCustomer \{KUNNR\}\nDate \{ANGDT\}\nValid until \{BNDDT\}\nContact \{CONTACT\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer
+          name = `Below the address`
+          h = 75 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Headline`
+          font = `Helvetica-Bold`
+          size = 16
+          align = `L`
+          text = `Quotation {VBELN}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 3 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Introduction`
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = `Thank you for your inquiry. We are pleased to offer you the following items.` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+          name = `Items`
+          source = `T_ITEMS`
+          font = `Helvetica`
+          size = 9
+          t_column = VALUE #(
+                         ( name = `POSNR` title = `Item` width = 12 align = `R` )
+                         ( name = `MATNR` title = `Material` width = 28 align = `L` )
+                         ( name = `ARKTX` title = `Description` width = 0 align = `L` )
+                         ( name = `KWMENG` title = `Quantity` width = 20 align = `R` )
+                         ( name = `VRKME` title = `Unit` width = 12 align = `L` )
+                         ( name = `NETPR` title = `Price` width = 22 align = `R` )
+                         ( name = `NETWR` title = `Value` width = 24 align = `R` ) ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Total`
+          font = `Helvetica-Bold`
+          size = 11
+          align = `R`
+          text = `Total net value {NETWR} {WAERK}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 6 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Terms`
+          font = `Helvetica`
+          size = 9
+          align = `L`
+          text = |Prices plus VAT. Terms of payment: \{TERMS\}. Incoterms: \{INCOTERM\}.\n| &&
+                 |This quotation is valid until \{BNDDT\}.| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 8 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Closing`
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = |We look forward to your order.\n\nKind regards\n\{CONTACT\}| ) ).
 
   ENDMETHOD.
 
   METHOD form_order_confirmation.
-    DATA temp30 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp31 LIKE LINE OF temp30.
-    DATA temp28 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
-    DATA temp29 LIKE LINE OF temp28.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Order confirmation`.
@@ -1671,378 +1367,255 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 
     " sold-to and ship-to side by side, the barcode of the order for the
     " goods receipt of the customer; the totals follow the table
-    CLEAR temp30.
-    CLEAR temp31.
-    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-image.
-    temp31-name = `Logo`.
-    temp31-every_page = abap_true.
-    temp31-x = 20.
-    temp31-y = 10.
-    temp31-w = 18.
-    temp31-h = 18.
-    temp31-image = logo( ).
-    INSERT temp31 INTO TABLE temp30.
-    CLEAR temp31.
-    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp31-name = `Sender`.
-    temp31-every_page = abap_true.
-    temp31-x = 120.
-    temp31-y = 12.
-    temp31-w = 70.
-    temp31-h = 6.
-    temp31-font = `Helvetica-Bold`.
-    temp31-size = 12.
-    temp31-align = `R`.
-    temp31-color = `003366`.
-    temp31-text = `ACME Corporation`.
-    INSERT temp31 INTO TABLE temp30.
-    CLEAR temp31.
-    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp31-name = `Sold-to`.
-    temp31-x = 20.
-    temp31-y = 40.
-    temp31-w = 80.
-    temp31-h = 22.
-    temp31-font = `Helvetica`.
-    temp31-size = 10.
-    temp31-align = `L`.
-    temp31-text = |Sold-to\n\{SOLD_TO-NAME\}\n\{SOLD_TO-STREET\}\n\{SOLD_TO-POSTCODE\} \{SOLD_TO-CITY\}|.
-    INSERT temp31 INTO TABLE temp30.
-    CLEAR temp31.
-    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp31-name = `Ship-to`.
-    temp31-x = 110.
-    temp31-y = 40.
-    temp31-w = 80.
-    temp31-h = 22.
-    temp31-font = `Helvetica`.
-    temp31-size = 10.
-    temp31-align = `L`.
-    temp31-text = |Ship-to\n\{SHIP_TO-NAME\}\n\{SHIP_TO-STREET\}\n\{SHIP_TO-POSTCODE\} \{SHIP_TO-CITY\}|.
-    INSERT temp31 INTO TABLE temp30.
-    CLEAR temp31.
-    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp31-name = `Headline`.
-    temp31-x = 20.
-    temp31-y = 72.
-    temp31-w = 110.
-    temp31-h = 8.
-    temp31-font = `Helvetica-Bold`.
-    temp31-size = 16.
-    temp31-align = `L`.
-    temp31-text = `Order confirmation {VBELN}`.
-    INSERT temp31 INTO TABLE temp30.
-    CLEAR temp31.
-    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
-    temp31-name = `Order barcode`.
-    temp31-x = 140.
-    temp31-y = 68.
-    temp31-w = 50.
-    temp31-h = 14.
-    temp31-font = `Helvetica`.
-    temp31-size = 7.
-    temp31-text = `{VBELN}`.
-    INSERT temp31 INTO TABLE temp30.
-    CLEAR temp31.
-    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
-    temp31-name = `Data box`.
-    temp31-x = 20.
-    temp31-y = 86.
-    temp31-w = 170.
-    temp31-h = 12.
-    temp31-color = `BBBBBB`.
-    temp31-fill = `F2F2F2`.
-    INSERT temp31 INTO TABLE temp30.
-    CLEAR temp31.
-    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp31-name = `Data`.
-    temp31-x = 24.
-    temp31-y = 88.
-    temp31-w = 162.
-    temp31-h = 8.
-    temp31-font = `Helvetica`.
-    temp31-size = 9.
-    temp31-align = `L`.
-    temp31-text = |Order date \{AUDAT\}    Customer \{KUNNR\}    Your order \{BSTNK\} of \{BSTDK\}|.
-    INSERT temp31 INTO TABLE temp30.
-    CLEAR temp31.
-    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-table.
-    temp31-name = `Items`.
-    temp31-source = `T_ITEMS`.
-    temp31-x = 20.
-    temp31-y = 104.
-    temp31-w = 170.
-    temp31-h = '32.5'.
-    temp31-font = `Helvetica`.
-    temp31-size = 9.
-    CLEAR temp28.
-    temp29-name = `POSNR`.
-    temp29-title = `Item`.
-    temp29-width = 12.
-    temp29-align = `R`.
-    INSERT temp29 INTO TABLE temp28.
-    temp29-name = `MATNR`.
-    temp29-title = `Material`.
-    temp29-width = 26.
-    temp29-align = `L`.
-    INSERT temp29 INTO TABLE temp28.
-    temp29-name = `ARKTX`.
-    temp29-title = `Description`.
-    temp29-width = 0.
-    temp29-align = `L`.
-    INSERT temp29 INTO TABLE temp28.
-    temp29-name = `KWMENG`.
-    temp29-title = `Quantity`.
-    temp29-width = 20.
-    temp29-align = `R`.
-    INSERT temp29 INTO TABLE temp28.
-    temp29-name = `VRKME`.
-    temp29-title = `Unit`.
-    temp29-width = 12.
-    temp29-align = `L`.
-    INSERT temp29 INTO TABLE temp28.
-    temp29-name = `EDATU`.
-    temp29-title = `Delivery`.
-    temp29-width = 22.
-    temp29-align = `L`.
-    INSERT temp29 INTO TABLE temp28.
-    temp29-name = `NETWR`.
-    temp29-title = `Value`.
-    temp29-width = 24.
-    temp29-align = `R`.
-    INSERT temp29 INTO TABLE temp28.
-    temp31-t_column = temp28.
-    INSERT temp31 INTO TABLE temp30.
-    CLEAR temp31.
-    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp31-name = `Net`.
-    temp31-x = 110.
-    temp31-y = 141.
-    temp31-w = 80.
-    temp31-h = 5.
-    temp31-font = `Helvetica`.
-    temp31-size = 10.
-    temp31-align = `R`.
-    temp31-text = `Net value {NETWR} {WAERK}`.
-    INSERT temp31 INTO TABLE temp30.
-    CLEAR temp31.
-    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp31-name = `Tax`.
-    temp31-x = 110.
-    temp31-y = 147.
-    temp31-w = 80.
-    temp31-h = 5.
-    temp31-font = `Helvetica`.
-    temp31-size = 10.
-    temp31-align = `R`.
-    temp31-text = `VAT {MWSBP} {WAERK}`.
-    INSERT temp31 INTO TABLE temp30.
-    CLEAR temp31.
-    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    temp31-name = `Total rule`.
-    temp31-x = 130.
-    temp31-y = 153.
-    temp31-w = 60.
-    INSERT temp31 INTO TABLE temp30.
-    CLEAR temp31.
-    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp31-name = `Total`.
-    temp31-x = 110.
-    temp31-y = 155.
-    temp31-w = 80.
-    temp31-h = 6.
-    temp31-font = `Helvetica-Bold`.
-    temp31-size = 12.
-    temp31-align = `R`.
-    temp31-text = `Total {TOTAL} {WAERK}`.
-    INSERT temp31 INTO TABLE temp30.
-    CLEAR temp31.
-    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp31-name = `Thanks`.
-    temp31-x = 20.
-    temp31-y = 168.
-    temp31-w = 170.
-    temp31-h = 10.
-    temp31-font = `Helvetica`.
-    temp31-size = 10.
-    temp31-align = `L`.
-    temp31-text = `Thank you for your order. We deliver on the dates above.`.
-    INSERT temp31 INTO TABLE temp30.
-    result-t_element = temp30.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+          name = `Logo`
+          every_page = abap_true
+          x = 20
+          y = 10
+          w = 18
+          h = 18
+          image = logo( ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Sender`
+          every_page = abap_true
+          x = 120
+          y = 12
+          w = 70
+          h = 6
+          font = `Helvetica-Bold`
+          size = 12
+          align = `R`
+          color = `003366`
+          text = `ACME Corporation` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Sold-to`
+          x = 20
+          y = 40
+          w = 80
+          h = 22
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = |Sold-to\n\{SOLD_TO-NAME\}\n\{SOLD_TO-STREET\}\n\{SOLD_TO-POSTCODE\} \{SOLD_TO-CITY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Ship-to`
+          x = 110
+          y = 40
+          w = 80
+          h = 22
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = |Ship-to\n\{SHIP_TO-NAME\}\n\{SHIP_TO-STREET\}\n\{SHIP_TO-POSTCODE\} \{SHIP_TO-CITY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Headline`
+          x = 20
+          y = 72
+          w = 110
+          h = 8
+          font = `Helvetica-Bold`
+          size = 16
+          align = `L`
+          text = `Order confirmation {VBELN}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+          name = `Order barcode`
+          x = 140
+          y = 68
+          w = 50
+          h = 14
+          font = `Helvetica`
+          size = 7
+          text = `{VBELN}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+          name = `Data box`
+          x = 20
+          y = 86
+          w = 170
+          h = 12
+          color = `BBBBBB`
+          fill = `F2F2F2` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Data`
+          x = 24
+          y = 88
+          w = 162
+          h = 8
+          font = `Helvetica`
+          size = 9
+          align = `L`
+          text = |Order date \{AUDAT\}    Customer \{KUNNR\}    Your order \{BSTNK\} of \{BSTDK\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+          name = `Items`
+          source = `T_ITEMS`
+          x = 20
+          y = 104
+          w = 170
+          h = '32.5'
+          font = `Helvetica`
+          size = 9
+          t_column = VALUE #(
+                         ( name = `POSNR` title = `Item` width = 12 align = `R` )
+                         ( name = `MATNR` title = `Material` width = 26 align = `L` )
+                         ( name = `ARKTX` title = `Description` width = 0 align = `L` )
+                         ( name = `KWMENG` title = `Quantity` width = 20 align = `R` )
+                         ( name = `VRKME` title = `Unit` width = 12 align = `L` )
+                         ( name = `EDATU` title = `Delivery` width = 22 align = `L` )
+                         ( name = `NETWR` title = `Value` width = 24 align = `R` ) ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Net`
+          x = 110
+          y = 141
+          w = 80
+          h = 5
+          font = `Helvetica`
+          size = 10
+          align = `R`
+          text = `Net value {NETWR} {WAERK}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Tax`
+          x = 110
+          y = 147
+          w = 80
+          h = 5
+          font = `Helvetica`
+          size = 10
+          align = `R`
+          text = `VAT {MWSBP} {WAERK}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+          name = `Total rule`
+          x = 130
+          y = 153
+          w = 60 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Total`
+          x = 110
+          y = 155
+          w = 80
+          h = 6
+          font = `Helvetica-Bold`
+          size = 12
+          align = `R`
+          text = `Total {TOTAL} {WAERK}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Thanks`
+          x = 20
+          y = 168
+          w = 170
+          h = 10
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = `Thank you for your order. We deliver on the dates above.` ) ).
 
   ENDMETHOD.
 
   METHOD form_dunning.
-    DATA temp32 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp33 LIKE LINE OF temp32.
-    DATA temp30 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
-    DATA temp31 LIKE LINE OF temp30.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Payment reminder`.
     result-footer = `Customer {KUNNR} - page {page} of {pages}`.
 
-    CLEAR temp32.
-    CLEAR temp33.
-    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-image.
-    temp33-name = `Logo`.
-    temp33-fixed = abap_true.
-    temp33-every_page = abap_true.
-    temp33-x = 172.
-    temp33-y = 10.
-    temp33-w = 18.
-    temp33-h = 18.
-    temp33-image = logo( ).
-    INSERT temp33 INTO TABLE temp32.
-    CLEAR temp33.
-    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp33-name = `Sender line`.
-    temp33-fixed = abap_true.
-    temp33-x = 20.
-    temp33-y = 45.
-    temp33-w = 85.
-    temp33-font = `Helvetica`.
-    temp33-size = 7.
-    temp33-align = `L`.
-    temp33-color = `666666`.
-    temp33-text = `ACME Corporation - Accounts receivable - 12345 Springfield`.
-    INSERT temp33 INTO TABLE temp32.
-    CLEAR temp33.
-    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp33-name = `Address`.
-    temp33-fixed = abap_true.
-    temp33-x = 20.
-    temp33-y = 50.
-    temp33-w = 85.
-    temp33-font = `Helvetica`.
-    temp33-size = 10.
-    temp33-align = `L`.
-    temp33-text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}|.
-    INSERT temp33 INTO TABLE temp32.
-    CLEAR temp33.
-    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp33-name = `Data`.
-    temp33-fixed = abap_true.
-    temp33-x = 125.
-    temp33-y = 50.
-    temp33-w = 65.
-    temp33-font = `Helvetica`.
-    temp33-size = 9.
-    temp33-align = `L`.
-    temp33-text = |Customer \{KUNNR\}\nDate \{LAUFD\}\nDunning level \{MAHNS\}|.
-    INSERT temp33 INTO TABLE temp32.
-    CLEAR temp33.
-    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp33-name = `Below the address`.
-    temp33-h = 75.
-    INSERT temp33 INTO TABLE temp32.
-    CLEAR temp33.
-    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp33-name = `Headline`.
-    temp33-font = `Helvetica-Bold`.
-    temp33-size = 16.
-    temp33-align = `L`.
-    temp33-text = `Payment reminder`.
-    INSERT temp33 INTO TABLE temp32.
-    CLEAR temp33.
-    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp33-h = 3.
-    INSERT temp33 INTO TABLE temp32.
-    CLEAR temp33.
-    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp33-name = `Introduction`.
-    temp33-font = `Helvetica`.
-    temp33-size = 10.
-    temp33-align = `L`.
-    temp33-text = |Dear \{CUSTOMER-NAME\}, according to our records the following items are overdue. | &&
-|Perhaps your payment has crossed this letter - then please disregard it.|.
-    INSERT temp33 INTO TABLE temp32.
-    CLEAR temp33.
-    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp33-h = 4.
-    INSERT temp33 INTO TABLE temp32.
-    CLEAR temp33.
-    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-table.
-    temp33-name = `Overdue items`.
-    temp33-source = `T_ITEMS`.
-    temp33-font = `Helvetica`.
-    temp33-size = 9.
-    CLEAR temp30.
-    temp31-name = `BELNR`.
-    temp31-title = `Document`.
-    temp31-width = 30.
-    temp31-align = `L`.
-    INSERT temp31 INTO TABLE temp30.
-    temp31-name = `BLDAT`.
-    temp31-title = `Document date`.
-    temp31-width = 30.
-    temp31-align = `L`.
-    INSERT temp31 INTO TABLE temp30.
-    temp31-name = `FAEDT`.
-    temp31-title = `Due on`.
-    temp31-width = 30.
-    temp31-align = `L`.
-    INSERT temp31 INTO TABLE temp30.
-    temp31-name = `VERZN`.
-    temp31-title = `Days overdue`.
-    temp31-width = 0.
-    temp31-align = `R`.
-    INSERT temp31 INTO TABLE temp30.
-    temp31-name = `WRBTR`.
-    temp31-title = `Amount`.
-    temp31-width = 30.
-    temp31-align = `R`.
-    INSERT temp31 INTO TABLE temp30.
-    temp33-t_column = temp30.
-    INSERT temp33 INTO TABLE temp32.
-    CLEAR temp33.
-    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    INSERT temp33 INTO TABLE temp32.
-    CLEAR temp33.
-    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp33-name = `Open`.
-    temp33-font = `Helvetica`.
-    temp33-size = 10.
-    temp33-align = `R`.
-    temp33-text = `Overdue {OPEN} {WAERS}`.
-    INSERT temp33 INTO TABLE temp32.
-    CLEAR temp33.
-    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp33-name = `Fees`.
-    temp33-font = `Helvetica`.
-    temp33-size = 10.
-    temp33-align = `R`.
-    temp33-text = `Dunning charges {FEES} {WAERS}`.
-    INSERT temp33 INTO TABLE temp32.
-    CLEAR temp33.
-    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp33-name = `Total due`.
-    temp33-font = `Helvetica-Bold`.
-    temp33-size = 12.
-    temp33-align = `R`.
-    temp33-text = `Amount due {TOTAL_DUE} {WAERS}`.
-    INSERT temp33 INTO TABLE temp32.
-    CLEAR temp33.
-    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp33-h = 6.
-    INSERT temp33 INTO TABLE temp32.
-    CLEAR temp33.
-    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp33-name = `Payment`.
-    temp33-font = `Helvetica`.
-    temp33-size = 10.
-    temp33-align = `L`.
-    temp33-text = `Please transfer the amount due by {PAY_UNTIL} to our account {IBAN}, stating your customer number.`.
-    INSERT temp33 INTO TABLE temp32.
-    result-t_element = temp32.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+          name = `Logo`
+          fixed = abap_true
+          every_page = abap_true
+          x = 172
+          y = 10
+          w = 18
+          h = 18
+          image = logo( ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Sender line`
+          fixed = abap_true
+          x = 20
+          y = 45
+          w = 85
+          font = `Helvetica`
+          size = 7
+          align = `L`
+          color = `666666`
+          text = `ACME Corporation - Accounts receivable - 12345 Springfield` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Address`
+          fixed = abap_true
+          x = 20
+          y = 50
+          w = 85
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Data`
+          fixed = abap_true
+          x = 125
+          y = 50
+          w = 65
+          font = `Helvetica`
+          size = 9
+          align = `L`
+          text = |Customer \{KUNNR\}\nDate \{LAUFD\}\nDunning level \{MAHNS\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer
+          name = `Below the address`
+          h = 75 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Headline`
+          font = `Helvetica-Bold`
+          size = 16
+          align = `L`
+          text = `Payment reminder` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 3 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Introduction`
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = |Dear \{CUSTOMER-NAME\}, according to our records the following items are overdue. | &&
+                 |Perhaps your payment has crossed this letter - then please disregard it.| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+          name = `Overdue items`
+          source = `T_ITEMS`
+          font = `Helvetica`
+          size = 9
+          t_column = VALUE #(
+                         ( name = `BELNR` title = `Document` width = 30 align = `L` )
+                         ( name = `BLDAT` title = `Document date` width = 30 align = `L` )
+                         ( name = `FAEDT` title = `Due on` width = 30 align = `L` )
+                         ( name = `VERZN` title = `Days overdue` width = 0 align = `R` )
+                         ( name = `WRBTR` title = `Amount` width = 30 align = `R` ) ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Open`
+          font = `Helvetica`
+          size = 10
+          align = `R`
+          text = `Overdue {OPEN} {WAERS}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Fees`
+          font = `Helvetica`
+          size = 10
+          align = `R`
+          text = `Dunning charges {FEES} {WAERS}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Total due`
+          font = `Helvetica-Bold`
+          size = 12
+          align = `R`
+          text = `Amount due {TOTAL_DUE} {WAERS}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 6 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Payment`
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = `Please transfer the amount due by {PAY_UNTIL} to our account {IBAN}, stating your customer number.` ) ).
 
   ENDMETHOD.
 
   METHOD form_statement.
-    DATA temp34 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp35 LIKE LINE OF temp34.
-    DATA temp32 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
-    DATA temp33 LIKE LINE OF temp32.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Statement of account`.
@@ -2050,317 +1623,212 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     result-absolute = abap_true.
 
     " the opening balance above the postings, the closing one follows them
-    CLEAR temp34.
-    CLEAR temp35.
-    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-image.
-    temp35-name = `Logo`.
-    temp35-every_page = abap_true.
-    temp35-x = 20.
-    temp35-y = 10.
-    temp35-w = 18.
-    temp35-h = 18.
-    temp35-image = logo( ).
-    INSERT temp35 INTO TABLE temp34.
-    CLEAR temp35.
-    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp35-name = `Sender`.
-    temp35-every_page = abap_true.
-    temp35-x = 120.
-    temp35-y = 12.
-    temp35-w = 70.
-    temp35-h = 6.
-    temp35-font = `Helvetica-Bold`.
-    temp35-size = 12.
-    temp35-align = `R`.
-    temp35-color = `003366`.
-    temp35-text = `ACME Corporation`.
-    INSERT temp35 INTO TABLE temp34.
-    CLEAR temp35.
-    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp35-name = `Address`.
-    temp35-x = 20.
-    temp35-y = 45.
-    temp35-w = 85.
-    temp35-h = 16.
-    temp35-font = `Helvetica`.
-    temp35-size = 10.
-    temp35-align = `L`.
-    temp35-text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}|.
-    INSERT temp35 INTO TABLE temp34.
-    CLEAR temp35.
-    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
-    temp35-name = `Account box`.
-    temp35-x = 125.
-    temp35-y = 42.
-    temp35-w = 65.
-    temp35-h = 22.
-    temp35-color = `BBBBBB`.
-    temp35-fill = `F2F2F2`.
-    INSERT temp35 INTO TABLE temp34.
-    CLEAR temp35.
-    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp35-name = `Account`.
-    temp35-x = 128.
-    temp35-y = 45.
-    temp35-w = 59.
-    temp35-h = 16.
-    temp35-font = `Helvetica`.
-    temp35-size = 9.
-    temp35-align = `L`.
-    temp35-text = |Account \{KUNNR\}\nFrom \{DATE_FROM\}\nTo \{DATE_TO\}|.
-    INSERT temp35 INTO TABLE temp34.
-    CLEAR temp35.
-    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp35-name = `Headline`.
-    temp35-x = 20.
-    temp35-y = 80.
-    temp35-w = 170.
-    temp35-h = 8.
-    temp35-font = `Helvetica-Bold`.
-    temp35-size = 16.
-    temp35-align = `L`.
-    temp35-text = `Statement of account`.
-    INSERT temp35 INTO TABLE temp34.
-    CLEAR temp35.
-    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp35-name = `Opening balance`.
-    temp35-x = 20.
-    temp35-y = 92.
-    temp35-w = 170.
-    temp35-h = 5.
-    temp35-font = `Helvetica`.
-    temp35-size = 10.
-    temp35-align = `R`.
-    temp35-text = `Opening balance {DATE_FROM}: {OPENING} {WAERS}`.
-    INSERT temp35 INTO TABLE temp34.
-    CLEAR temp35.
-    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-table.
-    temp35-name = `Postings`.
-    temp35-source = `T_ITEMS`.
-    temp35-x = 20.
-    temp35-y = 100.
-    temp35-w = 170.
-    temp35-h = '32.5'.
-    temp35-font = `Helvetica`.
-    temp35-size = 9.
-    CLEAR temp32.
-    temp33-name = `BUDAT`.
-    temp33-title = `Posted`.
-    temp33-width = 24.
-    temp33-align = `L`.
-    INSERT temp33 INTO TABLE temp32.
-    temp33-name = `BELNR`.
-    temp33-title = `Document`.
-    temp33-width = 28.
-    temp33-align = `L`.
-    INSERT temp33 INTO TABLE temp32.
-    temp33-name = `SGTXT`.
-    temp33-title = `Text`.
-    temp33-width = 0.
-    temp33-align = `L`.
-    INSERT temp33 INTO TABLE temp32.
-    temp33-name = `DEBIT`.
-    temp33-title = `Debit`.
-    temp33-width = 28.
-    temp33-align = `R`.
-    INSERT temp33 INTO TABLE temp32.
-    temp33-name = `CREDIT`.
-    temp33-title = `Credit`.
-    temp33-width = 28.
-    temp33-align = `R`.
-    INSERT temp33 INTO TABLE temp32.
-    temp35-t_column = temp32.
-    INSERT temp35 INTO TABLE temp34.
-    CLEAR temp35.
-    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    temp35-name = `Balance rule`.
-    temp35-x = 130.
-    temp35-y = 137.
-    temp35-w = 60.
-    INSERT temp35 INTO TABLE temp34.
-    CLEAR temp35.
-    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp35-name = `Closing balance`.
-    temp35-x = 20.
-    temp35-y = 139.
-    temp35-w = 170.
-    temp35-h = 6.
-    temp35-font = `Helvetica-Bold`.
-    temp35-size = 11.
-    temp35-align = `R`.
-    temp35-text = `Closing balance {DATE_TO}: {CLOSING} {WAERS}`.
-    INSERT temp35 INTO TABLE temp34.
-    CLEAR temp35.
-    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp35-name = `Note`.
-    temp35-x = 20.
-    temp35-y = 152.
-    temp35-w = 170.
-    temp35-h = 10.
-    temp35-font = `Helvetica`.
-    temp35-size = 9.
-    temp35-align = `L`.
-    temp35-color = `666666`.
-    temp35-text = `Please check this statement. If we do not hear from you within 30 days, we take it as confirmed.`.
-    INSERT temp35 INTO TABLE temp34.
-    result-t_element = temp34.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+          name = `Logo`
+          every_page = abap_true
+          x = 20
+          y = 10
+          w = 18
+          h = 18
+          image = logo( ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Sender`
+          every_page = abap_true
+          x = 120
+          y = 12
+          w = 70
+          h = 6
+          font = `Helvetica-Bold`
+          size = 12
+          align = `R`
+          color = `003366`
+          text = `ACME Corporation` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Address`
+          x = 20
+          y = 45
+          w = 85
+          h = 16
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+          name = `Account box`
+          x = 125
+          y = 42
+          w = 65
+          h = 22
+          color = `BBBBBB`
+          fill = `F2F2F2` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Account`
+          x = 128
+          y = 45
+          w = 59
+          h = 16
+          font = `Helvetica`
+          size = 9
+          align = `L`
+          text = |Account \{KUNNR\}\nFrom \{DATE_FROM\}\nTo \{DATE_TO\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Headline`
+          x = 20
+          y = 80
+          w = 170
+          h = 8
+          font = `Helvetica-Bold`
+          size = 16
+          align = `L`
+          text = `Statement of account` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Opening balance`
+          x = 20
+          y = 92
+          w = 170
+          h = 5
+          font = `Helvetica`
+          size = 10
+          align = `R`
+          text = `Opening balance {DATE_FROM}: {OPENING} {WAERS}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+          name = `Postings`
+          source = `T_ITEMS`
+          x = 20
+          y = 100
+          w = 170
+          h = '32.5'
+          font = `Helvetica`
+          size = 9
+          t_column = VALUE #(
+                         ( name = `BUDAT` title = `Posted` width = 24 align = `L` )
+                         ( name = `BELNR` title = `Document` width = 28 align = `L` )
+                         ( name = `SGTXT` title = `Text` width = 0 align = `L` )
+                         ( name = `DEBIT` title = `Debit` width = 28 align = `R` )
+                         ( name = `CREDIT` title = `Credit` width = 28 align = `R` ) ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+          name = `Balance rule`
+          x = 130
+          y = 137
+          w = 60 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Closing balance`
+          x = 20
+          y = 139
+          w = 170
+          h = 6
+          font = `Helvetica-Bold`
+          size = 11
+          align = `R`
+          text = `Closing balance {DATE_TO}: {CLOSING} {WAERS}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Note`
+          x = 20
+          y = 152
+          w = 170
+          h = 10
+          font = `Helvetica`
+          size = 9
+          align = `L`
+          color = `666666`
+          text = `Please check this statement. If we do not hear from you within 30 days, we take it as confirmed.` ) ).
 
   ENDMETHOD.
 
   METHOD form_payment_advice.
-    DATA temp36 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp37 LIKE LINE OF temp36.
-    DATA temp34 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
-    DATA temp35 LIKE LINE OF temp34.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Payment advice`.
     result-footer = `Payment {VBLNR} - page {page} of {pages}`.
 
-    CLEAR temp36.
-    CLEAR temp37.
-    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-image.
-    temp37-name = `Logo`.
-    temp37-fixed = abap_true.
-    temp37-every_page = abap_true.
-    temp37-x = 172.
-    temp37-y = 10.
-    temp37-w = 18.
-    temp37-h = 18.
-    temp37-image = logo( ).
-    INSERT temp37 INTO TABLE temp36.
-    CLEAR temp37.
-    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp37-name = `Sender line`.
-    temp37-fixed = abap_true.
-    temp37-x = 20.
-    temp37-y = 45.
-    temp37-w = 85.
-    temp37-font = `Helvetica`.
-    temp37-size = 7.
-    temp37-align = `L`.
-    temp37-color = `666666`.
-    temp37-text = `ACME Corporation - Accounts payable - 12345 Springfield`.
-    INSERT temp37 INTO TABLE temp36.
-    CLEAR temp37.
-    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp37-name = `Address`.
-    temp37-fixed = abap_true.
-    temp37-x = 20.
-    temp37-y = 50.
-    temp37-w = 85.
-    temp37-font = `Helvetica`.
-    temp37-size = 10.
-    temp37-align = `L`.
-    temp37-text = |\{VENDOR-NAME\}\n\{VENDOR-STREET\}\n\{VENDOR-POSTCODE\} \{VENDOR-CITY\}|.
-    INSERT temp37 INTO TABLE temp36.
-    CLEAR temp37.
-    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp37-name = `Data`.
-    temp37-fixed = abap_true.
-    temp37-x = 125.
-    temp37-y = 50.
-    temp37-w = 65.
-    temp37-font = `Helvetica`.
-    temp37-size = 9.
-    temp37-align = `L`.
-    temp37-text = |Payment \{VBLNR\}\nPayment date \{LAUFD\}\nYour vendor number \{LIFNR\}|.
-    INSERT temp37 INTO TABLE temp36.
-    CLEAR temp37.
-    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp37-name = `Below the address`.
-    temp37-h = 75.
-    INSERT temp37 INTO TABLE temp36.
-    CLEAR temp37.
-    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp37-name = `Headline`.
-    temp37-font = `Helvetica-Bold`.
-    temp37-size = 16.
-    temp37-align = `L`.
-    temp37-text = `Payment advice`.
-    INSERT temp37 INTO TABLE temp36.
-    CLEAR temp37.
-    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp37-h = 2.
-    INSERT temp37 INTO TABLE temp36.
-    CLEAR temp37.
-    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
-    temp37-name = `Payment barcode`.
-    temp37-h = 12.
-    temp37-font = `Helvetica`.
-    temp37-size = 7.
-    temp37-text = `{VBLNR}`.
-    INSERT temp37 INTO TABLE temp36.
-    CLEAR temp37.
-    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp37-h = 4.
-    INSERT temp37 INTO TABLE temp36.
-    CLEAR temp37.
-    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp37-name = `Introduction`.
-    temp37-font = `Helvetica`.
-    temp37-size = 10.
-    temp37-align = `L`.
-    temp37-text = `We have transferred {TOTAL} {WAERS} to your account {IBAN} ({BIC}). It settles the following invoices.`.
-    INSERT temp37 INTO TABLE temp36.
-    CLEAR temp37.
-    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp37-h = 4.
-    INSERT temp37 INTO TABLE temp36.
-    CLEAR temp37.
-    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-table.
-    temp37-name = `Invoices`.
-    temp37-source = `T_ITEMS`.
-    temp37-font = `Helvetica`.
-    temp37-size = 9.
-    CLEAR temp34.
-    temp35-name = `XBLNR`.
-    temp35-title = `Your invoice`.
-    temp35-width = 0.
-    temp35-align = `L`.
-    INSERT temp35 INTO TABLE temp34.
-    temp35-name = `BLDAT`.
-    temp35-title = `Invoice date`.
-    temp35-width = 30.
-    temp35-align = `L`.
-    INSERT temp35 INTO TABLE temp34.
-    temp35-name = `WRBTR`.
-    temp35-title = `Gross amount`.
-    temp35-width = 32.
-    temp35-align = `R`.
-    INSERT temp35 INTO TABLE temp34.
-    temp35-name = `WSKTO`.
-    temp35-title = `Cash discount`.
-    temp35-width = 32.
-    temp35-align = `R`.
-    INSERT temp35 INTO TABLE temp34.
-    temp35-name = `NET`.
-    temp35-title = `Paid`.
-    temp35-width = 32.
-    temp35-align = `R`.
-    INSERT temp35 INTO TABLE temp34.
-    temp37-t_column = temp34.
-    INSERT temp37 INTO TABLE temp36.
-    CLEAR temp37.
-    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    INSERT temp37 INTO TABLE temp36.
-    CLEAR temp37.
-    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp37-name = `Total`.
-    temp37-font = `Helvetica-Bold`.
-    temp37-size = 11.
-    temp37-align = `R`.
-    temp37-text = `Total paid {TOTAL} {WAERS}`.
-    INSERT temp37 INTO TABLE temp36.
-    result-t_element = temp36.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+          name = `Logo`
+          fixed = abap_true
+          every_page = abap_true
+          x = 172
+          y = 10
+          w = 18
+          h = 18
+          image = logo( ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Sender line`
+          fixed = abap_true
+          x = 20
+          y = 45
+          w = 85
+          font = `Helvetica`
+          size = 7
+          align = `L`
+          color = `666666`
+          text = `ACME Corporation - Accounts payable - 12345 Springfield` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Address`
+          fixed = abap_true
+          x = 20
+          y = 50
+          w = 85
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = |\{VENDOR-NAME\}\n\{VENDOR-STREET\}\n\{VENDOR-POSTCODE\} \{VENDOR-CITY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Data`
+          fixed = abap_true
+          x = 125
+          y = 50
+          w = 65
+          font = `Helvetica`
+          size = 9
+          align = `L`
+          text = |Payment \{VBLNR\}\nPayment date \{LAUFD\}\nYour vendor number \{LIFNR\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer
+          name = `Below the address`
+          h = 75 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Headline`
+          font = `Helvetica-Bold`
+          size = 16
+          align = `L`
+          text = `Payment advice` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 2 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+          name = `Payment barcode`
+          h = 12
+          font = `Helvetica`
+          size = 7
+          text = `{VBLNR}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Introduction`
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = `We have transferred {TOTAL} {WAERS} to your account {IBAN} ({BIC}). It settles the following invoices.` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+          name = `Invoices`
+          source = `T_ITEMS`
+          font = `Helvetica`
+          size = 9
+          t_column = VALUE #(
+                         ( name = `XBLNR` title = `Your invoice` width = 0 align = `L` )
+                         ( name = `BLDAT` title = `Invoice date` width = 30 align = `L` )
+                         ( name = `WRBTR` title = `Gross amount` width = 32 align = `R` )
+                         ( name = `WSKTO` title = `Cash discount` width = 32 align = `R` )
+                         ( name = `NET` title = `Paid` width = 32 align = `R` ) ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Total`
+          font = `Helvetica-Bold`
+          size = 11
+          align = `R`
+          text = `Total paid {TOTAL} {WAERS}` ) ).
 
   ENDMETHOD.
 
   METHOD form_pick_list.
-    DATA temp38 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp39 LIKE LINE OF temp38.
-    DATA temp36 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
-    DATA temp37 LIKE LINE OF temp36.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Pick list`.
@@ -2371,207 +1839,145 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     " the delivery closes it at the gate; the bins come first in the table,
     " in the order of the way. The table is as high as the canvas draws it,
     " and what stands below it follows where its rows end
-    CLEAR temp38.
-    CLEAR temp39.
-    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-image.
-    temp39-name = `Logo`.
-    temp39-every_page = abap_true.
-    temp39-x = 20.
-    temp39-y = 12.
-    temp39-w = 16.
-    temp39-h = 16.
-    temp39-image = logo( ).
-    INSERT temp39 INTO TABLE temp38.
-    CLEAR temp39.
-    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp39-name = `Headline`.
-    temp39-x = 40.
-    temp39-y = 13.
-    temp39-w = 80.
-    temp39-h = 8.
-    temp39-font = `Helvetica-Bold`.
-    temp39-size = 18.
-    temp39-align = `L`.
-    temp39-text = `Pick list`.
-    INSERT temp39 INTO TABLE temp38.
-    CLEAR temp39.
-    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp39-name = `Warehouse`.
-    temp39-x = 40.
-    temp39-y = 22.
-    temp39-w = 80.
-    temp39-h = 5.
-    temp39-font = `Helvetica`.
-    temp39-size = 10.
-    temp39-align = `L`.
-    temp39-color = `666666`.
-    temp39-text = `Warehouse {WAREHOUSE}`.
-    INSERT temp39 INTO TABLE temp38.
-    CLEAR temp39.
-    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
-    temp39-name = `Pick list barcode`.
-    temp39-x = 130.
-    temp39-y = 12.
-    temp39-w = 60.
-    temp39-h = 16.
-    temp39-font = `Helvetica`.
-    temp39-size = 8.
-    temp39-text = `{PICK_LIST}`.
-    INSERT temp39 INTO TABLE temp38.
-    CLEAR temp39.
-    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
-    temp39-name = `Info box`.
-    temp39-x = 20.
-    temp39-y = 34.
-    temp39-w = 170.
-    temp39-h = 24.
-    temp39-color = `BBBBBB`.
-    temp39-fill = `F2F2F2`.
-    INSERT temp39 INTO TABLE temp38.
-    CLEAR temp39.
-    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp39-name = `Delivery`.
-    temp39-x = 24.
-    temp39-y = 37.
-    temp39-w = 70.
-    temp39-h = 18.
-    temp39-font = `Helvetica`.
-    temp39-size = 10.
-    temp39-align = `L`.
-    temp39-text = |Delivery \{DELIVERY\}\nShip-to \{SHIP_TO\}\nPick date \{PICK_DATE\}|.
-    INSERT temp39 INTO TABLE temp38.
-    CLEAR temp39.
-    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp39-name = `Route and gate`.
-    temp39-x = 96.
-    temp39-y = 37.
-    temp39-w = 44.
-    temp39-h = 12.
-    temp39-font = `Helvetica-Bold`.
-    temp39-size = 10.
-    temp39-align = `L`.
-    temp39-text = |Route \{ROUTE\}\nGate \{GATE\}|.
-    INSERT temp39 INTO TABLE temp38.
-    CLEAR temp39.
-    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
-    temp39-name = `Delivery barcode`.
-    temp39-x = 142.
-    temp39-y = 37.
-    temp39-w = 44.
-    temp39-h = 17.
-    temp39-font = `Helvetica`.
-    temp39-size = 7.
-    temp39-text = `{DELIVERY}`.
-    INSERT temp39 INTO TABLE temp38.
-    CLEAR temp39.
-    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-table.
-    temp39-name = `Items`.
-    temp39-source = `T_ITEMS`.
-    temp39-x = 20.
-    temp39-y = 64.
-    temp39-w = 170.
-    temp39-h = '32.5'.
-    temp39-font = `Helvetica`.
-    temp39-size = 9.
-    CLEAR temp36.
-    temp37-name = `POS`.
-    temp37-title = `Pos`.
-    temp37-width = 10.
-    temp37-align = `R`.
-    INSERT temp37 INTO TABLE temp36.
-    temp37-name = `BIN`.
-    temp37-title = `Bin`.
-    temp37-width = 28.
-    temp37-align = `L`.
-    INSERT temp37 INTO TABLE temp36.
-    temp37-name = `MATNR`.
-    temp37-title = `Material`.
-    temp37-width = 28.
-    temp37-align = `L`.
-    INSERT temp37 INTO TABLE temp36.
-    temp37-name = `MAKTX`.
-    temp37-title = `Description`.
-    temp37-width = 0.
-    temp37-align = `L`.
-    INSERT temp37 INTO TABLE temp36.
-    temp37-name = `BATCH`.
-    temp37-title = `Batch`.
-    temp37-width = 22.
-    temp37-align = `L`.
-    INSERT temp37 INTO TABLE temp36.
-    temp37-name = `QUANTITY`.
-    temp37-title = `Quantity`.
-    temp37-width = 20.
-    temp37-align = `R`.
-    INSERT temp37 INTO TABLE temp36.
-    temp37-name = `UNIT`.
-    temp37-title = `Unit`.
-    temp37-width = 12.
-    temp37-align = `L`.
-    INSERT temp37 INTO TABLE temp36.
-    temp39-t_column = temp36.
-    INSERT temp39 INTO TABLE temp38.
-    CLEAR temp39.
-    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp39-name = `How to pick`.
-    temp39-x = 20.
-    temp39-y = 101.
-    temp39-w = 170.
-    temp39-h = 10.
-    temp39-font = `Helvetica`.
-    temp39-size = 9.
-    temp39-align = `L`.
-    temp39-color = `666666`.
-    temp39-text = |Scan the bin, then the material: the rows follow the way through the warehouse. | &&
-|Scan the delivery at the gate when the last one is picked.|.
-    INSERT temp39 INTO TABLE temp38.
-    CLEAR temp39.
-    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    temp39-name = `Picked by line`.
-    temp39-x = 20.
-    temp39-y = 128.
-    temp39-w = 70.
-    INSERT temp39 INTO TABLE temp38.
-    CLEAR temp39.
-    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp39-name = `Picked by`.
-    temp39-x = 20.
-    temp39-y = 130.
-    temp39-w = 70.
-    temp39-h = 5.
-    temp39-font = `Helvetica`.
-    temp39-size = 8.
-    temp39-align = `L`.
-    temp39-text = `Picked by, date`.
-    INSERT temp39 INTO TABLE temp38.
-    CLEAR temp39.
-    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    temp39-name = `Checked line`.
-    temp39-x = 120.
-    temp39-y = 128.
-    temp39-w = 70.
-    INSERT temp39 INTO TABLE temp38.
-    CLEAR temp39.
-    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp39-name = `Checked`.
-    temp39-x = 120.
-    temp39-y = 130.
-    temp39-w = 70.
-    temp39-h = 5.
-    temp39-font = `Helvetica`.
-    temp39-size = 8.
-    temp39-align = `L`.
-    temp39-text = `Checked at gate {GATE}`.
-    INSERT temp39 INTO TABLE temp38.
-    result-t_element = temp38.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+          name = `Logo`
+          every_page = abap_true
+          x = 20
+          y = 12
+          w = 16
+          h = 16
+          image = logo( ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Headline`
+          x = 40
+          y = 13
+          w = 80
+          h = 8
+          font = `Helvetica-Bold`
+          size = 18
+          align = `L`
+          text = `Pick list` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Warehouse`
+          x = 40
+          y = 22
+          w = 80
+          h = 5
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          color = `666666`
+          text = `Warehouse {WAREHOUSE}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+          name = `Pick list barcode`
+          x = 130
+          y = 12
+          w = 60
+          h = 16
+          font = `Helvetica`
+          size = 8
+          text = `{PICK_LIST}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+          name = `Info box`
+          x = 20
+          y = 34
+          w = 170
+          h = 24
+          color = `BBBBBB`
+          fill = `F2F2F2` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Delivery`
+          x = 24
+          y = 37
+          w = 70
+          h = 18
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = |Delivery \{DELIVERY\}\nShip-to \{SHIP_TO\}\nPick date \{PICK_DATE\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Route and gate`
+          x = 96
+          y = 37
+          w = 44
+          h = 12
+          font = `Helvetica-Bold`
+          size = 10
+          align = `L`
+          text = |Route \{ROUTE\}\nGate \{GATE\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+          name = `Delivery barcode`
+          x = 142
+          y = 37
+          w = 44
+          h = 17
+          font = `Helvetica`
+          size = 7
+          text = `{DELIVERY}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+          name = `Items`
+          source = `T_ITEMS`
+          x = 20
+          y = 64
+          w = 170
+          h = '32.5'
+          font = `Helvetica`
+          size = 9
+          t_column = VALUE #(
+                         ( name = `POS` title = `Pos` width = 10 align = `R` )
+                         ( name = `BIN` title = `Bin` width = 28 align = `L` )
+                         ( name = `MATNR` title = `Material` width = 28 align = `L` )
+                         ( name = `MAKTX` title = `Description` width = 0 align = `L` )
+                         ( name = `BATCH` title = `Batch` width = 22 align = `L` )
+                         ( name = `QUANTITY` title = `Quantity` width = 20 align = `R` )
+                         ( name = `UNIT` title = `Unit` width = 12 align = `L` ) ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `How to pick`
+          x = 20
+          y = 101
+          w = 170
+          h = 10
+          font = `Helvetica`
+          size = 9
+          align = `L`
+          color = `666666`
+          text = |Scan the bin, then the material: the rows follow the way through the warehouse. | &&
+                 |Scan the delivery at the gate when the last one is picked.| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+          name = `Picked by line`
+          x = 20
+          y = 128
+          w = 70 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Picked by`
+          x = 20
+          y = 130
+          w = 70
+          h = 5
+          font = `Helvetica`
+          size = 8
+          align = `L`
+          text = `Picked by, date` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+          name = `Checked line`
+          x = 120
+          y = 128
+          w = 70 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Checked`
+          x = 120
+          y = 130
+          w = 70
+          h = 5
+          font = `Helvetica`
+          size = 8
+          align = `L`
+          text = `Checked at gate {GATE}` ) ).
 
   ENDMETHOD.
 
   METHOD form_goods_receipt.
-    DATA temp40 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp41 LIKE LINE OF temp40.
-    DATA temp38 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
-    DATA temp39 LIKE LINE OF temp38.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Goods receipt`.
@@ -2580,154 +1986,94 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 
     " in the flow: the barcode is where the headline ends, the table where
     " the text ends - and the logo and the sender on every page
-    CLEAR temp40.
-    CLEAR temp41.
-    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-image.
-    temp41-name = `Logo`.
-    temp41-fixed = abap_true.
-    temp41-every_page = abap_true.
-    temp41-x = 172.
-    temp41-y = 10.
-    temp41-w = 18.
-    temp41-h = 18.
-    temp41-image = logo( ).
-    INSERT temp41 INTO TABLE temp40.
-    CLEAR temp41.
-    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp41-name = `Sender`.
-    temp41-fixed = abap_true.
-    temp41-every_page = abap_true.
-    temp41-x = 20.
-    temp41-y = 14.
-    temp41-w = 140.
-    temp41-font = `Helvetica-Bold`.
-    temp41-size = 11.
-    temp41-align = `L`.
-    temp41-color = `003366`.
-    temp41-text = `ACME Corporation - central warehouse, plant {PLANT}`.
-    INSERT temp41 INTO TABLE temp40.
-    CLEAR temp41.
-    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp41-name = `Headline`.
-    temp41-font = `Helvetica-Bold`.
-    temp41-size = 16.
-    temp41-align = `L`.
-    temp41-text = `Goods receipt {RECEIPT}`.
-    INSERT temp41 INTO TABLE temp40.
-    CLEAR temp41.
-    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp41-h = 2.
-    INSERT temp41 INTO TABLE temp40.
-    CLEAR temp41.
-    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
-    temp41-name = `Receipt barcode`.
-    temp41-h = 14.
-    temp41-font = `Helvetica`.
-    temp41-size = 8.
-    temp41-text = `{RECEIPT}`.
-    INSERT temp41 INTO TABLE temp40.
-    CLEAR temp41.
-    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp41-h = 4.
-    INSERT temp41 INTO TABLE temp40.
-    CLEAR temp41.
-    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp41-name = `Delivered`.
-    temp41-font = `Helvetica`.
-    temp41-size = 10.
-    temp41-align = `L`.
-    temp41-text = |Purchase order \{PURCHASE_ORDER\}, delivered by \{VENDOR\} with their delivery note | &&
-|\{VENDOR_DELIVERY\} on \{RECEIVED_ON\}.|.
-    INSERT temp41 INTO TABLE temp40.
-    CLEAR temp41.
-    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp41-h = 5.
-    INSERT temp41 INTO TABLE temp40.
-    CLEAR temp41.
-    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp41-name = `Put away`.
-    temp41-font = `Helvetica-Bold`.
-    temp41-size = 11.
-    temp41-align = `L`.
-    temp41-text = `Put away`.
-    INSERT temp41 INTO TABLE temp40.
-    CLEAR temp41.
-    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp41-h = 2.
-    INSERT temp41 INTO TABLE temp40.
-    CLEAR temp41.
-    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-table.
-    temp41-name = `Items`.
-    temp41-source = `T_ITEMS`.
-    temp41-font = `Helvetica`.
-    temp41-size = 9.
-    CLEAR temp38.
-    temp39-name = `POS`.
-    temp39-title = `Pos`.
-    temp39-width = 10.
-    temp39-align = `R`.
-    INSERT temp39 INTO TABLE temp38.
-    temp39-name = `MATNR`.
-    temp39-title = `Material`.
-    temp39-width = 22.
-    temp39-align = `L`.
-    INSERT temp39 INTO TABLE temp38.
-    temp39-name = `MAKTX`.
-    temp39-title = `Description`.
-    temp39-width = 0.
-    temp39-align = `L`.
-    INSERT temp39 INTO TABLE temp38.
-    temp39-name = `QUANTITY`.
-    temp39-title = `Quantity`.
-    temp39-width = 16.
-    temp39-align = `R`.
-    INSERT temp39 INTO TABLE temp38.
-    temp39-name = `UNIT`.
-    temp39-title = `Unit`.
-    temp39-width = 10.
-    temp39-align = `L`.
-    INSERT temp39 INTO TABLE temp38.
-    temp39-name = `BATCH`.
-    temp39-title = `Batch`.
-    temp39-width = 18.
-    temp39-align = `L`.
-    INSERT temp39 INTO TABLE temp38.
     " the handling unit and its bin as the scanner reads them, row by row
-    temp39-name = `HU`.
-    temp39-title = `Handling unit`.
-    temp39-width = 34.
-    temp39-align = `L`.
-    temp39-symbology = zabaputil_cl_util_pdf_barcode=>cs_type-code128.
-    temp39-height = 8.
-    INSERT temp39 INTO TABLE temp38.
-    temp39-name = `TO_BIN`.
-    temp39-title = `To bin`.
-    temp39-width = 26.
-    temp39-align = `L`.
-    temp39-symbology = zabaputil_cl_util_pdf_barcode=>cs_type-code128.
-    temp39-height = 8.
-    INSERT temp39 INTO TABLE temp38.
-    temp41-t_column = temp38.
-    INSERT temp41 INTO TABLE temp40.
-    CLEAR temp41.
-    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    INSERT temp41 INTO TABLE temp40.
-    CLEAR temp41.
-    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp41-name = `How to put away`.
-    temp41-font = `Helvetica`.
-    temp41-size = 9.
-    temp41-align = `L`.
-    temp41-color = `666666`.
-    temp41-text = `Scan each handling unit and then the barcode of its destination bin: the bin confirms the put-away.`.
-    INSERT temp41 INTO TABLE temp40.
-    result-t_element = temp40.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+          name = `Logo`
+          fixed = abap_true
+          every_page = abap_true
+          x = 172
+          y = 10
+          w = 18
+          h = 18
+          image = logo( ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Sender`
+          fixed = abap_true
+          every_page = abap_true
+          x = 20
+          y = 14
+          w = 140
+          font = `Helvetica-Bold`
+          size = 11
+          align = `L`
+          color = `003366`
+          text = `ACME Corporation - central warehouse, plant {PLANT}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Headline`
+          font = `Helvetica-Bold`
+          size = 16
+          align = `L`
+          text = `Goods receipt {RECEIPT}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 2 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+          name = `Receipt barcode`
+          h = 14
+          font = `Helvetica`
+          size = 8
+          text = `{RECEIPT}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Delivered`
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = |Purchase order \{PURCHASE_ORDER\}, delivered by \{VENDOR\} with their delivery note | &&
+                 |\{VENDOR_DELIVERY\} on \{RECEIVED_ON\}.| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 5 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Put away`
+          font = `Helvetica-Bold`
+          size = 11
+          align = `L`
+          text = `Put away` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 2 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+          name = `Items`
+          source = `T_ITEMS`
+          font = `Helvetica`
+          size = 9
+          t_column = VALUE #(
+                         ( name = `POS` title = `Pos` width = 10 align = `R` )
+                         ( name = `MATNR` title = `Material` width = 22 align = `L` )
+                         ( name = `MAKTX` title = `Description` width = 0 align = `L` )
+                         ( name = `QUANTITY` title = `Quantity` width = 16 align = `R` )
+                         ( name = `UNIT` title = `Unit` width = 10 align = `L` )
+                         ( name = `BATCH` title = `Batch` width = 18 align = `L` )
+                         ( name = `HU`
+                           title = `Handling unit`
+                           width = 34
+                           align = `L`
+                           symbology = zabaputil_cl_util_pdf_barcode=>cs_type-code128
+                           height = 8 )
+                         ( name = `TO_BIN`
+                           title = `To bin`
+                           width = 26
+                           align = `L`
+                           symbology = zabaputil_cl_util_pdf_barcode=>cs_type-code128
+                           height = 8 ) ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `How to put away`
+          font = `Helvetica`
+          size = 9
+          align = `L`
+          color = `666666`
+          text = `Scan each handling unit and then the barcode of its destination bin: the bin confirms the put-away.` ) ).
 
   ENDMETHOD.
 
   METHOD form_pallet_label.
-    DATA temp42 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp43 LIKE LINE OF temp42.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Pallet label`.
@@ -2742,151 +2088,122 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     " top, what is on the pallet in words, the same as barcodes - the SSCC
     " lowest. A5 is 148 x 210 mm. Left and right of every barcode ten of its
     " modules stay free, or a scanner does not find where it begins
-    CLEAR temp42.
-    CLEAR temp43.
-    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
-    temp43-name = `Frame`.
-    temp43-x = 6.
-    temp43-y = 6.
-    temp43-w = 136.
-    temp43-h = 198.
-    temp43-size = 1.
-    INSERT temp43 INTO TABLE temp42.
-    CLEAR temp43.
-    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-image.
-    temp43-name = `Logo`.
-    temp43-x = 10.
-    temp43-y = 10.
-    temp43-w = 16.
-    temp43-h = 16.
-    temp43-image = logo( ).
-    INSERT temp43 INTO TABLE temp42.
-    CLEAR temp43.
-    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp43-name = `From`.
-    temp43-x = 30.
-    temp43-y = 10.
-    temp43-w = 44.
-    temp43-h = 22.
-    temp43-font = `Helvetica`.
-    temp43-size = 8.
-    temp43-align = `L`.
-    temp43-text = |FROM\n\{SENDER-NAME\}\n\{SENDER-STREET\}\n\{SENDER-CITY\}|.
-    INSERT temp43 INTO TABLE temp42.
-    CLEAR temp43.
-    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp43-name = `To`.
-    temp43-x = 78.
-    temp43-y = 10.
-    temp43-w = 60.
-    temp43-h = 26.
-    temp43-font = `Helvetica-Bold`.
-    temp43-size = 11.
-    temp43-align = `L`.
-    temp43-text = |TO\n\{SHIP_TO-NAME\}\n\{SHIP_TO-STREET\}\n\{SHIP_TO-CITY\}|.
-    INSERT temp43 INTO TABLE temp42.
-    CLEAR temp43.
-    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    temp43-name = `Below the parties`.
-    temp43-x = 6.
-    temp43-y = 40.
-    temp43-w = 136.
-    INSERT temp43 INTO TABLE temp42.
-    CLEAR temp43.
-    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp43-name = `SSCC`.
-    temp43-x = 10.
-    temp43-y = 44.
-    temp43-w = 128.
-    temp43-h = 14.
-    temp43-font = `Helvetica`.
-    temp43-size = 8.
-    temp43-align = `L`.
-    temp43-text = |SSCC\n\{SSCC\}|.
-    INSERT temp43 INTO TABLE temp42.
-    CLEAR temp43.
-    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp43-name = `Content`.
-    temp43-x = 10.
-    temp43-y = 58.
-    temp43-w = 128.
-    temp43-h = 6.
-    temp43-font = `Helvetica-Bold`.
-    temp43-size = 12.
-    temp43-align = `L`.
-    temp43-text = `{CONTENT}`.
-    INSERT temp43 INTO TABLE temp42.
-    CLEAR temp43.
-    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp43-name = `Data`.
-    temp43-x = 10.
-    temp43-y = 66.
-    temp43-w = 62.
-    temp43-h = 22.
-    temp43-font = `Helvetica`.
-    temp43-size = 9.
-    temp43-align = `L`.
-    temp43-text = |GTIN \{GTIN\}\nCount \{COUNT\}\nBatch \{BATCH\}\nBest before \{BEST_BEFORE\}|.
-    INSERT temp43 INTO TABLE temp42.
-    CLEAR temp43.
-    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp43-name = `References`.
-    temp43-x = 76.
-    temp43-y = 66.
-    temp43-w = 62.
-    temp43-h = 22.
-    temp43-font = `Helvetica`.
-    temp43-size = 9.
-    temp43-align = `L`.
-    temp43-text = |Gross weight \{GROSS_WEIGHT\} kg\nDelivery \{DELIVERY\}\nOrder \{PURCHASE_ORDER\}|.
-    INSERT temp43 INTO TABLE temp42.
-    CLEAR temp43.
-    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    temp43-name = `Above the barcodes`.
-    temp43-x = 6.
-    temp43-y = 92.
-    temp43-w = 136.
-    INSERT temp43 INTO TABLE temp42.
-    CLEAR temp43.
-    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
-    temp43-name = `Content barcode`.
-    temp43-x = 14.
-    temp43-y = 98.
-    temp43-w = 120.
-    temp43-h = 26.
-    temp43-font = `Helvetica`.
-    temp43-size = 8.
-    temp43-text = `(02){GTIN}(37){COUNT}(10){BATCH}`.
-    INSERT temp43 INTO TABLE temp42.
-    CLEAR temp43.
-    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
-    temp43-name = `Order barcode`.
-    temp43-x = 14.
-    temp43-y = 130.
-    temp43-w = 90.
-    temp43-h = 20.
-    temp43-font = `Helvetica`.
-    temp43-size = 8.
-    temp43-text = `(15){BEST_BEFORE}(400){PURCHASE_ORDER}`.
-    INSERT temp43 INTO TABLE temp42.
-    CLEAR temp43.
-    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
-    temp43-name = `SSCC barcode`.
-    temp43-x = 22.
-    temp43-y = 158.
-    temp43-w = 104.
-    temp43-h = 36.
-    temp43-font = `Helvetica-Bold`.
-    temp43-size = 10.
-    temp43-text = `(00){SSCC}`.
-    INSERT temp43 INTO TABLE temp42.
-    result-t_element = temp42.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+          name = `Frame`
+          x = 6
+          y = 6
+          w = 136
+          h = 198
+          size = 1 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+          name = `Logo`
+          x = 10
+          y = 10
+          w = 16
+          h = 16
+          image = logo( ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `From`
+          x = 30
+          y = 10
+          w = 44
+          h = 22
+          font = `Helvetica`
+          size = 8
+          align = `L`
+          text = |FROM\n\{SENDER-NAME\}\n\{SENDER-STREET\}\n\{SENDER-CITY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `To`
+          x = 78
+          y = 10
+          w = 60
+          h = 26
+          font = `Helvetica-Bold`
+          size = 11
+          align = `L`
+          text = |TO\n\{SHIP_TO-NAME\}\n\{SHIP_TO-STREET\}\n\{SHIP_TO-CITY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+          name = `Below the parties`
+          x = 6
+          y = 40
+          w = 136 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `SSCC`
+          x = 10
+          y = 44
+          w = 128
+          h = 14
+          font = `Helvetica`
+          size = 8
+          align = `L`
+          text = |SSCC\n\{SSCC\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Content`
+          x = 10
+          y = 58
+          w = 128
+          h = 6
+          font = `Helvetica-Bold`
+          size = 12
+          align = `L`
+          text = `{CONTENT}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Data`
+          x = 10
+          y = 66
+          w = 62
+          h = 22
+          font = `Helvetica`
+          size = 9
+          align = `L`
+          text = |GTIN \{GTIN\}\nCount \{COUNT\}\nBatch \{BATCH\}\nBest before \{BEST_BEFORE\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `References`
+          x = 76
+          y = 66
+          w = 62
+          h = 22
+          font = `Helvetica`
+          size = 9
+          align = `L`
+          text = |Gross weight \{GROSS_WEIGHT\} kg\nDelivery \{DELIVERY\}\nOrder \{PURCHASE_ORDER\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+          name = `Above the barcodes`
+          x = 6
+          y = 92
+          w = 136 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+          name = `Content barcode`
+          x = 14
+          y = 98
+          w = 120
+          h = 26
+          font = `Helvetica`
+          size = 8
+          text = `(02){GTIN}(37){COUNT}(10){BATCH}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+          name = `Order barcode`
+          x = 14
+          y = 130
+          w = 90
+          h = 20
+          font = `Helvetica`
+          size = 8
+          text = `(15){BEST_BEFORE}(400){PURCHASE_ORDER}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+          name = `SSCC barcode`
+          x = 22
+          y = 158
+          w = 104
+          h = 36
+          font = `Helvetica-Bold`
+          size = 10
+          text = `(00){SSCC}` ) ).
 
   ENDMETHOD.
 
   METHOD form_bin_label.
-    DATA temp44 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp45 LIKE LINE OF temp44.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Storage bin label`.
@@ -2900,98 +2217,81 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 
     " A5 landscape is 210 x 148 mm: the bin as large as it is read from the
     " aisle, and as the barcode the scanner reads from arm's length
-    CLEAR temp44.
-    CLEAR temp45.
-    temp45-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
-    temp45-name = `Frame`.
-    temp45-x = 8.
-    temp45-y = 8.
-    temp45-w = 194.
-    temp45-h = 132.
-    temp45-size = 2.
-    INSERT temp45 INTO TABLE temp44.
-    CLEAR temp45.
-    temp45-type = zabaputil_cl_util_pdf_form=>cs_type-image.
-    temp45-name = `Logo`.
-    temp45-x = 14.
-    temp45-y = 14.
-    temp45-w = 14.
-    temp45-h = 14.
-    temp45-image = logo( ).
-    INSERT temp45 INTO TABLE temp44.
-    CLEAR temp45.
-    temp45-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp45-name = `Warehouse`.
-    temp45-x = 32.
-    temp45-y = 17.
-    temp45-w = 164.
-    temp45-h = 6.
-    temp45-font = `Helvetica`.
-    temp45-size = 12.
-    temp45-align = `L`.
-    temp45-text = `Warehouse {WAREHOUSE} - storage type {STORAGE_TYPE}`.
-    INSERT temp45 INTO TABLE temp44.
-    CLEAR temp45.
-    temp45-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp45-name = `Bin`.
-    temp45-x = 14.
-    temp45-y = 34.
-    temp45-w = 182.
-    temp45-h = 20.
-    temp45-font = `Helvetica-Bold`.
-    temp45-size = 48.
-    temp45-align = `C`.
-    temp45-text = `{BIN}`.
-    INSERT temp45 INTO TABLE temp44.
-    CLEAR temp45.
-    temp45-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
-    temp45-name = `Bin barcode`.
-    temp45-x = 35.
-    temp45-y = 62.
-    temp45-w = 140.
-    temp45-h = 38.
-    temp45-font = `Helvetica`.
-    temp45-size = 10.
-    temp45-text = `{BIN}`.
-    INSERT temp45 INTO TABLE temp44.
-    CLEAR temp45.
-    temp45-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp45-name = `Place`.
-    temp45-x = 14.
-    temp45-y = 108.
-    temp45-w = 182.
-    temp45-h = 6.
-    temp45-font = `Helvetica-Bold`.
-    temp45-size = 13.
-    temp45-align = `C`.
-    temp45-text = `Aisle {AISLE}    Level {LEVEL}    Section {SECTION}`.
-    INSERT temp45 INTO TABLE temp44.
-    CLEAR temp45.
-    temp45-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp45-name = `Bin type`.
-    temp45-x = 14.
-    temp45-y = 118.
-    temp45-w = 182.
-    temp45-h = 5.
-    temp45-font = `Helvetica`.
-    temp45-size = 10.
-    temp45-align = `C`.
-    temp45-color = `666666`.
-    temp45-text = `Bin type {BIN_TYPE} - at most {MAX_WEIGHT} kg`.
-    INSERT temp45 INTO TABLE temp44.
-    CLEAR temp45.
-    temp45-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp45-name = `How to scan`.
-    temp45-x = 14.
-    temp45-y = 128.
-    temp45-w = 182.
-    temp45-h = 5.
-    temp45-font = `Helvetica`.
-    temp45-size = 9.
-    temp45-align = `C`.
-    temp45-text = `Scan the bin before you put away or pick.`.
-    INSERT temp45 INTO TABLE temp44.
-    result-t_element = temp44.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+          name = `Frame`
+          x = 8
+          y = 8
+          w = 194
+          h = 132
+          size = 2 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+          name = `Logo`
+          x = 14
+          y = 14
+          w = 14
+          h = 14
+          image = logo( ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Warehouse`
+          x = 32
+          y = 17
+          w = 164
+          h = 6
+          font = `Helvetica`
+          size = 12
+          align = `L`
+          text = `Warehouse {WAREHOUSE} - storage type {STORAGE_TYPE}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Bin`
+          x = 14
+          y = 34
+          w = 182
+          h = 20
+          font = `Helvetica-Bold`
+          size = 48
+          align = `C`
+          text = `{BIN}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+          name = `Bin barcode`
+          x = 35
+          y = 62
+          w = 140
+          h = 38
+          font = `Helvetica`
+          size = 10
+          text = `{BIN}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Place`
+          x = 14
+          y = 108
+          w = 182
+          h = 6
+          font = `Helvetica-Bold`
+          size = 13
+          align = `C`
+          text = `Aisle {AISLE}    Level {LEVEL}    Section {SECTION}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Bin type`
+          x = 14
+          y = 118
+          w = 182
+          h = 5
+          font = `Helvetica`
+          size = 10
+          align = `C`
+          color = `666666`
+          text = `Bin type {BIN_TYPE} - at most {MAX_WEIGHT} kg` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `How to scan`
+          x = 14
+          y = 128
+          w = 182
+          h = 5
+          font = `Helvetica`
+          size = 9
+          align = `C`
+          text = `Scan the bin before you put away or pick.` ) ).
 
   ENDMETHOD.
 
@@ -3159,11 +2459,6 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_invoice_totals.
-    DATA temp46 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp47 LIKE LINE OF temp46.
-    DATA temp40 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
-    DATA temp41 LIKE LINE OF temp40.
-    DATA temp2 TYPE string_table.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Invoice`.
@@ -3172,148 +2467,88 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 
     " the header and footer areas of every page, the first one with the
     " logo and without the number it already shows in large
-    CLEAR result-header_area.
-    result-header_area-left = `ACME Trading GmbH`.
-    result-header_area-center = `Invoice {VBELN}`.
-    result-header_area-right = `{FKDAT:date}`.
-    CLEAR result-footer_area.
-    result-footer_area-left = |ACME Trading GmbH\nWalldorf|.
-    result-footer_area-center = |IBAN DE02 1203 0000 0000 2020 51\nBIC MARKDEF1120|.
-    result-footer_area-right = `Page {page} of {pages}`.
+    result-header_area = VALUE #( left   = `ACME Trading GmbH`
+                                  center = `Invoice {VBELN}`
+                                  right  = `{FKDAT:date}` ).
+    result-footer_area = VALUE #( left   = |ACME Trading GmbH\nWalldorf|
+                                  center = |IBAN DE02 1203 0000 0000 2020 51\nBIC MARKDEF1120|
+                                  right  = `Page {page} of {pages}` ).
     result-first_page = abap_true.
-    CLEAR result-header_first.
-    result-header_first-image = logo( ).
-    result-header_first-image_align = `R`.
-    result-header_first-image_h = 14.
+    result-header_first = VALUE #( image       = logo( )
+                                   image_align = `R`
+                                   image_h     = 14 ).
     result-footer_first = result-footer_area.
 
-    CLEAR temp46.
-    CLEAR temp47.
-    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp47-name = `Payer`.
-    temp47-font = `Helvetica`.
-    temp47-size = 10.
-    temp47-align = `L`.
-    temp47-text = |\{PAYER-NAME\}\n\{PAYER-STREET\}\n\{PAYER-POSTCODE\} \{PAYER-CITY\}|.
-    INSERT temp47 INTO TABLE temp46.
-    CLEAR temp47.
-    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp47-h = 10.
-    INSERT temp47 INTO TABLE temp46.
-    CLEAR temp47.
-    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp47-name = `Headline`.
-    temp47-bookmark = 1.
-    temp47-font = `Helvetica-Bold`.
-    temp47-size = 16.
-    temp47-align = `L`.
-    temp47-text = `Invoice {VBELN}`.
-    INSERT temp47 INTO TABLE temp46.
-    CLEAR temp47.
-    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp47-name = `Dates`.
-    temp47-font = `Helvetica`.
-    temp47-size = 9.
-    temp47-align = `L`.
-    temp47-text = `Billing date {FKDAT:date} - payer {KUNRG} - due {ZFBDT:date}`.
-    INSERT temp47 INTO TABLE temp46.
-    CLEAR temp47.
-    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp47-h = 4.
-    INSERT temp47 INTO TABLE temp46.
-    CLEAR temp47.
-    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-table.
-    temp47-name = `Items`.
-    temp47-source = `T_ITEMS`.
-    temp47-font = `Helvetica`.
-    temp47-size = 9.
-    CLEAR temp40.
-    temp41-name = `AUBEL`.
-    temp41-title = `Order`.
-    temp41-width = 25.
-    temp41-align = `L`.
-    INSERT temp41 INTO TABLE temp40.
-    temp41-name = `POSNR`.
-    temp41-title = `Item`.
-    temp41-width = 12.
-    temp41-align = `R`.
-    INSERT temp41 INTO TABLE temp40.
-    temp41-name = `ARKTX`.
-    temp41-title = `Description`.
-    temp41-width = 0.
-    temp41-align = `L`.
-    INSERT temp41 INTO TABLE temp40.
-    temp41-name = `FKIMG`.
-    temp41-title = `Quantity`.
-    temp41-width = 20.
-    temp41-align = `R`.
-    INSERT temp41 INTO TABLE temp40.
-    temp41-name = `VRKME`.
-    temp41-title = `Unit`.
-    temp41-width = 18.
-    temp41-align = `L`.
-    INSERT temp41 INTO TABLE temp40.
-    temp41-name = `NETWR`.
-    temp41-title = `Net value`.
-    temp41-width = 28.
-    temp41-align = `R`.
-    INSERT temp41 INTO TABLE temp40.
-    temp47-t_column = temp40.
-    CLEAR temp47-options.
-    CLEAR temp2.
-    INSERT `NETWR` INTO TABLE temp2.
-    temp47-options-t_sum = temp2.
-    temp47-options-group = `AUBEL`.
-    temp47-options-subtotal_text = `Order total`.
-    temp47-options-total_text = `Net total`.
-    temp47-options-carry = abap_true.
-    temp47-options-zebra = `F4F7FB`.
-    temp47-options-border = `ROWS`.
-    INSERT temp47 INTO TABLE temp46.
-    CLEAR temp47.
-    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp47-h = 4.
-    INSERT temp47 INTO TABLE temp46.
-    CLEAR temp47.
-    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp47-name = `Totals`.
-    temp47-font = `Helvetica`.
-    temp47-size = 10.
-    temp47-align = `R`.
-    temp47-text = |Net \{NETWR:amount:WAERK\}\nVAT \{MWSBK:amount:WAERK\}\n| &&
-|<b>Total \{GROSS:amount:WAERK\}</b>|.
-    temp47-markup = abap_true.
-    INSERT temp47 INTO TABLE temp46.
-    CLEAR temp47.
-    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp47-name = `Discount`.
-    temp47-condition = `DISCOUNT`.
-    temp47-font = `Helvetica-Oblique`.
-    temp47-size = 9.
-    temp47-align = `R`.
-    temp47-text = `{DISCOUNT}`.
-    INSERT temp47 INTO TABLE temp46.
-    CLEAR temp47.
-    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp47-h = 6.
-    INSERT temp47 INTO TABLE temp46.
-    CLEAR temp47.
-    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp47-name = `Terms`.
-    temp47-font = `Helvetica`.
-    temp47-size = 9.
-    temp47-align = `J`.
-    temp47-text = |Payable without deduction by \{ZFBDT:date\}. For an electronic invoice (ZUGFeRD / | &&
-|Factur-X) switch the form to PDF/A, give it a font - and attach the XML of the | &&
-|invoice as the export of the editor shows.|.
-    INSERT temp47 INTO TABLE temp46.
-    result-t_element = temp46.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Payer`
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = |\{PAYER-NAME\}\n\{PAYER-STREET\}\n\{PAYER-POSTCODE\} \{PAYER-CITY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 10 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Headline`
+          bookmark = 1
+          font = `Helvetica-Bold`
+          size = 16
+          align = `L`
+          text = `Invoice {VBELN}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Dates`
+          font = `Helvetica`
+          size = 9
+          align = `L`
+          text = `Billing date {FKDAT:date} - payer {KUNRG} - due {ZFBDT:date}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+          name = `Items`
+          source = `T_ITEMS`
+          font = `Helvetica`
+          size = 9
+          t_column = VALUE #(
+                         ( name = `AUBEL` title = `Order` width = 25 align = `L` )
+                         ( name = `POSNR` title = `Item` width = 12 align = `R` )
+                         ( name = `ARKTX` title = `Description` width = 0 align = `L` )
+                         ( name = `FKIMG` title = `Quantity` width = 20 align = `R` )
+                         ( name = `VRKME` title = `Unit` width = 18 align = `L` )
+                         ( name = `NETWR` title = `Net value` width = 28 align = `R` ) )
+          options = VALUE #( t_sum = VALUE #( ( `NETWR` ) )
+                             group = `AUBEL`
+                             subtotal_text = `Order total`
+                             total_text = `Net total`
+                             carry = abap_true
+                             zebra = `F4F7FB`
+                             border = `ROWS` ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Totals`
+          font = `Helvetica`
+          size = 10
+          align = `R`
+          text = |Net \{NETWR:amount:WAERK\}\nVAT \{MWSBK:amount:WAERK\}\n| &&
+                 |<b>Total \{GROSS:amount:WAERK\}</b>|
+          markup = abap_true )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Discount`
+          condition = `DISCOUNT`
+          font = `Helvetica-Oblique`
+          size = 9
+          align = `R`
+          text = `{DISCOUNT}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 6 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Terms`
+          font = `Helvetica`
+          size = 9
+          align = `J`
+          text = |Payable without deduction by \{ZFBDT:date\}. For an electronic invoice (ZUGFeRD / | &&
+                 |Factur-X) switch the form to PDF/A, give it a font - and attach the XML of the | &&
+                 |invoice as the export of the editor shows.| ) ).
 
   ENDMETHOD.
 
   METHOD form_shipping_label.
-    DATA temp48 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp49 LIKE LINE OF temp48.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Parcel label`.
@@ -3326,301 +2561,220 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 
     " A5 is 148 x 210 mm: the parties, the routing large and as Data Matrix,
     " the tracking number as Code 128 and as a QR code to open in a phone
-    CLEAR temp48.
-    CLEAR temp49.
-    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
-    temp49-name = `Frame`.
-    temp49-x = 6.
-    temp49-y = 6.
-    temp49-w = 136.
-    temp49-h = 198.
-    temp49-size = 1.
-    temp49-radius = 4.
-    INSERT temp49 INTO TABLE temp48.
-    CLEAR temp49.
-    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-image.
-    temp49-name = `Logo`.
-    temp49-x = 10.
-    temp49-y = 10.
-    temp49-w = 14.
-    temp49-h = 14.
-    temp49-image = logo( ).
-    INSERT temp49 INTO TABLE temp48.
-    CLEAR temp49.
-    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp49-name = `Sender`.
-    temp49-x = 28.
-    temp49-y = 10.
-    temp49-w = 70.
-    temp49-h = 16.
-    temp49-font = `Helvetica`.
-    temp49-size = 7.
-    temp49-align = `L`.
-    temp49-text = |\{SENDER-NAME\}\n\{SENDER-STREET\}\n\{SENDER-POSTCODE\} \{SENDER-CITY\}|.
-    INSERT temp49 INTO TABLE temp48.
-    CLEAR temp49.
-    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp49-name = `Parcel`.
-    temp49-x = 100.
-    temp49-y = 10.
-    temp49-w = 38.
-    temp49-h = 14.
-    temp49-font = `Helvetica-Bold`.
-    temp49-size = 12.
-    temp49-align = `R`.
-    temp49-text = |\{PARCEL_NO\} / \{PARCELS\}\n\{WEIGHT:number:1\} kg|.
-    INSERT temp49 INTO TABLE temp48.
-    CLEAR temp49.
-    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    temp49-name = `Below the sender`.
-    temp49-x = 6.
-    temp49-y = 30.
-    temp49-w = 136.
-    INSERT temp49 INTO TABLE temp48.
-    CLEAR temp49.
-    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp49-name = `Ship-to`.
-    temp49-x = 12.
-    temp49-y = 36.
-    temp49-w = 86.
-    temp49-h = 34.
-    temp49-font = `Helvetica-Bold`.
-    temp49-size = 13.
-    temp49-align = `L`.
-    temp49-text = |\{SHIP_TO-NAME\}\n\{SHIP_TO-STREET\}\n\{SHIP_TO-POSTCODE\} \{SHIP_TO-CITY\}\n\{SHIP_TO-COUNTRY\}|.
-    INSERT temp49 INTO TABLE temp48.
-    CLEAR temp49.
-    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
-    temp49-name = `Routing`.
-    temp49-symbology = `DATAMATRIX`.
-    temp49-x = 104.
-    temp49-y = 36.
-    temp49-w = 32.
-    temp49-h = 32.
-    temp49-text = `{ROUTING}`.
-    INSERT temp49 INTO TABLE temp48.
-    CLEAR temp49.
-    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp49-name = `Routing code`.
-    temp49-x = 12.
-    temp49-y = 74.
-    temp49-w = 124.
-    temp49-h = 12.
-    temp49-font = `Helvetica-Bold`.
-    temp49-size = 22.
-    temp49-align = `L`.
-    temp49-text = `{ROUTING}`.
-    INSERT temp49 INTO TABLE temp48.
-    CLEAR temp49.
-    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    temp49-name = `Above the tracking`.
-    temp49-x = 6.
-    temp49-y = 90.
-    temp49-w = 136.
-    INSERT temp49 INTO TABLE temp48.
-    CLEAR temp49.
-    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
-    temp49-name = `Tracking barcode`.
-    temp49-x = 14.
-    temp49-y = 96.
-    temp49-w = 120.
-    temp49-h = 30.
-    temp49-font = `Helvetica`.
-    temp49-size = 9.
-    temp49-text = `{TRACKING_NO}`.
-    INSERT temp49 INTO TABLE temp48.
-    CLEAR temp49.
-    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
-    temp49-name = `Tracking QR code`.
-    temp49-symbology = `QR`.
-    temp49-x = 14.
-    temp49-y = 136.
-    temp49-w = 34.
-    temp49-h = 34.
-    temp49-text = `{TRACKING_URL}`.
-    INSERT temp49 INTO TABLE temp48.
-    CLEAR temp49.
-    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp49-name = `Tracking`.
-    temp49-x = 54.
-    temp49-y = 138.
-    temp49-w = 84.
-    temp49-h = 22.
-    temp49-font = `Helvetica`.
-    temp49-size = 8.
-    temp49-align = `L`.
-    temp49-text = |Track the parcel:\n\{TRACKING_URL\}\nDelivery \{DELIVERY\}|.
-    INSERT temp49 INTO TABLE temp48.
-    CLEAR temp49.
-    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
-    temp49-name = `Article`.
-    temp49-symbology = `EAN13`.
-    temp49-x = 54.
-    temp49-y = 162.
-    temp49-w = 50.
-    temp49-h = 20.
-    temp49-font = `Helvetica`.
-    temp49-size = 8.
-    temp49-text = `{EAN}`.
-    INSERT temp49 INTO TABLE temp48.
-    CLEAR temp49.
-    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp49-name = `Fragile`.
-    temp49-condition = `FRAGILE`.
-    temp49-x = 112.
-    temp49-y = 196.
-    temp49-w = 60.
-    temp49-h = 10.
-    temp49-font = `Helvetica-Bold`.
-    temp49-size = 16.
-    temp49-align = `L`.
-    temp49-color = `C00000`.
-    temp49-angle = 90.
-    temp49-opacity = `0.8`.
-    temp49-text = `FRAGILE`.
-    INSERT temp49 INTO TABLE temp48.
-    result-t_element = temp48.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+          name = `Frame`
+          x = 6
+          y = 6
+          w = 136
+          h = 198
+          size = 1
+          radius = 4 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+          name = `Logo`
+          x = 10
+          y = 10
+          w = 14
+          h = 14
+          image = logo( ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Sender`
+          x = 28
+          y = 10
+          w = 70
+          h = 16
+          font = `Helvetica`
+          size = 7
+          align = `L`
+          text = |\{SENDER-NAME\}\n\{SENDER-STREET\}\n\{SENDER-POSTCODE\} \{SENDER-CITY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Parcel`
+          x = 100
+          y = 10
+          w = 38
+          h = 14
+          font = `Helvetica-Bold`
+          size = 12
+          align = `R`
+          text = |\{PARCEL_NO\} / \{PARCELS\}\n\{WEIGHT:number:1\} kg| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+          name = `Below the sender`
+          x = 6
+          y = 30
+          w = 136 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Ship-to`
+          x = 12
+          y = 36
+          w = 86
+          h = 34
+          font = `Helvetica-Bold`
+          size = 13
+          align = `L`
+          text = |\{SHIP_TO-NAME\}\n\{SHIP_TO-STREET\}\n\{SHIP_TO-POSTCODE\} \{SHIP_TO-CITY\}\n\{SHIP_TO-COUNTRY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+          name = `Routing`
+          symbology = `DATAMATRIX`
+          x = 104
+          y = 36
+          w = 32
+          h = 32
+          text = `{ROUTING}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Routing code`
+          x = 12
+          y = 74
+          w = 124
+          h = 12
+          font = `Helvetica-Bold`
+          size = 22
+          align = `L`
+          text = `{ROUTING}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+          name = `Above the tracking`
+          x = 6
+          y = 90
+          w = 136 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+          name = `Tracking barcode`
+          x = 14
+          y = 96
+          w = 120
+          h = 30
+          font = `Helvetica`
+          size = 9
+          text = `{TRACKING_NO}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+          name = `Tracking QR code`
+          symbology = `QR`
+          x = 14
+          y = 136
+          w = 34
+          h = 34
+          text = `{TRACKING_URL}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Tracking`
+          x = 54
+          y = 138
+          w = 84
+          h = 22
+          font = `Helvetica`
+          size = 8
+          align = `L`
+          text = |Track the parcel:\n\{TRACKING_URL\}\nDelivery \{DELIVERY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+          name = `Article`
+          symbology = `EAN13`
+          x = 54
+          y = 162
+          w = 50
+          h = 20
+          font = `Helvetica`
+          size = 8
+          text = `{EAN}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Fragile`
+          condition = `FRAGILE`
+          x = 112
+          y = 196
+          w = 60
+          h = 10
+          font = `Helvetica-Bold`
+          size = 16
+          align = `L`
+          color = `C00000`
+          angle = 90
+          opacity = `0.8`
+          text = `FRAGILE` ) ).
 
   ENDMETHOD.
 
   METHOD form_packing_list.
-    DATA temp50 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp51 LIKE LINE OF temp50.
-    DATA temp42 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
-    DATA temp43 LIKE LINE OF temp42.
-    DATA temp4 TYPE string_table.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Packing list`.
-    CLEAR result-footer_area.
-    result-footer_area-left = `Packing list {VBELN}`.
-    result-footer_area-right = `Page {page} of {pages}`.
+    result-footer_area = VALUE #( left  = `Packing list {VBELN}`
+                                  right = `Page {page} of {pages}` ).
     result-space_after = 1.
 
     " a block per package: its number, what is in it and its barcode -
     " then all packages in a table with the total weight
-    CLEAR temp50.
-    CLEAR temp51.
-    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-image.
-    temp51-name = `Logo`.
-    temp51-fixed = abap_true.
-    temp51-x = 170.
-    temp51-y = 12.
-    temp51-w = 20.
-    temp51-h = 20.
-    temp51-image = logo( ).
-    INSERT temp51 INTO TABLE temp50.
-    CLEAR temp51.
-    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp51-name = `Headline`.
-    temp51-bookmark = 1.
-    temp51-font = `Helvetica-Bold`.
-    temp51-size = 16.
-    temp51-align = `L`.
-    temp51-text = `Packing list {VBELN}`.
-    INSERT temp51 INTO TABLE temp50.
-    CLEAR temp51.
-    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp51-name = `Delivery`.
-    temp51-font = `Helvetica`.
-    temp51-size = 9.
-    temp51-align = `L`.
-    temp51-text = `Delivery date {LFDAT:date} - ship to {SHIP_TO}`.
-    INSERT temp51 INTO TABLE temp50.
-    CLEAR temp51.
-    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp51-h = 4.
-    INSERT temp51 INTO TABLE temp50.
-    CLEAR temp51.
-    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-repeat.
-    temp51-name = `Package`.
-    temp51-source = `T_PACKAGES`.
-    INSERT temp51 INTO TABLE temp50.
-    CLEAR temp51.
-    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp51-name = `Package number`.
-    temp51-block = `Package`.
-    temp51-font = `Helvetica-Bold`.
-    temp51-size = 11.
-    temp51-align = `L`.
-    temp51-text = `Package {EXIDV} - {VHILM}`.
-    INSERT temp51 INTO TABLE temp50.
-    CLEAR temp51.
-    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp51-name = `Package content`.
-    temp51-block = `Package`.
-    temp51-font = `Helvetica`.
-    temp51-size = 9.
-    temp51-align = `L`.
-    temp51-text = `{CONTENT}, {BRGEW:number:1} kg, {DIMENSIONS}`.
-    INSERT temp51 INTO TABLE temp50.
-    CLEAR temp51.
-    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
-    temp51-name = `Package barcode`.
-    temp51-block = `Package`.
-    temp51-w = 60.
-    temp51-h = 10.
-    temp51-font = `Helvetica`.
-    temp51-size = 7.
-    temp51-text = `{EXIDV}`.
-    INSERT temp51 INTO TABLE temp50.
-    CLEAR temp51.
-    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp51-name = `Between packages`.
-    temp51-block = `Package`.
-    temp51-h = 3.
-    INSERT temp51 INTO TABLE temp50.
-    CLEAR temp51.
-    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp51-name = `Overview`.
-    temp51-font = `Helvetica-Bold`.
-    temp51-size = 11.
-    temp51-align = `L`.
-    temp51-text = `All packages`.
-    INSERT temp51 INTO TABLE temp50.
-    CLEAR temp51.
-    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-table.
-    temp51-name = `Packages`.
-    temp51-source = `T_PACKAGES`.
-    temp51-font = `Helvetica`.
-    temp51-size = 9.
-    CLEAR temp42.
-    temp43-name = `EXIDV`.
-    temp43-title = `Package`.
-    temp43-width = 40.
-    temp43-align = `L`.
-    INSERT temp43 INTO TABLE temp42.
-    temp43-name = `VHILM`.
-    temp43-title = `Packaging`.
-    temp43-width = 30.
-    temp43-align = `L`.
-    INSERT temp43 INTO TABLE temp42.
-    temp43-name = `CONTENT`.
-    temp43-title = `Content`.
-    temp43-width = 0.
-    temp43-align = `L`.
-    INSERT temp43 INTO TABLE temp42.
-    temp43-name = `BRGEW`.
-    temp43-title = `Weight kg`.
-    temp43-width = 25.
-    temp43-align = `R`.
-    INSERT temp43 INTO TABLE temp42.
-    temp51-t_column = temp42.
-    CLEAR temp51-options.
-    CLEAR temp4.
-    INSERT `BRGEW` INTO TABLE temp4.
-    temp51-options-t_sum = temp4.
-    temp51-options-total_text = `Total weight`.
-    temp51-options-border = `ROWS`.
-    temp51-options-zebra = `F2F2F2`.
-    INSERT temp51 INTO TABLE temp50.
-    result-t_element = temp50.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+          name = `Logo`
+          fixed = abap_true
+          x = 170
+          y = 12
+          w = 20
+          h = 20
+          image = logo( ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Headline`
+          bookmark = 1
+          font = `Helvetica-Bold`
+          size = 16
+          align = `L`
+          text = `Packing list {VBELN}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Delivery`
+          font = `Helvetica`
+          size = 9
+          align = `L`
+          text = `Delivery date {LFDAT:date} - ship to {SHIP_TO}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-repeat
+          name = `Package`
+          source = `T_PACKAGES` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Package number`
+          block = `Package`
+          font = `Helvetica-Bold`
+          size = 11
+          align = `L`
+          text = `Package {EXIDV} - {VHILM}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Package content`
+          block = `Package`
+          font = `Helvetica`
+          size = 9
+          align = `L`
+          text = `{CONTENT}, {BRGEW:number:1} kg, {DIMENSIONS}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+          name = `Package barcode`
+          block = `Package`
+          w = 60
+          h = 10
+          font = `Helvetica`
+          size = 7
+          text = `{EXIDV}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer
+          name = `Between packages`
+          block = `Package`
+          h = 3 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Overview`
+          font = `Helvetica-Bold`
+          size = 11
+          align = `L`
+          text = `All packages` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+          name = `Packages`
+          source = `T_PACKAGES`
+          font = `Helvetica`
+          size = 9
+          t_column = VALUE #(
+                         ( name = `EXIDV` title = `Package` width = 40 align = `L` )
+                         ( name = `VHILM` title = `Packaging` width = 30 align = `L` )
+                         ( name = `CONTENT` title = `Content` width = 0 align = `L` )
+                         ( name = `BRGEW` title = `Weight kg` width = 25 align = `R` ) )
+          options = VALUE #( t_sum = VALUE #( ( `BRGEW` ) )
+                             total_text = `Total weight`
+                             border = `ROWS`
+                             zebra = `F2F2F2` ) ) ).
 
   ENDMETHOD.
 
   METHOD form_letterhead.
-    DATA temp52 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp53 LIKE LINE OF temp52.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Letter`.
@@ -3633,158 +2787,125 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     result-space_after = 2.
     result-keep_lines = 2.
 
-    CLEAR temp52.
-    CLEAR temp53.
-    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp53-name = `Recipient`.
-    temp53-font = `Helvetica`.
-    temp53-size = 10.
-    temp53-align = `L`.
-    temp53-text = |\{RECIPIENT-NAME\}\n\{RECIPIENT-STREET\}\n\{RECIPIENT-POSTCODE\} \{RECIPIENT-CITY\}|.
-    INSERT temp53 INTO TABLE temp52.
-    CLEAR temp53.
-    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
-    temp53-h = 12.
-    INSERT temp53 INTO TABLE temp52.
-    CLEAR temp53.
-    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp53-name = `Date`.
-    temp53-font = `Helvetica`.
-    temp53-size = 10.
-    temp53-align = `R`.
-    temp53-text = `Walldorf, {LETTER_DATE:date}`.
-    INSERT temp53 INTO TABLE temp52.
-    CLEAR temp53.
-    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp53-name = `Subject`.
-    temp53-bookmark = 1.
-    temp53-font = `Helvetica-Bold`.
-    temp53-size = 11.
-    temp53-align = `L`.
-    temp53-text = `{SUBJECT}`.
-    INSERT temp53 INTO TABLE temp52.
-    CLEAR temp53.
-    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp53-name = `Salutation`.
-    temp53-font = `Helvetica`.
-    temp53-size = 10.
-    temp53-align = `L`.
-    temp53-text = `{SALUTATION},`.
-    INSERT temp53 INTO TABLE temp52.
-    CLEAR temp53.
-    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp53-name = `Body`.
-    temp53-markup = abap_true.
-    temp53-font = `Helvetica`.
-    temp53-size = 10.
-    temp53-align = `J`.
-    temp53-text = |thank you for renewing contract <b>\{CONTRACT\}</b>. The new terms apply from the | &&
-|first day of the coming month; everything else stays as agreed. Please find the | &&
-|conditions attached and send us a signed copy within <i>fourteen days</i>.|.
-    INSERT temp53 INTO TABLE temp52.
-    CLEAR temp53.
-    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp53-name = `Note`.
-    temp53-markup = abap_true.
-    temp53-font = `Helvetica`.
-    temp53-size = 10.
-    temp53-align = `J`.
-    temp53-text = |Should anything be unclear, <color=0A6ED1>our service team</color> is there for | &&
-|you on weekdays from eight to six. We look forward to working with you.|.
-    INSERT temp53 INTO TABLE temp52.
-    CLEAR temp53.
-    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp53-name = `Closing`.
-    temp53-font = `Helvetica`.
-    temp53-size = 10.
-    temp53-align = `L`.
-    temp53-text = |Kind regards\n\n\{SIGNATURE\}|.
-    INSERT temp53 INTO TABLE temp52.
-    CLEAR temp53.
-    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp53-name = `Copy stamp`.
-    temp53-condition = `COPY`.
-    temp53-fixed = abap_true.
-    temp53-x = 60.
-    temp53-y = 200.
-    temp53-w = 120.
-    temp53-h = 30.
-    temp53-font = `Helvetica-Bold`.
-    temp53-size = 60.
-    temp53-color = `C8C8C8`.
-    temp53-angle = 35.
-    temp53-opacity = `0.5`.
-    temp53-align = `L`.
-    temp53-text = `COPY`.
-    INSERT temp53 INTO TABLE temp52.
-    result-t_element = temp52.
+    result-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Recipient`
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = |\{RECIPIENT-NAME\}\n\{RECIPIENT-STREET\}\n\{RECIPIENT-POSTCODE\} \{RECIPIENT-CITY\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 12 )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Date`
+          font = `Helvetica`
+          size = 10
+          align = `R`
+          text = `Walldorf, {LETTER_DATE:date}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Subject`
+          bookmark = 1
+          font = `Helvetica-Bold`
+          size = 11
+          align = `L`
+          text = `{SUBJECT}` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Salutation`
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = `{SALUTATION},` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Body`
+          markup = abap_true
+          font = `Helvetica`
+          size = 10
+          align = `J`
+          text = |thank you for renewing contract <b>\{CONTRACT\}</b>. The new terms apply from the | &&
+                 |first day of the coming month; everything else stays as agreed. Please find the | &&
+                 |conditions attached and send us a signed copy within <i>fourteen days</i>.| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Note`
+          markup = abap_true
+          font = `Helvetica`
+          size = 10
+          align = `J`
+          text = |Should anything be unclear, <color=0A6ED1>our service team</color> is there for | &&
+                 |you on weekdays from eight to six. We look forward to working with you.| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Closing`
+          font = `Helvetica`
+          size = 10
+          align = `L`
+          text = |Kind regards\n\n\{SIGNATURE\}| )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Copy stamp`
+          condition = `COPY`
+          fixed = abap_true
+          x = 60
+          y = 200
+          w = 120
+          h = 30
+          font = `Helvetica-Bold`
+          size = 60
+          color = `C8C8C8`
+          angle = 35
+          opacity = `0.5`
+          align = `L`
+          text = `COPY` ) ).
 
   ENDMETHOD.
 
   METHOD letterhead_paper.
 
     DATA ls_paper TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
-    DATA temp54 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
-    DATA temp55 LIKE LINE OF temp54.
 
     ls_paper = zabaputil_cl_util_pdf_form=>new_form( ).
     ls_paper-absolute = abap_true.
-    CLEAR temp54.
-    CLEAR temp55.
-    temp55-type = zabaputil_cl_util_pdf_form=>cs_type-image.
-    temp55-name = `Logo`.
-    temp55-x = 170.
-    temp55-y = 12.
-    temp55-w = 22.
-    temp55-h = 22.
-    temp55-image = logo( ).
-    INSERT temp55 INTO TABLE temp54.
-    CLEAR temp55.
-    temp55-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp55-name = `Company`.
-    temp55-x = 25.
-    temp55-y = 14.
-    temp55-w = 120.
-    temp55-h = 8.
-    temp55-font = `Helvetica-Bold`.
-    temp55-size = 14.
-    temp55-color = `0A6ED1`.
-    temp55-text = `ACME Trading GmbH`.
-    INSERT temp55 INTO TABLE temp54.
-    CLEAR temp55.
-    temp55-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp55-name = `Address`.
-    temp55-x = 25.
-    temp55-y = 23.
-    temp55-w = 140.
-    temp55-h = 5.
-    temp55-font = `Helvetica`.
-    temp55-size = 8.
-    temp55-color = `666666`.
-    temp55-text = `Hauptstrasse 1 - 69190 Walldorf - +49 6227 000000 - www.example.com`.
-    INSERT temp55 INTO TABLE temp54.
-    CLEAR temp55.
-    temp55-type = zabaputil_cl_util_pdf_form=>cs_type-line.
-    temp55-name = `Rule`.
-    temp55-x = 25.
-    temp55-y = 32.
-    temp55-w = 140.
-    temp55-size = 1.
-    temp55-color = `0A6ED1`.
-    INSERT temp55 INTO TABLE temp54.
-    CLEAR temp55.
-    temp55-type = zabaputil_cl_util_pdf_form=>cs_type-text.
-    temp55-name = `Bank`.
-    temp55-x = 25.
-    temp55-y = 280.
-    temp55-w = 160.
-    temp55-h = 5.
-    temp55-font = `Helvetica`.
-    temp55-size = 7.
-    temp55-color = `666666`.
-    temp55-text = `Managing director: A. Example - Register court Mannheim HRB 000000 - IBAN DE02 1203 0000 0000 2020 51`.
-    INSERT temp55 INTO TABLE temp54.
-    ls_paper-t_element = temp54.
+    ls_paper-t_element = VALUE #(
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+          name = `Logo`
+          x = 170
+          y = 12
+          w = 22
+          h = 22
+          image = logo( ) )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Company`
+          x = 25
+          y = 14
+          w = 120
+          h = 8
+          font = `Helvetica-Bold`
+          size = 14
+          color = `0A6ED1`
+          text = `ACME Trading GmbH` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Address`
+          x = 25
+          y = 23
+          w = 140
+          h = 5
+          font = `Helvetica`
+          size = 8
+          color = `666666`
+          text = `Hauptstrasse 1 - 69190 Walldorf - +49 6227 000000 - www.example.com` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+          name = `Rule`
+          x = 25
+          y = 32
+          w = 140
+          size = 1
+          color = `0A6ED1` )
+        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+          name = `Bank`
+          x = 25
+          y = 280
+          w = 160
+          h = 5
+          font = `Helvetica`
+          size = 7
+          color = `666666`
+          text = `Managing director: A. Example - Register court Mannheim HRB 000000 - IBAN DE02 1203 0000 0000 2020 51` ) ).
     result = zabaputil_cl_util_pdf_form=>render( ls_paper ).
 
   ENDMETHOD.
