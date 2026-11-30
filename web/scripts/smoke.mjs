@@ -29,7 +29,7 @@ try {
     if (response.status() >= 400) problems.push(`HTTP ${response.status()} ${response.url()}`);
   });
 
-  await page.goto(`http://localhost:${PORT}/pdf-forms/`, {waitUntil: "load", timeout: 120000});
+  await page.goto(`http://localhost:${PORT}/app-pdf-forms/`, {waitUntil: "load", timeout: 120000});
 
   // the page opens like a playground: the class of the form as source on
   // the left, its printout on the right

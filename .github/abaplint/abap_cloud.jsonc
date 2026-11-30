@@ -113,8 +113,7 @@
     "no_chained_assignment": true,
     "parser_bad_exceptions": true,
     "parser_missing_space": true,
-    // the 7.02 idiom: sy-tabix set back after a READ TABLE
-    "sy_modification": false,
+    "sy_modification": true,
     "try_without_catch": true,
     "uncaught_exception": {"exclude": []},
     "unnecessary_return": true,

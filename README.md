@@ -32,8 +32,6 @@ That is the whole form. The class needs a constructor without mandatory paramete
 attributes get their values for a print is up to the caller. `zabaputil_cl_util_pdf_demo` is a
 complete one, and the sample of the editor is its form.
 
-![Export: the form as an ABAP class](docs/code.png)
-
 **A class goes in, a class comes out.**
 
 1. **Start** from a sample, or `Import` the source of a class of your own - with its
@@ -144,8 +142,9 @@ of a form: write its class on the left, build the form, copy the class out.
 ```bash
 cd web
 npm ci
+node scripts/runtime.mjs   # abap2UI5 main at its pin, as node-runtime
 npm run build        # transpile + bundle into web/build
-npm run serve        # http://localhost:8081/pdf-forms/
+npm run serve        # http://localhost:8081/app-pdf-forms/
 npm test             # the browser smoke
 ```
 
