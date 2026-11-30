@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   downport:
-    if: github.repository == 'abap2UI5-addons/pdf-forms'
+    if: github.repository == 'abap2UI5-addons/app-pdf-forms'
     permissions:
       contents: write
     runs-on: ubuntu-latest
