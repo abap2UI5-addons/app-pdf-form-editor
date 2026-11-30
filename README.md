@@ -7,10 +7,6 @@ the engine that prints the forms, written in plain ABAP.
 
 ![The designer: a pallet label with its barcodes and a logo, drawn on a canvas](docs/designer.png)
 
-> **Status: a first version.** Nothing here has run on an SAP system yet - it is checked by the
-> lints for Standard ABAP, ABAP Cloud and the 7.02 downport, by unit tests in the transpiled
-> framework and in a headless browser. See [What is missing](#what-is-missing).
-
 ## What it does
 
 - **The editor** (`z2ui5_cl_pdf_editor`) works like a playground: on the left the class of the
