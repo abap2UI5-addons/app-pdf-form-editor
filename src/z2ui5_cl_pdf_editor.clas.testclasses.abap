@@ -73,6 +73,7 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS background_and_font       FOR TESTING RAISING cx_static_check.
     METHODS archive_and_e_invoice     FOR TESTING RAISING cx_static_check.
     METHODS canvas_symbology_and_block FOR TESTING RAISING cx_static_check.
+    METHODS column_barcode            FOR TESTING RAISING cx_static_check.
 
     "! The position of a field in the list of the data fields, 0 for none
     METHODS field_index
@@ -126,6 +127,49 @@ CLASS ltcl_editor IMPLEMENTATION.
         RETURN.
       ENDIF.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD column_barcode.
+    DATA lt_arg     TYPE string_table.
+    DATA lv_table   TYPE i.
+    DATA lv_columns TYPE string.
+    DATA ls_form    TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_element TYPE z2ui5_cl_utk_pdf_form=>ty_s_element.
+    DATA ls_column  TYPE z2ui5_cl_utk_pdf_form=>ty_s_column.
+
+    INSERT `DELIVERY_CANVAS` INTO TABLE lt_arg.
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = lt_arg ).
+    lv_table = first_of( z2ui5_cl_utk_pdf_form=>cs_type-table ).
+    CLEAR lt_arg.
+    INSERT |{ lv_table - 1 }| INTO TABLE lt_arg.
+    mo_test->event( val   = `SELECT`
+                    t_arg = lt_arg ).
+    cl_abap_unit_assert=>assert_true( boolc( mo_test->view_xml( ) CS `{SYMBOLOGY}` ) ).
+
+    " the first column becomes a QR code of 12 mm
+    mo_test->set_model( path = `/MT_COLUMN/0/SYMBOLOGY`
+                        val  = `QR` ).
+    mo_test->set_model( path = `/MT_COLUMN/0/HEIGHT`
+                        val  = `12` ).
+    mo_test->event( `APPLY` ).
+    ls_form = form( ).
+    READ TABLE ls_form-t_element INDEX lv_table INTO ls_element.
+    READ TABLE ls_element-t_column INDEX 1 INTO ls_column.
+    cl_abap_unit_assert=>assert_equals( exp = `QR` act = ls_column-symbology ).
+    cl_abap_unit_assert=>assert_equals( exp = `12.00` act = |{ ls_column-height }| ).
+
+    " the canvas does not carry it: a row coming back keeps it
+    lv_columns = mo_test->model( |/MT_DESIGN/{ lv_table - 1 }/COLUMNS| ).
+    cl_abap_unit_assert=>assert_char_cp( exp = `*|*|*|*` act = lv_columns ).
+    mo_test->set_model( path = |/MT_DESIGN/{ lv_table - 1 }/COLUMNS|
+                        val  = lv_columns ).
+    mo_test->event( `DESIGN` ).
+    ls_form = form( ).
+    READ TABLE ls_form-t_element INDEX lv_table INTO ls_element.
+    READ TABLE ls_element-t_column INDEX 1 INTO ls_column.
+    cl_abap_unit_assert=>assert_equals( exp = `QR` act = ls_column-symbology ).
+    cl_abap_unit_assert=>assert_equals( exp = `12.00` act = |{ ls_column-height }| ).
   ENDMETHOD.
 
   METHOD starts_with_the_sample.

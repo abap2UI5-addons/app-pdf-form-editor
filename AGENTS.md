@@ -93,6 +93,10 @@ are the control's type (`ty_s_design` is `z2ui5_cl_cci_pdf_designer=>ty_s_elemen
   the same reason `edit_store` writes only the properties that differ from what was put on
   screen (`ms_edit_sent`) - otherwise the stale position in the property pane would put a
   dragged element back.
+- **A row carries a table's columns as `name|title|width|align`**, one line each - not the
+  barcode of a column (`symbology`, `height`). `design_columns` keeps those of the column at
+  the same place with the same name, so a drag on the canvas does not turn a barcode column
+  back into text.
 - **The abap2UI5 linter does not see the canvas**: `render( )` is a call into another class,
   which it does not follow. The canvas is checked by the browser smoke of `web/`.
 
