@@ -9,8 +9,10 @@
  * it was built against, and the transpile itself). This file
  *
  *   1. copies ../src to ./src - the transpiler reads every folder relative
- *      to the project, and the project is this folder - and the classes of
- *      custom-controls that serve PdfDesigner to ./src/cci
+ *      to the project, and the project is this folder - the classes of
+ *      custom-controls that serve PdfDesigner to ./src/cci, and the abap-util
+ *      copies of ui-toolkit the editor builds on (the PDF classes, the
+ *      context class) to ./src/utk
  *
  * The package is the one scripts/runtime.mjs packed from abap2UI5 main.
  *   2. checks out the two libraries at the commits the package records,
@@ -23,7 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {createRequire} from "node:module";
 import {fileURLToPath, pathToFileURL} from "node:url";
-import {checkout, CONTROL_CLASSES, PINS} from "../../scripts/upstream.mjs";
+import {checkout, CONTROL_CLASSES, PINS, toolkitClasses} from "../../scripts/upstream.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const RUNTIME = "@abap2ui5/node-runtime";
@@ -95,6 +97,14 @@ const CCI_STATIC = path.join(ROOT, "cci");
   fs.writeFileSync(path.join(CCI_STATIC, "lib", "pdfme.js"), text);
   console.log(`transpile: custom-controls @ ${PINS["custom-controls"].commit}: ${CONTROL_CLASSES.length + 2} classes, ` +
     `${libraries.length} library classes as empty ones, lib/pdfme.js ${(text.length / 1e6).toFixed(1)} MB next to the page`);
+}
+
+// The PDF classes, the context class and the exception are ui-toolkit's
+// copies of abap-util (its src/00), without their tests.
+{
+  const toolkit = toolkitClasses();
+  fs.cpSync(toolkit, path.join(ABAP, "utk"), {recursive: true});
+  console.log(`transpile: ui-toolkit @ ${PINS["ui-toolkit"].commit}: ${fs.readdirSync(toolkit).length} files of src/00`);
 }
 
 const require = createRequire(path.join(ROOT, "package.json"));
