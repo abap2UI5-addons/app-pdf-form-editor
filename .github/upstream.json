@@ -7,8 +7,8 @@
     "url": "https://github.com/abap2UI5-addons/custom-controls",
     "commit": "2b1de77a8d403cbca877a15e23751cfc1134c629"
   },
-  "ui-toolkit": {
-    "url": "https://github.com/abap2UI5-addons/ui-toolkit",
-    "commit": "9403fbddd8b72f72ed81c0b28d0434c2599a87e7"
+  "abap-pdf": {
+    "url": "https://github.com/abap-util/abap-pdf",
+    "commit": "4025914490dc838ca130a8696663d07501ebad6f"
   }
 }
