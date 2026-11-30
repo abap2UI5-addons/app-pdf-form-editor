@@ -236,8 +236,6 @@ What the editor is built on, what it is checked with, and the specifications it 
 
 ## What is missing
 
-- **No test on a real system** - activation on NetWeaver 7.02, Standard ABAP and ABAP Cloud is
-  the next step.
 - **No authorization check**: whoever can start an abap2UI5 app can open the editor. It reads
   and writes nothing of the system - no class is created, no table touched - but add the
   check your system needs at the top of `main` before it leaves a sandbox.
