@@ -146,7 +146,7 @@ of a form: write its class on the left, build the form, copy the class out.
 cd web
 npm ci
 npm run build        # transpile + bundle into web/build
-npm run serve        # http://localhost:8081/pdf-forms/
+npm run serve        # http://localhost:8081/app-pdf-forms/
 npm test             # the browser smoke
 ```
 
