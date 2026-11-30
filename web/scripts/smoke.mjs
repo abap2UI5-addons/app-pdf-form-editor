@@ -158,12 +158,12 @@ try {
   const imported = [
     "CLASS zcl_smoke DEFINITION PUBLIC.",
     "  PUBLIC SECTION.",
-    "    INTERFACES z2ui5_if_utk_pdf_data.",
+    "    INTERFACES zabaputil_if_util_pdf_data.",
     "    DATA order_id TYPE string.",
     "ENDCLASS.",
     "",
     "CLASS zcl_smoke IMPLEMENTATION.",
-    "  METHOD z2ui5_if_utk_pdf_data~get.",
+    "  METHOD zabaputil_if_util_pdf_data~get.",
     "  ENDMETHOD.",
     "ENDCLASS.",
   ].join("\n");

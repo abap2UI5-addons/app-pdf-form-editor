@@ -23,12 +23,11 @@
       "files": "/src/0[0-2]/**/*.*"
     },
     {
-      // abap2UI5-addons/ui-toolkit: the abap-util copies the editor runs on -
-      // the PDF classes (z2ui5_cl_utk_pdf*), the context class and the
-      // exception (z2ui5_cl_utk_util_context, z2ui5_cx_utk_util_error)
-      "url": "https://github.com/abap2UI5-addons/ui-toolkit",
-      "folder": "/ui-toolkit",
-      "files": "/src/00/**/*.*"
+      // abap-util/abap-pdf: the PDF classes (zabaputil_cl_util_pdf*) and their
+      // copies of the context class and the exception
+      "url": "https://github.com/abap-util/abap-pdf",
+      "folder": "/abap-pdf",
+      "files": "/src/**/*.*"
     },
     {
       // abap2UI5-addons/custom-controls: z2ui5_cl_cci and the builder of

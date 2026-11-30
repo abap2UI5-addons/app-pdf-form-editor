@@ -86,7 +86,7 @@ CLASS ltcl_editor DEFINITION FINAL
     "! The form the editor holds after the last roundtrip
     METHODS form
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
 
     "! The position of the first element of a type, 0 for none
     METHODS first_of
@@ -118,7 +118,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD first_of.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <element> LIKE LINE OF ls_form-t_element.
     ls_form = form( ).
     LOOP AT ls_form-t_element ASSIGNING <element>.
@@ -133,14 +133,14 @@ CLASS ltcl_editor IMPLEMENTATION.
     DATA lt_arg     TYPE string_table.
     DATA lv_table   TYPE i.
     DATA lv_columns TYPE string.
-    DATA ls_form    TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
-    DATA ls_element TYPE z2ui5_cl_utk_pdf_form=>ty_s_element.
-    DATA ls_column  TYPE z2ui5_cl_utk_pdf_form=>ty_s_column.
+    DATA ls_form    TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_element TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
+    DATA ls_column  TYPE zabaputil_cl_util_pdf_form=>ty_s_column.
 
     INSERT `DELIVERY_CANVAS` INTO TABLE lt_arg.
     mo_test->event( val   = `SAMPLE`
                     t_arg = lt_arg ).
-    lv_table = first_of( z2ui5_cl_utk_pdf_form=>cs_type-table ).
+    lv_table = first_of( zabaputil_cl_util_pdf_form=>cs_type-table ).
     CLEAR lt_arg.
     INSERT |{ lv_table - 1 }| INTO TABLE lt_arg.
     mo_test->event( val   = `SELECT`
@@ -173,7 +173,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD starts_with_the_sample.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA temp3 TYPE REF TO z2ui5_cl_pdf_editor.
     DATA lv_definition LIKE temp3->mv_definition.
     DATA lo_fresh TYPE REF TO z2ui5_cl_ui5_test.
@@ -265,13 +265,13 @@ CLASS ltcl_editor IMPLEMENTATION.
     DATA lv_index TYPE i.
     DATA temp6 TYPE string_table.
     DATA temp2 LIKE LINE OF temp6.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp8> LIKE LINE OF ls_form-t_element.
     DATA temp9 LIKE sy-tabix.
     FIELD-SYMBOLS <temp10> LIKE LINE OF ls_form-t_element.
     DATA temp11 LIKE sy-tabix.
     lv_before = mo_test->model( `/MV_PREVIEW` ).
-    lv_index = first_of( z2ui5_cl_utk_pdf_form=>cs_type-text ).
+    lv_index = first_of( zabaputil_cl_util_pdf_form=>cs_type-text ).
     CLEAR temp6.
     temp2 = |{ lv_index - 1 }|.
     INSERT temp2 INTO TABLE temp6.
@@ -306,7 +306,7 @@ CLASS ltcl_editor IMPLEMENTATION.
 
   METHOD edit_survives_a_selection.
     DATA temp12 TYPE string_table.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp14> LIKE LINE OF ls_form-t_element.
     DATA temp15 LIKE sy-tabix.
     " no APPLY in between: what was typed goes into the element it was
@@ -330,7 +330,7 @@ CLASS ltcl_editor IMPLEMENTATION.
 
   METHOD add_behind_the_selection.
     DATA temp16 TYPE string_table.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp18> LIKE LINE OF ls_form-t_element.
     DATA temp19 LIKE sy-tabix.
     FIELD-SYMBOLS <temp20> LIKE LINE OF ls_form-t_element.
@@ -376,11 +376,11 @@ CLASS ltcl_editor IMPLEMENTATION.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_pdf_form=>cs_type-spacer act = <temp24>-type ).
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_pdf_form=>cs_type-spacer act = <temp24>-type ).
   ENDMETHOD.
 
   METHOD add_every_type.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp26> LIKE LINE OF ls_form-t_element.
     DATA temp27 LIKE sy-tabix.
     FIELD-SYMBOLS <temp28> LIKE LINE OF ls_form-t_element.
@@ -474,7 +474,7 @@ CLASS ltcl_editor IMPLEMENTATION.
 
   METHOD delete_selected.
     DATA temp42 TYPE string_table.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLEAR temp42.
     INSERT `10` INTO TABLE temp42.
     mo_test->event( val   = `SELECT`
@@ -498,7 +498,7 @@ CLASS ltcl_editor IMPLEMENTATION.
 
   METHOD move_up_and_down.
     DATA temp44 TYPE string_table.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp46> LIKE LINE OF ls_form-t_element.
     DATA temp47 LIKE sy-tabix.
     FIELD-SYMBOLS <temp48> LIKE LINE OF ls_form-t_element.
@@ -556,7 +556,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     DATA lv_index TYPE i.
     DATA temp54 TYPE string_table.
     DATA temp3 LIKE LINE OF temp54.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp56> LIKE LINE OF ls_form-t_element.
     DATA temp57 LIKE sy-tabix.
     DATA temp58 TYPE string_table.
@@ -570,7 +570,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     DATA temp65 LIKE sy-tabix.
     FIELD-SYMBOLS <temp6> LIKE LINE OF <temp64>-t_column.
     DATA temp7 LIKE sy-tabix.
-    lv_index = first_of( z2ui5_cl_utk_pdf_form=>cs_type-table ).
+    lv_index = first_of( zabaputil_cl_util_pdf_form=>cs_type-table ).
     CLEAR temp54.
     temp3 = |{ lv_index - 1 }|.
     INSERT temp3 INTO TABLE temp54.
@@ -636,7 +636,7 @@ CLASS ltcl_editor IMPLEMENTATION.
 
   METHOD form_properties.
     DATA lv_before TYPE string.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     lv_before = mo_test->model( `/MV_PREVIEW` ).
     mo_test->set_model( path = `/MS_HEAD/ORIENTATION`
                         val  = `L` ).
@@ -653,7 +653,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD new_form_is_empty.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA temp13 TYPE xsdboolean.
     mo_test->event( `NEW` ).
     ls_form = form( ).
@@ -785,7 +785,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     DATA temp72 TYPE string_table.
     DATA temp9 LIKE LINE OF temp72.
     DATA temp74 TYPE REF TO z2ui5_cl_pdf_editor.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp75> LIKE LINE OF ls_form-t_element.
     DATA temp76 LIKE sy-tabix.
     DATA temp26 TYPE xsdboolean.
@@ -804,7 +804,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
 
     " used in a text, it prints with its sample value: another file
-    lv_text = first_of( z2ui5_cl_utk_pdf_form=>cs_type-text ).
+    lv_text = first_of( zabaputil_cl_util_pdf_form=>cs_type-text ).
     CLEAR temp70.
     temp8 = |{ lv_text - 1 }|.
     INSERT temp8 INTO TABLE temp70.
@@ -880,14 +880,14 @@ kind = `VALUE` ) - 1 }|.
     DATA lv_field TYPE i.
     DATA temp83 TYPE string_table.
     DATA temp12 LIKE LINE OF temp83.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp85> LIKE LINE OF ls_form-t_element.
     DATA temp86 LIKE sy-tabix.
     DATA temp87 TYPE string_table.
-    DATA ls_before TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_before TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA temp89 TYPE string_table.
     DATA temp13 LIKE LINE OF temp89.
-    lv_text = first_of( z2ui5_cl_utk_pdf_form=>cs_type-text ).
+    lv_text = first_of( zabaputil_cl_util_pdf_form=>cs_type-text ).
     CLEAR temp81.
     temp11 = |{ lv_text - 1 }|.
     INSERT temp11 INTO TABLE temp81.
@@ -932,7 +932,7 @@ kind = `VALUE` ) - 1 }|.
     DATA lv_table TYPE i.
     DATA temp91 TYPE string_table.
     DATA temp14 LIKE LINE OF temp91.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp93> LIKE LINE OF ls_form-t_element.
     DATA temp94 LIKE sy-tabix.
     FIELD-SYMBOLS <temp95> LIKE LINE OF ls_form-t_element.
@@ -956,7 +956,7 @@ kind = `VALUE` ) - 1 }|.
     " with no table selected a click on a table adds one, with its columns
     mo_test->event( `NEW` ).
     mo_test->set_model( path = `/MS_HEAD/DATA_CLASS`
-                        val  = `Z2UI5_CL_UTK_PDF_DEMO` ).
+                        val  = `ZABAPUTIL_CL_UTIL_PDF_DEMO` ).
     mo_test->event( `APPLY` ).
     lv_table = field_index( path = `T_ITEMS`
                                   kind = `TABLE` ).
@@ -1045,12 +1045,12 @@ kind = `VALUE` ) - 1 }|.
     " the sample has a flow: its third pane is the printout
     DATA temp28 TYPE xsdboolean.
     DATA temp109 TYPE string_table.
-    DATA ls_absolute TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_absolute TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA lv_view TYPE string.
     DATA temp29 TYPE xsdboolean.
     DATA temp30 TYPE xsdboolean.
     DATA temp31 TYPE xsdboolean.
-    DATA ls_flow TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_flow TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA temp32 TYPE xsdboolean.
     temp28 = boolc( mo_test->view_xml( ) CS `<z2ui5_cci:PdfDesigner` ).
     cl_abap_unit_assert=>assert_false( temp28 ).
@@ -1080,7 +1080,7 @@ kind = `VALUE` ) - 1 }|.
 
   METHOD canvas_rows_of_the_form.
     DATA temp111 TYPE string_table.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA lv_table TYPE i.
     DATA temp113 TYPE REF TO z2ui5_cl_pdf_editor.
     DATA temp114 TYPE REF TO z2ui5_cl_pdf_editor.
@@ -1100,7 +1100,7 @@ kind = `VALUE` ) - 1 }|.
     cl_abap_unit_assert=>assert_equals( exp = `Address window` act = mo_test->model( `/MT_DESIGN/1/NAME` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `45.00` act = mo_test->model( `/MT_DESIGN/1/Y` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_DESIGN/0/EVERY_PAGE` ) ).
-    lv_table = first_of( z2ui5_cl_utk_pdf_form=>cs_type-table ).
+    lv_table = first_of( zabaputil_cl_util_pdf_form=>cs_type-table ).
     cl_abap_unit_assert=>assert_equals(
         exp = |POSNR\|Item\|15.00\|R\nMATNR\|Material\|35.00\|L\nARKTX\|Description\|0.00\|L\n| &&
               |LFIMG\|Quantity\|25.00\|R\nMEINS\|Unit\|15.00\|L|
@@ -1132,7 +1132,7 @@ kind = `VALUE` ) - 1 }|.
     DATA temp119 TYPE string_table.
     DATA temp121 TYPE REF TO z2ui5_cl_pdf_editor.
     DATA lv_before LIKE temp121->mv_preview.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp122> LIKE LINE OF ls_form-t_element.
     DATA temp123 LIKE sy-tabix.
     FIELD-SYMBOLS <temp124> LIKE LINE OF ls_form-t_element.
@@ -1204,7 +1204,7 @@ kind = `VALUE` ) - 1 }|.
     DATA temp137 TYPE REF TO z2ui5_cl_pdf_editor.
     DATA lt_design LIKE temp137->mt_design.
     DATA temp138 TYPE z2ui5_cl_cci_pdf_designer=>ty_s_element.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp139> LIKE LINE OF ls_form-t_element.
     DATA temp140 LIKE sy-tabix.
     FIELD-SYMBOLS <temp141> LIKE LINE OF ls_form-t_element.
@@ -1225,7 +1225,7 @@ kind = `VALUE` ) - 1 }|.
     lt_design = temp137->mt_design.
     DELETE lt_design INDEX 2.
     CLEAR temp138.
-    temp138-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp138-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp138-name = `field1`.
     temp138-x = 30.
     temp138-y = 200.
@@ -1271,8 +1271,8 @@ kind = `VALUE` ) - 1 }|.
   METHOD canvas_columns.
     DATA temp145 TYPE string_table.
     DATA lv_table TYPE i.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
-    DATA lt_column TYPE z2ui5_cl_utk_pdf_form=>ty_t_column.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA lt_column TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
     FIELD-SYMBOLS <temp20> LIKE LINE OF ls_form-t_element.
     DATA temp21 LIKE sy-tabix.
     FIELD-SYMBOLS <temp147> LIKE LINE OF lt_column.
@@ -1293,7 +1293,7 @@ kind = `VALUE` ) - 1 }|.
     INSERT `DELIVERY_CANVAS` INTO TABLE temp145.
     mo_test->event( val   = `SAMPLE`
                     t_arg = temp145 ).
-    lv_table = first_of( z2ui5_cl_utk_pdf_form=>cs_type-table ).
+    lv_table = first_of( zabaputil_cl_util_pdf_form=>cs_type-table ).
     mo_test->set_model( path = |/MT_DESIGN/{ lv_table - 1 }/COLUMNS|
                         val  = |POSNR\|Pos\|20\|R\nARKTX\|Text\|wide\|\n\n\|New\|12.5\|C| ).
     mo_test->event( `DESIGN` ).
@@ -1363,7 +1363,7 @@ kind = `VALUE` ) - 1 }|.
     " still say where it was - they do not put it back
     DATA temp161 TYPE string_table.
     DATA temp163 TYPE string_table.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp165> LIKE LINE OF ls_form-t_element.
     DATA temp166 LIKE sy-tabix.
     FIELD-SYMBOLS <temp167> LIKE LINE OF ls_form-t_element.
@@ -1444,7 +1444,7 @@ kind = `VALUE` ) - 1 }|.
     " a button pressed before the canvas raised its own event: what was
     " drawn is not lost
     DATA temp175 TYPE string_table.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp177> LIKE LINE OF ls_form-t_element.
     DATA temp178 LIKE sy-tabix.
     CLEAR temp175.
@@ -1473,7 +1473,7 @@ kind = `VALUE` ) - 1 }|.
     DATA temp34 TYPE xsdboolean.
     DATA temp181 TYPE REF TO z2ui5_cl_pdf_editor.
     DATA temp35 TYPE xsdboolean.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp182> LIKE LINE OF ls_form-t_element.
     DATA temp183 LIKE sy-tabix.
     DATA temp36 TYPE xsdboolean.
@@ -1564,7 +1564,7 @@ kind = `VALUE` ) - 1 }|.
   ENDMETHOD.
 
   METHOD layout_is_a_form_property.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA temp37 TYPE xsdboolean.
     DATA temp184 TYPE REF TO z2ui5_cl_pdf_editor.
     mo_test->set_model( path = `/MS_HEAD/ABSOLUTE`
@@ -1586,7 +1586,7 @@ kind = `VALUE` ) - 1 }|.
   METHOD add_on_the_canvas.
     " a new element of an absolute form has a place and a size
     DATA temp185 TYPE string_table.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp187> LIKE LINE OF ls_form-t_element.
     DATA temp188 LIKE sy-tabix.
     FIELD-SYMBOLS <temp189> LIKE LINE OF ls_form-t_element.
@@ -1680,7 +1680,7 @@ DATA lt_line TYPE temp1.
                                                     sub = lo_app->mv_definition ) ).
     temp38 = boolc( lv_code CS |ENDCLASS.\n\nCLASS zcl_delivery_note IMPLEMENTATION.\n\n| ).
     cl_abap_unit_assert=>assert_true( temp38 ).
-    temp39 = boolc( lv_code CS |  METHOD z2ui5_if_utk_pdf_data~get.\n\n    result = `<form version="1">| ).
+    temp39 = boolc( lv_code CS |  METHOD zabaputil_if_util_pdf_data~get.\n\n    result = `<form version="1">| ).
     cl_abap_unit_assert=>assert_true( temp39 ).
     cl_abap_unit_assert=>assert_equals( exp = 1 act = count( val = lv_code sub = `~get.` ) ).
     " the class names the form: the text carries neither name
@@ -1705,7 +1705,7 @@ DATA lt_line TYPE temp1.
     cl_abap_unit_assert=>assert_true( temp44 ).
     temp45 = boolc( lv_call CS |INSERT VALUE #( posnr = 1\n| ).
     cl_abap_unit_assert=>assert_true( temp45 ).
-    temp46 = boolc( lv_call CS |DATA(lv_pdf) = z2ui5_cl_utk_pdf_form=>print( lo_form ).\n| ).
+    temp46 = boolc( lv_call CS |DATA(lv_pdf) = zabaputil_cl_util_pdf_form=>print( lo_form ).\n| ).
     cl_abap_unit_assert=>assert_true( temp46 ).
 
     " on screen as source, each with its copy button - the call also for
@@ -1723,8 +1723,8 @@ DATA lt_line TYPE temp1.
   METHOD code_reads_as_the_form.
     DATA temp198 TYPE REF TO z2ui5_cl_pdf_editor.
     DATA lo_app LIKE temp198.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
-    DATA ls_read TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_read TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     " a text with everything a literal and XML have a meaning for
     mo_test->set_model( path = `/MS_EDIT/TEXT`
                         val  = |a `tick` and ``two``, <b> & "c" 'd'\nnext line \{VBELN\} `| ).
@@ -1732,7 +1732,7 @@ DATA lt_line TYPE temp1.
     temp198 ?= mo_test->app( ).
     lo_app = temp198.
     ls_form = lo_app->form( ).
-    ls_read = z2ui5_cl_utk_pdf_form=>parse( z2ui5_cl_utk_pdf_source=>form_text( lo_app->code( ) ) ).
+    ls_read = zabaputil_cl_util_pdf_form=>parse( zabaputil_cl_util_pdf_source=>form_text( lo_app->code( ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = ls_form-t_element act = ls_read-t_element ).
     cl_abap_unit_assert=>assert_equals( exp = ls_form-footer act = ls_read-footer ).
     cl_abap_unit_assert=>assert_initial( ls_read-data_class ).
@@ -1743,8 +1743,8 @@ DATA lt_line TYPE temp1.
     DATA lo_app LIKE temp199.
     DATA lv_code TYPE string.
     DATA temp50 TYPE xsdboolean.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
-    DATA ls_read TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_read TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     " a long form - one with an image - is more literals than one
     " expression should chain: a statement per hundred
     mo_test->set_model( path = `/MS_EDIT/TEXT`
@@ -1757,7 +1757,7 @@ DATA lt_line TYPE temp1.
     temp50 = boolc( count( val = lv_code sub = `result = result &&` ) >= 2 ).
     cl_abap_unit_assert=>assert_true( temp50 ).
     ls_form = lo_app->form( ).
-    ls_read = z2ui5_cl_utk_pdf_form=>parse( z2ui5_cl_utk_pdf_source=>form_text( lv_code ) ).
+    ls_read = zabaputil_cl_util_pdf_form=>parse( zabaputil_cl_util_pdf_source=>form_text( lv_code ) ).
     cl_abap_unit_assert=>assert_equals( exp = ls_form-t_element act = ls_read-t_element ).
   ENDMETHOD.
 
@@ -1785,7 +1785,7 @@ DATA lt_line TYPE temp1.
   METHOD paste_opens_a_form.
     DATA temp55 TYPE xsdboolean.
     DATA lv_source TYPE string.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp200> LIKE LINE OF ls_form-t_element.
     DATA temp201 LIKE sy-tabix.
     FIELD-SYMBOLS <temp202> LIKE LINE OF ls_form-t_element.
@@ -1828,7 +1828,7 @@ DATA lt_line TYPE temp1.
   ENDMETHOD.
 
   METHOD paste_that_is_no_form.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     mo_test->event( `PASTE` ).
     mo_test->set_model( path = `/MV_PASTE`
                         val  = `result = 'something else'.` ).
@@ -1857,7 +1857,7 @@ DATA lt_line TYPE temp1.
     DATA temp204 TYPE REF TO z2ui5_cl_pdf_editor.
     DATA lv_definition LIKE temp204->mv_definition.
     DATA temp57 TYPE xsdboolean.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp205> LIKE LINE OF ls_form-t_element.
     DATA temp206 LIKE sy-tabix.
     DATA temp58 TYPE xsdboolean.
@@ -1873,7 +1873,7 @@ DATA lt_line TYPE temp1.
     DATA temp63 TYPE xsdboolean.
     DATA temp64 TYPE xsdboolean.
     DATA temp65 TYPE xsdboolean.
-    DATA ls_read TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_read TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp211> LIKE LINE OF ls_read-t_element.
     DATA temp212 LIKE sy-tabix.
     DATA temp66 TYPE xsdboolean.
@@ -1890,7 +1890,7 @@ DATA lt_line TYPE temp1.
     " its definition is the model in the editor - without the implementation
     temp204 ?= mo_test->app( ).
     lv_definition = temp204->mv_definition.
-    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_pdf_source=>definition( a_class( ) ) act = lv_definition ).
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_pdf_source=>definition( a_class( ) ) act = lv_definition ).
     temp57 = boolc( lv_definition CS `IMPLEMENTATION` ).
     cl_abap_unit_assert=>assert_false( temp57 ).
     ls_form = form( ).
@@ -1937,7 +1937,7 @@ DATA lt_line TYPE temp1.
     cl_abap_unit_assert=>assert_equals( exp = 1 act = count( val = lv_code sub = `METHOD zmy_if_pdf_data~get.` ) ).
     temp65 = boolc( lv_code CS `No. {VBELN}` ).
     cl_abap_unit_assert=>assert_false( temp65 ).
-    ls_read = z2ui5_cl_utk_pdf_form=>parse( z2ui5_cl_utk_pdf_source=>form_text( lv_code ) ).
+    ls_read = zabaputil_cl_util_pdf_form=>parse( zabaputil_cl_util_pdf_source=>form_text( lv_code ) ).
     ls_form = lo_app->form( ).
     temp212 = sy-tabix.
     READ TABLE ls_read-t_element INDEX 1 ASSIGNING <temp211>.
@@ -1971,7 +1971,7 @@ DATA lt_line TYPE temp1.
     " a class that is nothing but its attributes yet: an empty form to
     " start on, its fields to click, and a class with a get( ) at the end
     DATA lv_class TYPE string.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA temp215 TYPE REF TO z2ui5_cl_pdf_editor.
     DATA lt_field LIKE temp215->mt_field.
     FIELD-SYMBOLS <temp216> LIKE LINE OF lt_field.
@@ -1979,7 +1979,7 @@ DATA lt_line TYPE temp1.
     DATA temp218 TYPE REF TO z2ui5_cl_pdf_editor.
     DATA lv_code TYPE string.
     DATA temp67 TYPE xsdboolean.
-    DATA ls_read TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_read TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     lv_class = |class zcl_new_form definition public.\n  public section.\n| &&
                      |    interfaces zmy_if_pdf_data.\n    data name type string.\nendclass.\n|.
     mo_test->event( `PASTE` ).
@@ -2005,7 +2005,7 @@ DATA lt_line TYPE temp1.
     lv_code = temp218->code( ).
     temp67 = boolc( lv_code CS |endclass.\n\nCLASS zcl_new_form IMPLEMENTATION.\n\n  METHOD zmy_if_pdf_data~get.| ).
     cl_abap_unit_assert=>assert_true( temp67 ).
-    ls_read = z2ui5_cl_utk_pdf_form=>parse( z2ui5_cl_utk_pdf_source=>form_text( lv_code ) ).
+    ls_read = zabaputil_cl_util_pdf_form=>parse( zabaputil_cl_util_pdf_source=>form_text( lv_code ) ).
     cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( ls_read-t_element ) ).
   ENDMETHOD.
 
@@ -2019,7 +2019,7 @@ DATA lt_line TYPE temp1.
     DATA temp71 TYPE xsdboolean.
     DATA temp72 TYPE xsdboolean.
     DATA temp73 TYPE xsdboolean.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp220> LIKE LINE OF ls_form-t_element.
     DATA temp221 LIKE sy-tabix.
     " no class in the editor: Export makes one whose attributes are the
@@ -2073,12 +2073,12 @@ DATA lt_line TYPE temp1.
       DATA temp223 TYPE string_table.
       DATA temp225 TYPE REF TO z2ui5_cl_pdf_editor.
       DATA lo_app LIKE temp225.
-      DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
-      DATA ls_sample_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+      DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+      DATA ls_sample_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
       DATA temp74 TYPE xsdboolean.
       DATA lv_view TYPE string.
       DATA temp75 TYPE xsdboolean.
-      DATA ls_read TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+      DATA ls_read TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     temp222 = z2ui5_cl_pdf_samples=>list( ).
     LOOP AT temp222 INTO ls_sample.
       CLEAR temp223.
@@ -2108,7 +2108,7 @@ DATA lt_line TYPE temp1.
       cl_abap_unit_assert=>assert_equals( exp = ls_sample_form-absolute
                                           act = temp75
                                           msg = ls_sample-id ).
-      ls_read = z2ui5_cl_utk_pdf_form=>parse( z2ui5_cl_utk_pdf_source=>form_text( lo_app->code( ) ) ).
+      ls_read = zabaputil_cl_util_pdf_form=>parse( zabaputil_cl_util_pdf_source=>form_text( lo_app->code( ) ) ).
       cl_abap_unit_assert=>assert_equals( exp = ls_form-t_element
                                           act = ls_read-t_element
                                           msg = ls_sample-id ).
@@ -2127,13 +2127,13 @@ DATA lt_line TYPE temp1.
     lo_app = temp226.
     mo_test->set_model( path = `/MV_DEFINITION`
                         val  = replace( val  = lo_app->mv_definition
-                                        sub  = |    INTERFACES z2ui5_if_utk_pdf_data.\n|
+                                        sub  = |    INTERFACES zabaputil_if_util_pdf_data.\n|
                                         with = `` ) ).
     mo_test->event( `CODE` ).
     lv_popup = mo_test->popup_xml( ).
     temp76 = boolc( lv_popup CS `type="Warning"` ).
     cl_abap_unit_assert=>assert_true( temp76 ).
-    temp77 = boolc( lv_popup CS `INTERFACES z2ui5_if_utk_pdf_data.` ).
+    temp77 = boolc( lv_popup CS `INTERFACES zabaputil_if_util_pdf_data.` ).
     cl_abap_unit_assert=>assert_true( temp77 ).
   ENDMETHOD.
 
@@ -2190,7 +2190,7 @@ DATA lt_line TYPE temp1.
 
 
   METHOD barcode_and_image.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp232> LIKE LINE OF ls_form-t_element.
     DATA temp233 LIKE sy-tabix.
     FIELD-SYMBOLS <temp234> LIKE LINE OF ls_form-t_element.
@@ -2247,8 +2247,8 @@ DATA lt_line TYPE temp1.
     " a PNG picked in the browser: its bytes into the form, a size that
     " keeps its proportions
     DATA lv_logo TYPE xstring.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
-    DATA ls_image TYPE z2ui5_cl_utk_pdf_form=>ty_s_element.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_image TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
     FIELD-SYMBOLS <temp22> LIKE LINE OF ls_form-t_element.
     DATA temp23 LIKE sy-tabix.
     DATA temp85 TYPE xsdboolean.
@@ -2258,7 +2258,7 @@ DATA lt_line TYPE temp1.
     mo_test->event( `NEW` ).
     mo_test->event( `ADD_IMAGE` ).
     mo_test->set_model( path = `/MV_UPLOAD`
-                        val  = |data:image/png;base64,{ z2ui5_cl_utk_util_context=>conv_encode_x_base64( lv_logo ) }| ).
+                        val  = |data:image/png;base64,{ zabaputil_cl_util_pdf_context=>conv_encode_x_base64( lv_logo ) }| ).
     mo_test->set_model( path = `/MV_UPLOAD_NAME`
                         val  = `logo.png` ).
     mo_test->event( `IMAGE_UPLOAD` ).
@@ -2292,7 +2292,7 @@ DATA lt_line TYPE temp1.
   ENDMETHOD.
 
   METHOD image_upload_refused.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp240> LIKE LINE OF ls_form-t_element.
     DATA temp241 LIKE sy-tabix.
     DATA temp86 TYPE xsdboolean.
@@ -2320,7 +2320,7 @@ DATA lt_line TYPE temp1.
     " a name the class does not have is marked in the list, in the
     " properties and in the export - and still prints as it is written
     DATA lv_index TYPE i.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA ls_element LIKE LINE OF ls_form-t_element.
     DATA temp242 TYPE string_table.
     DATA temp24 LIKE LINE OF temp242.
@@ -2353,11 +2353,11 @@ DATA lt_line TYPE temp1.
   ENDMETHOD.
 
   METHOD flow_to_canvas_places.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
-    DATA ls_headline TYPE z2ui5_cl_utk_pdf_form=>ty_s_element.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_headline TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
     FIELD-SYMBOLS <temp25> LIKE LINE OF ls_form-t_element.
     DATA temp26 LIKE sy-tabix.
-    DATA ls_table TYPE z2ui5_cl_utk_pdf_form=>ty_s_element.
+    DATA ls_table TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
     FIELD-SYMBOLS <temp27> LIKE LINE OF ls_form-t_element.
     DATA temp28 LIKE sy-tabix.
     DATA temp89 TYPE xsdboolean.
@@ -2369,7 +2369,7 @@ DATA lt_line TYPE temp1.
                         val  = abap_true ).
     mo_test->event( `LAYOUT` ).
     ls_form = form( ).
-    cl_abap_unit_assert=>assert_equals( exp = 0 act = first_of( z2ui5_cl_utk_pdf_form=>cs_type-spacer ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 0 act = first_of( zabaputil_cl_util_pdf_form=>cs_type-spacer ) ).
     temp26 = sy-tabix.
     READ TABLE ls_form-t_element WITH KEY name = `Headline` ASSIGNING <temp25>.
     sy-tabix = temp26.
@@ -2378,7 +2378,7 @@ DATA lt_line TYPE temp1.
     ENDIF.
     ls_headline = <temp25>.
     temp28 = sy-tabix.
-    READ TABLE ls_form-t_element INDEX first_of( z2ui5_cl_utk_pdf_form=>cs_type-table ) ASSIGNING <temp27>.
+    READ TABLE ls_form-t_element INDEX first_of( zabaputil_cl_util_pdf_form=>cs_type-table ) ASSIGNING <temp27>.
     sy-tabix = temp28.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
@@ -2505,13 +2505,13 @@ DATA lt_line TYPE temp1.
     DATA lv_text TYPE i.
     DATA temp251 TYPE string_table.
     DATA temp30 LIKE LINE OF temp251.
-    DATA ls_now1 TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
-    DATA ls_element TYPE z2ui5_cl_utk_pdf_form=>ty_s_element.
+    DATA ls_now1 TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_element TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
     FIELD-SYMBOLS <temp31> LIKE LINE OF ls_now1-t_element.
     DATA temp32 LIKE sy-tabix.
     DATA temp105 TYPE xsdboolean.
     DATA temp106 TYPE xsdboolean.
-    lv_text = first_of( z2ui5_cl_utk_pdf_form=>cs_type-text ).
+    lv_text = first_of( zabaputil_cl_util_pdf_form=>cs_type-text ).
     CLEAR temp251.
     temp30 = |{ lv_text - 1 }|.
     INSERT temp30 INTO TABLE temp251.
@@ -2555,12 +2555,12 @@ DATA lt_line TYPE temp1.
   ENDMETHOD.
 
   METHOD barcode_symbology.
-    DATA ls_now2 TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_now2 TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp253> LIKE LINE OF ls_now2-t_element.
     DATA temp254 LIKE sy-tabix.
     DATA temp107 TYPE xsdboolean.
     DATA temp108 TYPE xsdboolean.
-    DATA ls_now3 TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_now3 TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp255> LIKE LINE OF ls_now3-t_element.
     DATA temp256 LIKE sy-tabix.
     mo_test->event( `NEW` ).
@@ -2602,12 +2602,12 @@ DATA lt_line TYPE temp1.
     DATA lv_table TYPE i.
     DATA temp257 TYPE string_table.
     DATA temp33 LIKE LINE OF temp257.
-    DATA ls_now4 TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
-    DATA ls_options TYPE z2ui5_cl_utk_pdf_layout=>ty_s_table_options.
+    DATA ls_now4 TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_options TYPE zabaputil_cl_util_pdf_layout=>ty_s_table_options.
     FIELD-SYMBOLS <temp34> LIKE LINE OF ls_now4-t_element.
     DATA temp35 LIKE sy-tabix.
     DATA temp259 TYPE string_table.
-    lv_table = first_of( z2ui5_cl_utk_pdf_form=>cs_type-table ).
+    lv_table = first_of( zabaputil_cl_util_pdf_form=>cs_type-table ).
     CLEAR temp257.
     temp33 = |{ lv_table - 1 }|.
     INSERT temp33 INTO TABLE temp257.
@@ -2643,7 +2643,7 @@ DATA lt_line TYPE temp1.
   ENDMETHOD.
 
   METHOD block_per_row.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp261> LIKE LINE OF ls_form-t_element.
     DATA temp262 LIKE sy-tabix.
     FIELD-SYMBOLS <temp263> LIKE LINE OF ls_form-t_element.
@@ -2694,9 +2694,9 @@ DATA lt_line TYPE temp1.
   ENDMETHOD.
 
   METHOD header_footer_areas.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA temp267 TYPE REF TO z2ui5_cl_pdf_editor.
-    DATA ls_read TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_read TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     mo_test->set_model( path = `/MS_HEAD/HEADER_LEFT`
                         val  = `{NAME}` ).
     mo_test->set_model( path = `/MS_HEAD/FOOTER_RIGHT`
@@ -2720,7 +2720,7 @@ DATA lt_line TYPE temp1.
     cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
     " the export reads them again
     temp267 ?= mo_test->app( ).
-    ls_read = z2ui5_cl_utk_pdf_form=>parse( z2ui5_cl_utk_pdf_source=>form_text(
+    ls_read = zabaputil_cl_util_pdf_form=>parse( zabaputil_cl_util_pdf_source=>form_text(
                         temp267->code( ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = `Delivery` act = ls_read-header_first-center ).
   ENDMETHOD.
@@ -2732,10 +2732,10 @@ DATA lt_line TYPE temp1.
     DATA lv_field TYPE i.
     DATA temp270 TYPE string_table.
     DATA temp37 LIKE LINE OF temp270.
-    DATA ls_now5 TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_now5 TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <temp272> LIKE LINE OF ls_now5-t_element.
     DATA temp273 LIKE sy-tabix.
-    lv_text = first_of( z2ui5_cl_utk_pdf_form=>cs_type-text ).
+    lv_text = first_of( zabaputil_cl_util_pdf_form=>cs_type-text ).
     CLEAR temp268.
     temp36 = |{ lv_text - 1 }|.
     INSERT temp36 INTO TABLE temp268.
@@ -2770,14 +2770,14 @@ DATA lt_line TYPE temp1.
   METHOD background_and_font.
     " a PDF as the background of every page; a file that is none is refused
     DATA lv_letterhead TYPE xstring.
-    DATA ls_now6 TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_now6 TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA temp109 TYPE xsdboolean.
-    DATA ls_now7 TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
-    DATA ls_now8 TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
-    DATA ls_now9 TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
-    lv_letterhead = z2ui5_cl_utk_pdf_form=>render( z2ui5_cl_utk_pdf_form=>new_form( ) ).
+    DATA ls_now7 TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_now8 TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_now9 TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    lv_letterhead = zabaputil_cl_util_pdf_form=>render( zabaputil_cl_util_pdf_form=>new_form( ) ).
     mo_test->set_model( path = `/MV_UPLOAD`
-                        val  = |data:application/pdf;base64,{ z2ui5_cl_utk_util_context=>conv_encode_x_base64( lv_letterhead ) }| ).
+                        val  = |data:application/pdf;base64,{ zabaputil_cl_util_pdf_context=>conv_encode_x_base64( lv_letterhead ) }| ).
     mo_test->set_model( path = `/MV_UPLOAD_NAME`
                         val  = `letterhead.pdf` ).
     mo_test->event( `BACKGROUND_UPLOAD` ).
@@ -2807,7 +2807,7 @@ DATA lt_line TYPE temp1.
   ENDMETHOD.
 
   METHOD archive_and_e_invoice.
-    DATA ls_now10 TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+    DATA ls_now10 TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA temp110 TYPE xsdboolean.
     DATA temp111 TYPE xsdboolean.
     " PDF/A without a font of its own is refused when it prints, and the
@@ -2828,8 +2828,8 @@ DATA lt_line TYPE temp1.
     " what the canvas draws a QR code and a block with, and what it moves
     DATA temp274 TYPE string_table.
     DATA lv_row TYPE i.
-    DATA ls_form TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
-    DATA ls_barcode TYPE z2ui5_cl_utk_pdf_form=>ty_s_element.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_barcode TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
     FIELD-SYMBOLS <temp38> LIKE LINE OF ls_form-t_element.
     DATA temp39 LIKE sy-tabix.
     CLEAR temp274.
@@ -2844,7 +2844,7 @@ DATA lt_line TYPE temp1.
     mo_test->set_model( path = `/MS_EDIT/ANGLE`
                         val  = `30` ).
     mo_test->event( `APPLY` ).
-    lv_row = first_of( z2ui5_cl_utk_pdf_form=>cs_type-barcode ) - 1.
+    lv_row = first_of( zabaputil_cl_util_pdf_form=>cs_type-barcode ) - 1.
     cl_abap_unit_assert=>assert_equals( exp = `QR` act = mo_test->model( |/MT_DESIGN/{ lv_row }/SYMBOLOGY| ) ).
     cl_abap_unit_assert=>assert_equals( exp = `ROW` act = mo_test->model( |/MT_DESIGN/{ lv_row }/BLOCK| ) ).
     cl_abap_unit_assert=>assert_equals( exp = `30.00` act = mo_test->model( |/MT_DESIGN/{ lv_row }/ANGLE| ) ).

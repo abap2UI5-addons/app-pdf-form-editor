@@ -85,7 +85,7 @@ CLASS z2ui5_cl_pdf_samples DEFINITION
       IMPORTING
         id            TYPE clike
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
 
   PROTECTED SECTION.
 
@@ -101,58 +101,58 @@ CLASS z2ui5_cl_pdf_samples DEFINITION
 
     CLASS-METHODS form_delivery
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_delivery_canvas
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_invoice
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_letter
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_certificate
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_quotation
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_order_confirmation
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_dunning
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_statement
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_payment_advice
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_pick_list
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_goods_receipt
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_pallet_label
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_bin_label
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_invoice_totals
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_shipping_label
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_packing_list
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     CLASS-METHODS form_letterhead
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     "! The paper a letter is printed on: a PDF of one page, made here
     CLASS-METHODS letterhead_paper
       RETURNING
@@ -264,12 +264,12 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 
   METHOD class_of.
 
-    DATA li_data TYPE REF TO z2ui5_if_utk_pdf_data.
+    DATA li_data TYPE REF TO zabaputil_if_util_pdf_data.
 
     " the name of the interface from a reference typed with it: in a renamed
     " installation it is the renamed interface
     DATA lv_interface TYPE string.
-    lv_interface = to_lower( z2ui5_cl_utk_util_context=>rtti_get_ref_type_name( li_data ) ).
+    lv_interface = to_lower( zabaputil_cl_util_pdf_context=>rtti_get_ref_type_name( li_data ) ).
     result = |CLASS { name } DEFINITION\n  PUBLIC\n  FINAL\n  CREATE PUBLIC.\n\n| &&
              |  PUBLIC SECTION.\n\n| &&
              |    INTERFACES { lv_interface }.\n\n| &&
@@ -782,19 +782,19 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_delivery.
-    DATA temp18 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp18 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp19 LIKE LINE OF temp18.
-    DATA temp20 TYPE z2ui5_cl_utk_pdf_form=>ty_t_column.
+    DATA temp20 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
     DATA temp21 LIKE LINE OF temp20.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Delivery note`.
     result-header = `Delivery note {VBELN}`.
     result-footer = `Page {page} of {pages}`.
 
     CLEAR temp18.
     CLEAR temp19.
-    temp19-type = z2ui5_cl_utk_pdf_form=>cs_type-rect.
+    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
     temp19-name = `Address window`.
     temp19-fixed = abap_true.
     temp19-x = 20.
@@ -804,7 +804,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp19-color = `BBBBBB`.
     INSERT temp19 INTO TABLE temp18.
     CLEAR temp19.
-    temp19-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp19-name = `Address`.
     temp19-fixed = abap_true.
     temp19-x = 24.
@@ -816,7 +816,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp19-text = |\{NAME\}\n\{ADDRESS-STREET\}\n\{ADDRESS-POSTCODE\} \{ADDRESS-CITY\}|.
     INSERT temp19 INTO TABLE temp18.
     CLEAR temp19.
-    temp19-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp19-name = `Sender`.
     temp19-fixed = abap_true.
     temp19-every_page = abap_true.
@@ -830,12 +830,12 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp19-text = `ACME Corporation`.
     INSERT temp19 INTO TABLE temp18.
     CLEAR temp19.
-    temp19-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp19-name = `Below the address`.
     temp19-h = 75.
     INSERT temp19 INTO TABLE temp18.
     CLEAR temp19.
-    temp19-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp19-name = `Headline`.
     temp19-font = `Helvetica-Bold`.
     temp19-size = 16.
@@ -843,11 +843,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp19-text = `Delivery note {VBELN}`.
     INSERT temp19 INTO TABLE temp18.
     CLEAR temp19.
-    temp19-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp19-h = 3.
     INSERT temp19 INTO TABLE temp18.
     CLEAR temp19.
-    temp19-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp19-name = `Introduction`.
     temp19-font = `Helvetica`.
     temp19-size = 10.
@@ -855,11 +855,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp19-text = `Dear {NAME}, we deliver the following items of your order {BSTNK} from {BSTDK}.`.
     INSERT temp19 INTO TABLE temp18.
     CLEAR temp19.
-    temp19-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp19-h = 4.
     INSERT temp19 INTO TABLE temp18.
     CLEAR temp19.
-    temp19-type = z2ui5_cl_utk_pdf_form=>cs_type-table.
+    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-table.
     temp19-name = `Items`.
     temp19-source = `T_ITEMS`.
     temp19-font = `Helvetica`.
@@ -893,10 +893,10 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp19-t_column = temp20.
     INSERT temp19 INTO TABLE temp18.
     CLEAR temp19.
-    temp19-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     INSERT temp19 INTO TABLE temp18.
     CLEAR temp19.
-    temp19-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp19-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp19-name = `Closing`.
     temp19-font = `Helvetica`.
     temp19-size = 10.
@@ -908,12 +908,12 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_delivery_canvas.
-    DATA temp20 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp20 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp21 LIKE LINE OF temp20.
-    DATA temp22 TYPE z2ui5_cl_utk_pdf_form=>ty_t_column.
+    DATA temp22 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
     DATA temp23 LIKE LINE OF temp22.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Delivery note`.
     result-footer = `Page {page} of {pages}`.
     result-absolute = abap_true.
@@ -922,7 +922,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     " to wherever its rows end
     CLEAR temp20.
     CLEAR temp21.
-    temp21-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp21-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp21-name = `Sender`.
     temp21-every_page = abap_true.
     temp21-x = 120.
@@ -936,7 +936,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp21-text = `ACME Corporation`.
     INSERT temp21 INTO TABLE temp20.
     CLEAR temp21.
-    temp21-type = z2ui5_cl_utk_pdf_form=>cs_type-rect.
+    temp21-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
     temp21-name = `Address window`.
     temp21-x = 20.
     temp21-y = 45.
@@ -945,7 +945,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp21-color = `BBBBBB`.
     INSERT temp21 INTO TABLE temp20.
     CLEAR temp21.
-    temp21-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp21-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp21-name = `Address`.
     temp21-x = 24.
     temp21-y = 50.
@@ -957,7 +957,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp21-text = |\{NAME\}\n\{ADDRESS-STREET\}\n\{ADDRESS-POSTCODE\} \{ADDRESS-CITY\}|.
     INSERT temp21 INTO TABLE temp20.
     CLEAR temp21.
-    temp21-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp21-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp21-name = `Headline`.
     temp21-x = 20.
     temp21-y = 95.
@@ -969,7 +969,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp21-text = `Delivery note {VBELN}`.
     INSERT temp21 INTO TABLE temp20.
     CLEAR temp21.
-    temp21-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp21-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp21-name = `Introduction`.
     temp21-x = 20.
     temp21-y = 106.
@@ -981,7 +981,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp21-text = `Dear {NAME}, we deliver the following items of your order {BSTNK} from {BSTDK}.`.
     INSERT temp21 INTO TABLE temp20.
     CLEAR temp21.
-    temp21-type = z2ui5_cl_utk_pdf_form=>cs_type-table.
+    temp21-type = zabaputil_cl_util_pdf_form=>cs_type-table.
     temp21-name = `Items`.
     temp21-source = `T_ITEMS`.
     temp21-x = 20.
@@ -1019,14 +1019,14 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp21-t_column = temp22.
     INSERT temp21 INTO TABLE temp20.
     CLEAR temp21.
-    temp21-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp21-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     temp21-name = `Rule`.
     temp21-x = 20.
     temp21-y = 152.
     temp21-w = 170.
     INSERT temp21 INTO TABLE temp20.
     CLEAR temp21.
-    temp21-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp21-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp21-name = `Closing`.
     temp21-x = 20.
     temp21-y = 156.
@@ -1042,12 +1042,12 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_invoice.
-    DATA temp22 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp22 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp23 LIKE LINE OF temp22.
-    DATA temp24 TYPE z2ui5_cl_utk_pdf_form=>ty_t_column.
+    DATA temp24 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
     DATA temp25 LIKE LINE OF temp24.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Invoice`.
     result-footer = `Invoice {INVOICE_NO} - page {page} of {pages}`.
     result-absolute = abap_true.
@@ -1055,7 +1055,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     " the totals and the payment line stand below the table and follow it
     CLEAR temp22.
     CLEAR temp23.
-    temp23-type = z2ui5_cl_utk_pdf_form=>cs_type-image.
+    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-image.
     temp23-name = `Logo`.
     temp23-every_page = abap_true.
     temp23-x = 20.
@@ -1065,7 +1065,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp23-image = logo( ).
     INSERT temp23 INTO TABLE temp22.
     CLEAR temp23.
-    temp23-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp23-name = `Sender`.
     temp23-every_page = abap_true.
     temp23-x = 120.
@@ -1079,7 +1079,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp23-text = `ACME Corporation`.
     INSERT temp23 INTO TABLE temp22.
     CLEAR temp23.
-    temp23-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp23-name = `Address`.
     temp23-x = 24.
     temp23-y = 50.
@@ -1091,7 +1091,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp23-text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}|.
     INSERT temp23 INTO TABLE temp22.
     CLEAR temp23.
-    temp23-type = z2ui5_cl_utk_pdf_form=>cs_type-rect.
+    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
     temp23-name = `Dates box`.
     temp23-x = 125.
     temp23-y = 45.
@@ -1101,7 +1101,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp23-fill = `F2F2F2`.
     INSERT temp23 INTO TABLE temp22.
     CLEAR temp23.
-    temp23-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp23-name = `Dates`.
     temp23-x = 128.
     temp23-y = 48.
@@ -1113,7 +1113,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp23-text = |Invoice no. \{INVOICE_NO\}\nDate \{INVOICE_DATE\}\nDue \{DUE_DATE\}|.
     INSERT temp23 INTO TABLE temp22.
     CLEAR temp23.
-    temp23-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp23-name = `Headline`.
     temp23-x = 20.
     temp23-y = 95.
@@ -1125,7 +1125,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp23-text = `Invoice {INVOICE_NO}`.
     INSERT temp23 INTO TABLE temp22.
     CLEAR temp23.
-    temp23-type = z2ui5_cl_utk_pdf_form=>cs_type-table.
+    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-table.
     temp23-name = `Items`.
     temp23-source = `T_ITEMS`.
     temp23-x = 20.
@@ -1163,7 +1163,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp23-t_column = temp24.
     INSERT temp23 INTO TABLE temp22.
     CLEAR temp23.
-    temp23-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp23-name = `Net`.
     temp23-x = 110.
     temp23-y = 142.
@@ -1175,7 +1175,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp23-text = `Net {NET} {CURRENCY}`.
     INSERT temp23 INTO TABLE temp22.
     CLEAR temp23.
-    temp23-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp23-name = `Tax`.
     temp23-x = 110.
     temp23-y = 148.
@@ -1187,14 +1187,14 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp23-text = `VAT {TAX} {CURRENCY}`.
     INSERT temp23 INTO TABLE temp22.
     CLEAR temp23.
-    temp23-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     temp23-name = `Total rule`.
     temp23-x = 130.
     temp23-y = 154.
     temp23-w = 60.
     INSERT temp23 INTO TABLE temp22.
     CLEAR temp23.
-    temp23-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp23-name = `Total`.
     temp23-x = 110.
     temp23-y = 156.
@@ -1206,7 +1206,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp23-text = `Total {GROSS} {CURRENCY}`.
     INSERT temp23 INTO TABLE temp22.
     CLEAR temp23.
-    temp23-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp23-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp23-name = `Payment`.
     temp23-x = 20.
     temp23-y = 170.
@@ -1222,17 +1222,17 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_letter.
-    DATA temp24 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp24 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp25 LIKE LINE OF temp24.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Letter`.
     result-margin_left = 25.
     result-footer = `Page {page} of {pages}`.
 
     CLEAR temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp25-name = `Sender line`.
     temp25-fixed = abap_true.
     temp25-x = 25.
@@ -1245,7 +1245,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp25-text = `{SENDER_LINE}`.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp25-name = `Address`.
     temp25-fixed = abap_true.
     temp25-x = 25.
@@ -1257,12 +1257,12 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp25-text = |\{RECIPIENT-NAME\}\n\{RECIPIENT-STREET\}\n\{RECIPIENT-POSTCODE\} \{RECIPIENT-CITY\}|.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp25-name = `Below the address`.
     temp25-h = 75.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp25-name = `Place and date`.
     temp25-font = `Helvetica`.
     temp25-size = 11.
@@ -1270,11 +1270,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp25-text = `{PLACE}, {LETTER_DATE}`.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp25-h = 8.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp25-name = `Subject`.
     temp25-font = `Helvetica-Bold`.
     temp25-size = 12.
@@ -1282,11 +1282,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp25-text = `{SUBJECT}`.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp25-h = 6.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp25-name = `Salutation`.
     temp25-font = `Helvetica`.
     temp25-size = 11.
@@ -1294,11 +1294,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp25-text = `{SALUTATION}`.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp25-h = 3.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp25-name = `Text`.
     temp25-font = `Helvetica`.
     temp25-size = 11.
@@ -1306,11 +1306,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp25-text = `{TEXT}`.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp25-h = 8.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp25-name = `Closing`.
     temp25-font = `Helvetica`.
     temp25-size = 11.
@@ -1318,11 +1318,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp25-text = `Kind regards`.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp25-h = 14.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp25-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp25-name = `Signature`.
     temp25-font = `Helvetica`.
     temp25-size = 11.
@@ -1334,10 +1334,10 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_certificate.
-    DATA temp26 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp26 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp27 LIKE LINE OF temp26.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Certificate`.
     result-orientation = `L`.
     result-margin_left = 15.
@@ -1349,7 +1349,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     " A4 landscape is 297 x 210 mm
     CLEAR temp26.
     CLEAR temp27.
-    temp27-type = z2ui5_cl_utk_pdf_form=>cs_type-rect.
+    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
     temp27-name = `Frame`.
     temp27-x = 12.
     temp27-y = 12.
@@ -1359,7 +1359,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp27-size = 2.
     INSERT temp27 INTO TABLE temp26.
     CLEAR temp27.
-    temp27-type = z2ui5_cl_utk_pdf_form=>cs_type-rect.
+    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
     temp27-name = `Inner frame`.
     temp27-x = 15.
     temp27-y = 15.
@@ -1368,7 +1368,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp27-color = `003366`.
     INSERT temp27 INTO TABLE temp26.
     CLEAR temp27.
-    temp27-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp27-name = `Title`.
     temp27-x = 20.
     temp27-y = 38.
@@ -1381,7 +1381,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp27-text = `CERTIFICATE`.
     INSERT temp27 INTO TABLE temp26.
     CLEAR temp27.
-    temp27-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp27-name = `Certifies`.
     temp27-x = 20.
     temp27-y = 66.
@@ -1393,7 +1393,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp27-text = `This certifies that`.
     INSERT temp27 INTO TABLE temp26.
     CLEAR temp27.
-    temp27-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp27-name = `Participant`.
     temp27-x = 20.
     temp27-y = 78.
@@ -1405,7 +1405,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp27-text = `{PARTICIPANT}`.
     INSERT temp27 INTO TABLE temp26.
     CLEAR temp27.
-    temp27-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     temp27-name = `Name rule`.
     temp27-x = 88.
     temp27-y = 94.
@@ -1413,7 +1413,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp27-color = `003366`.
     INSERT temp27 INTO TABLE temp26.
     CLEAR temp27.
-    temp27-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp27-name = `Completed`.
     temp27-x = 20.
     temp27-y = 102.
@@ -1425,7 +1425,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp27-text = `has successfully completed the course`.
     INSERT temp27 INTO TABLE temp26.
     CLEAR temp27.
-    temp27-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp27-name = `Course`.
     temp27-x = 20.
     temp27-y = 113.
@@ -1437,7 +1437,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp27-text = `{COURSE}`.
     INSERT temp27 INTO TABLE temp26.
     CLEAR temp27.
-    temp27-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp27-name = `Hours and date`.
     temp27-x = 20.
     temp27-y = 128.
@@ -1449,14 +1449,14 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp27-text = `{HOURS} hours, {COURSE_DATE}`.
     INSERT temp27 INTO TABLE temp26.
     CLEAR temp27.
-    temp27-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     temp27-name = `Signature rule`.
     temp27-x = 40.
     temp27-y = 170.
     temp27-w = 80.
     INSERT temp27 INTO TABLE temp26.
     CLEAR temp27.
-    temp27-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp27-name = `Issuer`.
     temp27-x = 40.
     temp27-y = 172.
@@ -1468,7 +1468,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp27-text = `{ISSUER}`.
     INSERT temp27 INTO TABLE temp26.
     CLEAR temp27.
-    temp27-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp27-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp27-name = `Number`.
     temp27-x = 197.
     temp27-y = 172.
@@ -1485,12 +1485,12 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_quotation.
-    DATA temp28 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp28 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp29 LIKE LINE OF temp28.
-    DATA temp26 TYPE z2ui5_cl_utk_pdf_form=>ty_t_column.
+    DATA temp26 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
     DATA temp27 LIKE LINE OF temp26.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Quotation`.
     result-footer = `Quotation {VBELN} - page {page} of {pages}`.
 
@@ -1498,7 +1498,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     " terms follow where they end
     CLEAR temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_utk_pdf_form=>cs_type-image.
+    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-image.
     temp29-name = `Logo`.
     temp29-fixed = abap_true.
     temp29-every_page = abap_true.
@@ -1509,7 +1509,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp29-image = logo( ).
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp29-name = `Sender line`.
     temp29-fixed = abap_true.
     temp29-x = 20.
@@ -1522,7 +1522,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp29-text = `ACME Corporation - Main Street 1 - 12345 Springfield`.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp29-name = `Address`.
     temp29-fixed = abap_true.
     temp29-x = 20.
@@ -1534,7 +1534,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp29-text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}|.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp29-name = `Data`.
     temp29-fixed = abap_true.
     temp29-x = 125.
@@ -1546,12 +1546,12 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp29-text = |Quotation \{VBELN\}\nCustomer \{KUNNR\}\nDate \{ANGDT\}\nValid until \{BNDDT\}\nContact \{CONTACT\}|.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp29-name = `Below the address`.
     temp29-h = 75.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp29-name = `Headline`.
     temp29-font = `Helvetica-Bold`.
     temp29-size = 16.
@@ -1559,11 +1559,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp29-text = `Quotation {VBELN}`.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp29-h = 3.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp29-name = `Introduction`.
     temp29-font = `Helvetica`.
     temp29-size = 10.
@@ -1571,11 +1571,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp29-text = `Thank you for your inquiry. We are pleased to offer you the following items.`.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp29-h = 4.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_utk_pdf_form=>cs_type-table.
+    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-table.
     temp29-name = `Items`.
     temp29-source = `T_ITEMS`.
     temp29-font = `Helvetica`.
@@ -1619,10 +1619,10 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp29-t_column = temp26.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp29-name = `Total`.
     temp29-font = `Helvetica-Bold`.
     temp29-size = 11.
@@ -1630,11 +1630,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp29-text = `Total net value {NETWR} {WAERK}`.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp29-h = 6.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp29-name = `Terms`.
     temp29-font = `Helvetica`.
     temp29-size = 9.
@@ -1643,11 +1643,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 |This quotation is valid until \{BNDDT\}.|.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp29-h = 8.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp29-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp29-name = `Closing`.
     temp29-font = `Helvetica`.
     temp29-size = 10.
@@ -1659,12 +1659,12 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_order_confirmation.
-    DATA temp30 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp30 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp31 LIKE LINE OF temp30.
-    DATA temp28 TYPE z2ui5_cl_utk_pdf_form=>ty_t_column.
+    DATA temp28 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
     DATA temp29 LIKE LINE OF temp28.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Order confirmation`.
     result-footer = `Order {VBELN} - page {page} of {pages}`.
     result-absolute = abap_true.
@@ -1673,7 +1673,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     " goods receipt of the customer; the totals follow the table
     CLEAR temp30.
     CLEAR temp31.
-    temp31-type = z2ui5_cl_utk_pdf_form=>cs_type-image.
+    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-image.
     temp31-name = `Logo`.
     temp31-every_page = abap_true.
     temp31-x = 20.
@@ -1683,7 +1683,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp31-image = logo( ).
     INSERT temp31 INTO TABLE temp30.
     CLEAR temp31.
-    temp31-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp31-name = `Sender`.
     temp31-every_page = abap_true.
     temp31-x = 120.
@@ -1697,7 +1697,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp31-text = `ACME Corporation`.
     INSERT temp31 INTO TABLE temp30.
     CLEAR temp31.
-    temp31-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp31-name = `Sold-to`.
     temp31-x = 20.
     temp31-y = 40.
@@ -1709,7 +1709,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp31-text = |Sold-to\n\{SOLD_TO-NAME\}\n\{SOLD_TO-STREET\}\n\{SOLD_TO-POSTCODE\} \{SOLD_TO-CITY\}|.
     INSERT temp31 INTO TABLE temp30.
     CLEAR temp31.
-    temp31-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp31-name = `Ship-to`.
     temp31-x = 110.
     temp31-y = 40.
@@ -1721,7 +1721,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp31-text = |Ship-to\n\{SHIP_TO-NAME\}\n\{SHIP_TO-STREET\}\n\{SHIP_TO-POSTCODE\} \{SHIP_TO-CITY\}|.
     INSERT temp31 INTO TABLE temp30.
     CLEAR temp31.
-    temp31-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp31-name = `Headline`.
     temp31-x = 20.
     temp31-y = 72.
@@ -1733,7 +1733,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp31-text = `Order confirmation {VBELN}`.
     INSERT temp31 INTO TABLE temp30.
     CLEAR temp31.
-    temp31-type = z2ui5_cl_utk_pdf_form=>cs_type-barcode.
+    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
     temp31-name = `Order barcode`.
     temp31-x = 140.
     temp31-y = 68.
@@ -1744,7 +1744,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp31-text = `{VBELN}`.
     INSERT temp31 INTO TABLE temp30.
     CLEAR temp31.
-    temp31-type = z2ui5_cl_utk_pdf_form=>cs_type-rect.
+    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
     temp31-name = `Data box`.
     temp31-x = 20.
     temp31-y = 86.
@@ -1754,7 +1754,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp31-fill = `F2F2F2`.
     INSERT temp31 INTO TABLE temp30.
     CLEAR temp31.
-    temp31-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp31-name = `Data`.
     temp31-x = 24.
     temp31-y = 88.
@@ -1766,7 +1766,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp31-text = |Order date \{AUDAT\}    Customer \{KUNNR\}    Your order \{BSTNK\} of \{BSTDK\}|.
     INSERT temp31 INTO TABLE temp30.
     CLEAR temp31.
-    temp31-type = z2ui5_cl_utk_pdf_form=>cs_type-table.
+    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-table.
     temp31-name = `Items`.
     temp31-source = `T_ITEMS`.
     temp31-x = 20.
@@ -1814,7 +1814,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp31-t_column = temp28.
     INSERT temp31 INTO TABLE temp30.
     CLEAR temp31.
-    temp31-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp31-name = `Net`.
     temp31-x = 110.
     temp31-y = 141.
@@ -1826,7 +1826,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp31-text = `Net value {NETWR} {WAERK}`.
     INSERT temp31 INTO TABLE temp30.
     CLEAR temp31.
-    temp31-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp31-name = `Tax`.
     temp31-x = 110.
     temp31-y = 147.
@@ -1838,14 +1838,14 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp31-text = `VAT {MWSBP} {WAERK}`.
     INSERT temp31 INTO TABLE temp30.
     CLEAR temp31.
-    temp31-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     temp31-name = `Total rule`.
     temp31-x = 130.
     temp31-y = 153.
     temp31-w = 60.
     INSERT temp31 INTO TABLE temp30.
     CLEAR temp31.
-    temp31-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp31-name = `Total`.
     temp31-x = 110.
     temp31-y = 155.
@@ -1857,7 +1857,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp31-text = `Total {TOTAL} {WAERK}`.
     INSERT temp31 INTO TABLE temp30.
     CLEAR temp31.
-    temp31-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp31-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp31-name = `Thanks`.
     temp31-x = 20.
     temp31-y = 168.
@@ -1873,18 +1873,18 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_dunning.
-    DATA temp32 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp32 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp33 LIKE LINE OF temp32.
-    DATA temp30 TYPE z2ui5_cl_utk_pdf_form=>ty_t_column.
+    DATA temp30 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
     DATA temp31 LIKE LINE OF temp30.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Payment reminder`.
     result-footer = `Customer {KUNNR} - page {page} of {pages}`.
 
     CLEAR temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_utk_pdf_form=>cs_type-image.
+    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-image.
     temp33-name = `Logo`.
     temp33-fixed = abap_true.
     temp33-every_page = abap_true.
@@ -1895,7 +1895,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp33-image = logo( ).
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp33-name = `Sender line`.
     temp33-fixed = abap_true.
     temp33-x = 20.
@@ -1908,7 +1908,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp33-text = `ACME Corporation - Accounts receivable - 12345 Springfield`.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp33-name = `Address`.
     temp33-fixed = abap_true.
     temp33-x = 20.
@@ -1920,7 +1920,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp33-text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}|.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp33-name = `Data`.
     temp33-fixed = abap_true.
     temp33-x = 125.
@@ -1932,12 +1932,12 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp33-text = |Customer \{KUNNR\}\nDate \{LAUFD\}\nDunning level \{MAHNS\}|.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp33-name = `Below the address`.
     temp33-h = 75.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp33-name = `Headline`.
     temp33-font = `Helvetica-Bold`.
     temp33-size = 16.
@@ -1945,11 +1945,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp33-text = `Payment reminder`.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp33-h = 3.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp33-name = `Introduction`.
     temp33-font = `Helvetica`.
     temp33-size = 10.
@@ -1958,11 +1958,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 |Perhaps your payment has crossed this letter - then please disregard it.|.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp33-h = 4.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_utk_pdf_form=>cs_type-table.
+    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-table.
     temp33-name = `Overdue items`.
     temp33-source = `T_ITEMS`.
     temp33-font = `Helvetica`.
@@ -1996,10 +1996,10 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp33-t_column = temp30.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp33-name = `Open`.
     temp33-font = `Helvetica`.
     temp33-size = 10.
@@ -2007,7 +2007,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp33-text = `Overdue {OPEN} {WAERS}`.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp33-name = `Fees`.
     temp33-font = `Helvetica`.
     temp33-size = 10.
@@ -2015,7 +2015,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp33-text = `Dunning charges {FEES} {WAERS}`.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp33-name = `Total due`.
     temp33-font = `Helvetica-Bold`.
     temp33-size = 12.
@@ -2023,11 +2023,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp33-text = `Amount due {TOTAL_DUE} {WAERS}`.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp33-h = 6.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp33-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp33-name = `Payment`.
     temp33-font = `Helvetica`.
     temp33-size = 10.
@@ -2039,12 +2039,12 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_statement.
-    DATA temp34 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp34 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp35 LIKE LINE OF temp34.
-    DATA temp32 TYPE z2ui5_cl_utk_pdf_form=>ty_t_column.
+    DATA temp32 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
     DATA temp33 LIKE LINE OF temp32.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Statement of account`.
     result-footer = `Account {KUNNR} - page {page} of {pages}`.
     result-absolute = abap_true.
@@ -2052,7 +2052,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     " the opening balance above the postings, the closing one follows them
     CLEAR temp34.
     CLEAR temp35.
-    temp35-type = z2ui5_cl_utk_pdf_form=>cs_type-image.
+    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-image.
     temp35-name = `Logo`.
     temp35-every_page = abap_true.
     temp35-x = 20.
@@ -2062,7 +2062,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp35-image = logo( ).
     INSERT temp35 INTO TABLE temp34.
     CLEAR temp35.
-    temp35-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp35-name = `Sender`.
     temp35-every_page = abap_true.
     temp35-x = 120.
@@ -2076,7 +2076,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp35-text = `ACME Corporation`.
     INSERT temp35 INTO TABLE temp34.
     CLEAR temp35.
-    temp35-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp35-name = `Address`.
     temp35-x = 20.
     temp35-y = 45.
@@ -2088,7 +2088,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp35-text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}|.
     INSERT temp35 INTO TABLE temp34.
     CLEAR temp35.
-    temp35-type = z2ui5_cl_utk_pdf_form=>cs_type-rect.
+    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
     temp35-name = `Account box`.
     temp35-x = 125.
     temp35-y = 42.
@@ -2098,7 +2098,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp35-fill = `F2F2F2`.
     INSERT temp35 INTO TABLE temp34.
     CLEAR temp35.
-    temp35-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp35-name = `Account`.
     temp35-x = 128.
     temp35-y = 45.
@@ -2110,7 +2110,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp35-text = |Account \{KUNNR\}\nFrom \{DATE_FROM\}\nTo \{DATE_TO\}|.
     INSERT temp35 INTO TABLE temp34.
     CLEAR temp35.
-    temp35-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp35-name = `Headline`.
     temp35-x = 20.
     temp35-y = 80.
@@ -2122,7 +2122,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp35-text = `Statement of account`.
     INSERT temp35 INTO TABLE temp34.
     CLEAR temp35.
-    temp35-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp35-name = `Opening balance`.
     temp35-x = 20.
     temp35-y = 92.
@@ -2134,7 +2134,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp35-text = `Opening balance {DATE_FROM}: {OPENING} {WAERS}`.
     INSERT temp35 INTO TABLE temp34.
     CLEAR temp35.
-    temp35-type = z2ui5_cl_utk_pdf_form=>cs_type-table.
+    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-table.
     temp35-name = `Postings`.
     temp35-source = `T_ITEMS`.
     temp35-x = 20.
@@ -2172,14 +2172,14 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp35-t_column = temp32.
     INSERT temp35 INTO TABLE temp34.
     CLEAR temp35.
-    temp35-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     temp35-name = `Balance rule`.
     temp35-x = 130.
     temp35-y = 137.
     temp35-w = 60.
     INSERT temp35 INTO TABLE temp34.
     CLEAR temp35.
-    temp35-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp35-name = `Closing balance`.
     temp35-x = 20.
     temp35-y = 139.
@@ -2191,7 +2191,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp35-text = `Closing balance {DATE_TO}: {CLOSING} {WAERS}`.
     INSERT temp35 INTO TABLE temp34.
     CLEAR temp35.
-    temp35-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp35-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp35-name = `Note`.
     temp35-x = 20.
     temp35-y = 152.
@@ -2208,18 +2208,18 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_payment_advice.
-    DATA temp36 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp36 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp37 LIKE LINE OF temp36.
-    DATA temp34 TYPE z2ui5_cl_utk_pdf_form=>ty_t_column.
+    DATA temp34 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
     DATA temp35 LIKE LINE OF temp34.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Payment advice`.
     result-footer = `Payment {VBLNR} - page {page} of {pages}`.
 
     CLEAR temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_utk_pdf_form=>cs_type-image.
+    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-image.
     temp37-name = `Logo`.
     temp37-fixed = abap_true.
     temp37-every_page = abap_true.
@@ -2230,7 +2230,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp37-image = logo( ).
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp37-name = `Sender line`.
     temp37-fixed = abap_true.
     temp37-x = 20.
@@ -2243,7 +2243,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp37-text = `ACME Corporation - Accounts payable - 12345 Springfield`.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp37-name = `Address`.
     temp37-fixed = abap_true.
     temp37-x = 20.
@@ -2255,7 +2255,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp37-text = |\{VENDOR-NAME\}\n\{VENDOR-STREET\}\n\{VENDOR-POSTCODE\} \{VENDOR-CITY\}|.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp37-name = `Data`.
     temp37-fixed = abap_true.
     temp37-x = 125.
@@ -2267,12 +2267,12 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp37-text = |Payment \{VBLNR\}\nPayment date \{LAUFD\}\nYour vendor number \{LIFNR\}|.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp37-name = `Below the address`.
     temp37-h = 75.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp37-name = `Headline`.
     temp37-font = `Helvetica-Bold`.
     temp37-size = 16.
@@ -2280,11 +2280,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp37-text = `Payment advice`.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp37-h = 2.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_utk_pdf_form=>cs_type-barcode.
+    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
     temp37-name = `Payment barcode`.
     temp37-h = 12.
     temp37-font = `Helvetica`.
@@ -2292,11 +2292,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp37-text = `{VBLNR}`.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp37-h = 4.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp37-name = `Introduction`.
     temp37-font = `Helvetica`.
     temp37-size = 10.
@@ -2304,11 +2304,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp37-text = `We have transferred {TOTAL} {WAERS} to your account {IBAN} ({BIC}). It settles the following invoices.`.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp37-h = 4.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_utk_pdf_form=>cs_type-table.
+    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-table.
     temp37-name = `Invoices`.
     temp37-source = `T_ITEMS`.
     temp37-font = `Helvetica`.
@@ -2342,10 +2342,10 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp37-t_column = temp34.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp37-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp37-name = `Total`.
     temp37-font = `Helvetica-Bold`.
     temp37-size = 11.
@@ -2357,12 +2357,12 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_pick_list.
-    DATA temp38 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp38 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp39 LIKE LINE OF temp38.
-    DATA temp36 TYPE z2ui5_cl_utk_pdf_form=>ty_t_column.
+    DATA temp36 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
     DATA temp37 LIKE LINE OF temp36.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Pick list`.
     result-footer = `Pick list {PICK_LIST} - page {page} of {pages}`.
     result-absolute = abap_true.
@@ -2373,7 +2373,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     " and what stands below it follows where its rows end
     CLEAR temp38.
     CLEAR temp39.
-    temp39-type = z2ui5_cl_utk_pdf_form=>cs_type-image.
+    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-image.
     temp39-name = `Logo`.
     temp39-every_page = abap_true.
     temp39-x = 20.
@@ -2383,7 +2383,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp39-image = logo( ).
     INSERT temp39 INTO TABLE temp38.
     CLEAR temp39.
-    temp39-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp39-name = `Headline`.
     temp39-x = 40.
     temp39-y = 13.
@@ -2395,7 +2395,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp39-text = `Pick list`.
     INSERT temp39 INTO TABLE temp38.
     CLEAR temp39.
-    temp39-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp39-name = `Warehouse`.
     temp39-x = 40.
     temp39-y = 22.
@@ -2408,7 +2408,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp39-text = `Warehouse {WAREHOUSE}`.
     INSERT temp39 INTO TABLE temp38.
     CLEAR temp39.
-    temp39-type = z2ui5_cl_utk_pdf_form=>cs_type-barcode.
+    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
     temp39-name = `Pick list barcode`.
     temp39-x = 130.
     temp39-y = 12.
@@ -2419,7 +2419,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp39-text = `{PICK_LIST}`.
     INSERT temp39 INTO TABLE temp38.
     CLEAR temp39.
-    temp39-type = z2ui5_cl_utk_pdf_form=>cs_type-rect.
+    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
     temp39-name = `Info box`.
     temp39-x = 20.
     temp39-y = 34.
@@ -2429,7 +2429,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp39-fill = `F2F2F2`.
     INSERT temp39 INTO TABLE temp38.
     CLEAR temp39.
-    temp39-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp39-name = `Delivery`.
     temp39-x = 24.
     temp39-y = 37.
@@ -2441,7 +2441,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp39-text = |Delivery \{DELIVERY\}\nShip-to \{SHIP_TO\}\nPick date \{PICK_DATE\}|.
     INSERT temp39 INTO TABLE temp38.
     CLEAR temp39.
-    temp39-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp39-name = `Route and gate`.
     temp39-x = 96.
     temp39-y = 37.
@@ -2453,7 +2453,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp39-text = |Route \{ROUTE\}\nGate \{GATE\}|.
     INSERT temp39 INTO TABLE temp38.
     CLEAR temp39.
-    temp39-type = z2ui5_cl_utk_pdf_form=>cs_type-barcode.
+    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
     temp39-name = `Delivery barcode`.
     temp39-x = 142.
     temp39-y = 37.
@@ -2464,7 +2464,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp39-text = `{DELIVERY}`.
     INSERT temp39 INTO TABLE temp38.
     CLEAR temp39.
-    temp39-type = z2ui5_cl_utk_pdf_form=>cs_type-table.
+    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-table.
     temp39-name = `Items`.
     temp39-source = `T_ITEMS`.
     temp39-x = 20.
@@ -2512,7 +2512,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp39-t_column = temp36.
     INSERT temp39 INTO TABLE temp38.
     CLEAR temp39.
-    temp39-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp39-name = `How to pick`.
     temp39-x = 20.
     temp39-y = 101.
@@ -2526,14 +2526,14 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 |Scan the delivery at the gate when the last one is picked.|.
     INSERT temp39 INTO TABLE temp38.
     CLEAR temp39.
-    temp39-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     temp39-name = `Picked by line`.
     temp39-x = 20.
     temp39-y = 128.
     temp39-w = 70.
     INSERT temp39 INTO TABLE temp38.
     CLEAR temp39.
-    temp39-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp39-name = `Picked by`.
     temp39-x = 20.
     temp39-y = 130.
@@ -2545,14 +2545,14 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp39-text = `Picked by, date`.
     INSERT temp39 INTO TABLE temp38.
     CLEAR temp39.
-    temp39-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     temp39-name = `Checked line`.
     temp39-x = 120.
     temp39-y = 128.
     temp39-w = 70.
     INSERT temp39 INTO TABLE temp38.
     CLEAR temp39.
-    temp39-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp39-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp39-name = `Checked`.
     temp39-x = 120.
     temp39-y = 130.
@@ -2568,12 +2568,12 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_goods_receipt.
-    DATA temp40 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp40 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp41 LIKE LINE OF temp40.
-    DATA temp38 TYPE z2ui5_cl_utk_pdf_form=>ty_t_column.
+    DATA temp38 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
     DATA temp39 LIKE LINE OF temp38.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Goods receipt`.
     result-margin_top = 35.
     result-footer = `Goods receipt {RECEIPT} - page {page} of {pages}`.
@@ -2582,7 +2582,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     " the text ends - and the logo and the sender on every page
     CLEAR temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_utk_pdf_form=>cs_type-image.
+    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-image.
     temp41-name = `Logo`.
     temp41-fixed = abap_true.
     temp41-every_page = abap_true.
@@ -2593,7 +2593,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp41-image = logo( ).
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp41-name = `Sender`.
     temp41-fixed = abap_true.
     temp41-every_page = abap_true.
@@ -2607,7 +2607,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp41-text = `ACME Corporation - central warehouse, plant {PLANT}`.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp41-name = `Headline`.
     temp41-font = `Helvetica-Bold`.
     temp41-size = 16.
@@ -2615,11 +2615,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp41-text = `Goods receipt {RECEIPT}`.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp41-h = 2.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_utk_pdf_form=>cs_type-barcode.
+    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
     temp41-name = `Receipt barcode`.
     temp41-h = 14.
     temp41-font = `Helvetica`.
@@ -2627,11 +2627,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp41-text = `{RECEIPT}`.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp41-h = 4.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp41-name = `Delivered`.
     temp41-font = `Helvetica`.
     temp41-size = 10.
@@ -2640,11 +2640,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 |\{VENDOR_DELIVERY\} on \{RECEIVED_ON\}.|.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp41-h = 5.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp41-name = `Put away`.
     temp41-font = `Helvetica-Bold`.
     temp41-size = 11.
@@ -2652,11 +2652,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp41-text = `Put away`.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp41-h = 2.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_utk_pdf_form=>cs_type-table.
+    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-table.
     temp41-name = `Items`.
     temp41-source = `T_ITEMS`.
     temp41-font = `Helvetica`.
@@ -2697,23 +2697,23 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp39-title = `Handling unit`.
     temp39-width = 34.
     temp39-align = `L`.
-    temp39-symbology = z2ui5_cl_utk_pdf_barcode=>cs_type-code128.
+    temp39-symbology = zabaputil_cl_util_pdf_barcode=>cs_type-code128.
     temp39-height = 8.
     INSERT temp39 INTO TABLE temp38.
     temp39-name = `TO_BIN`.
     temp39-title = `To bin`.
     temp39-width = 26.
     temp39-align = `L`.
-    temp39-symbology = z2ui5_cl_utk_pdf_barcode=>cs_type-code128.
+    temp39-symbology = zabaputil_cl_util_pdf_barcode=>cs_type-code128.
     temp39-height = 8.
     INSERT temp39 INTO TABLE temp38.
     temp41-t_column = temp38.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp41-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp41-name = `How to put away`.
     temp41-font = `Helvetica`.
     temp41-size = 9.
@@ -2726,10 +2726,10 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_pallet_label.
-    DATA temp42 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp42 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp43 LIKE LINE OF temp42.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Pallet label`.
     result-format = `A5`.
     result-margin_left = 8.
@@ -2744,7 +2744,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     " modules stay free, or a scanner does not find where it begins
     CLEAR temp42.
     CLEAR temp43.
-    temp43-type = z2ui5_cl_utk_pdf_form=>cs_type-rect.
+    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
     temp43-name = `Frame`.
     temp43-x = 6.
     temp43-y = 6.
@@ -2753,7 +2753,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp43-size = 1.
     INSERT temp43 INTO TABLE temp42.
     CLEAR temp43.
-    temp43-type = z2ui5_cl_utk_pdf_form=>cs_type-image.
+    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-image.
     temp43-name = `Logo`.
     temp43-x = 10.
     temp43-y = 10.
@@ -2762,7 +2762,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp43-image = logo( ).
     INSERT temp43 INTO TABLE temp42.
     CLEAR temp43.
-    temp43-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp43-name = `From`.
     temp43-x = 30.
     temp43-y = 10.
@@ -2774,7 +2774,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp43-text = |FROM\n\{SENDER-NAME\}\n\{SENDER-STREET\}\n\{SENDER-CITY\}|.
     INSERT temp43 INTO TABLE temp42.
     CLEAR temp43.
-    temp43-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp43-name = `To`.
     temp43-x = 78.
     temp43-y = 10.
@@ -2786,14 +2786,14 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp43-text = |TO\n\{SHIP_TO-NAME\}\n\{SHIP_TO-STREET\}\n\{SHIP_TO-CITY\}|.
     INSERT temp43 INTO TABLE temp42.
     CLEAR temp43.
-    temp43-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     temp43-name = `Below the parties`.
     temp43-x = 6.
     temp43-y = 40.
     temp43-w = 136.
     INSERT temp43 INTO TABLE temp42.
     CLEAR temp43.
-    temp43-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp43-name = `SSCC`.
     temp43-x = 10.
     temp43-y = 44.
@@ -2805,7 +2805,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp43-text = |SSCC\n\{SSCC\}|.
     INSERT temp43 INTO TABLE temp42.
     CLEAR temp43.
-    temp43-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp43-name = `Content`.
     temp43-x = 10.
     temp43-y = 58.
@@ -2817,7 +2817,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp43-text = `{CONTENT}`.
     INSERT temp43 INTO TABLE temp42.
     CLEAR temp43.
-    temp43-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp43-name = `Data`.
     temp43-x = 10.
     temp43-y = 66.
@@ -2829,7 +2829,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp43-text = |GTIN \{GTIN\}\nCount \{COUNT\}\nBatch \{BATCH\}\nBest before \{BEST_BEFORE\}|.
     INSERT temp43 INTO TABLE temp42.
     CLEAR temp43.
-    temp43-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp43-name = `References`.
     temp43-x = 76.
     temp43-y = 66.
@@ -2841,14 +2841,14 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp43-text = |Gross weight \{GROSS_WEIGHT\} kg\nDelivery \{DELIVERY\}\nOrder \{PURCHASE_ORDER\}|.
     INSERT temp43 INTO TABLE temp42.
     CLEAR temp43.
-    temp43-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     temp43-name = `Above the barcodes`.
     temp43-x = 6.
     temp43-y = 92.
     temp43-w = 136.
     INSERT temp43 INTO TABLE temp42.
     CLEAR temp43.
-    temp43-type = z2ui5_cl_utk_pdf_form=>cs_type-barcode.
+    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
     temp43-name = `Content barcode`.
     temp43-x = 14.
     temp43-y = 98.
@@ -2859,7 +2859,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp43-text = `(02){GTIN}(37){COUNT}(10){BATCH}`.
     INSERT temp43 INTO TABLE temp42.
     CLEAR temp43.
-    temp43-type = z2ui5_cl_utk_pdf_form=>cs_type-barcode.
+    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
     temp43-name = `Order barcode`.
     temp43-x = 14.
     temp43-y = 130.
@@ -2870,7 +2870,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp43-text = `(15){BEST_BEFORE}(400){PURCHASE_ORDER}`.
     INSERT temp43 INTO TABLE temp42.
     CLEAR temp43.
-    temp43-type = z2ui5_cl_utk_pdf_form=>cs_type-barcode.
+    temp43-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
     temp43-name = `SSCC barcode`.
     temp43-x = 22.
     temp43-y = 158.
@@ -2885,10 +2885,10 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_bin_label.
-    DATA temp44 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp44 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp45 LIKE LINE OF temp44.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Storage bin label`.
     result-format = `A5`.
     result-orientation = `L`.
@@ -2902,7 +2902,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     " aisle, and as the barcode the scanner reads from arm's length
     CLEAR temp44.
     CLEAR temp45.
-    temp45-type = z2ui5_cl_utk_pdf_form=>cs_type-rect.
+    temp45-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
     temp45-name = `Frame`.
     temp45-x = 8.
     temp45-y = 8.
@@ -2911,7 +2911,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp45-size = 2.
     INSERT temp45 INTO TABLE temp44.
     CLEAR temp45.
-    temp45-type = z2ui5_cl_utk_pdf_form=>cs_type-image.
+    temp45-type = zabaputil_cl_util_pdf_form=>cs_type-image.
     temp45-name = `Logo`.
     temp45-x = 14.
     temp45-y = 14.
@@ -2920,7 +2920,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp45-image = logo( ).
     INSERT temp45 INTO TABLE temp44.
     CLEAR temp45.
-    temp45-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp45-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp45-name = `Warehouse`.
     temp45-x = 32.
     temp45-y = 17.
@@ -2932,7 +2932,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp45-text = `Warehouse {WAREHOUSE} - storage type {STORAGE_TYPE}`.
     INSERT temp45 INTO TABLE temp44.
     CLEAR temp45.
-    temp45-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp45-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp45-name = `Bin`.
     temp45-x = 14.
     temp45-y = 34.
@@ -2944,7 +2944,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp45-text = `{BIN}`.
     INSERT temp45 INTO TABLE temp44.
     CLEAR temp45.
-    temp45-type = z2ui5_cl_utk_pdf_form=>cs_type-barcode.
+    temp45-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
     temp45-name = `Bin barcode`.
     temp45-x = 35.
     temp45-y = 62.
@@ -2955,7 +2955,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp45-text = `{BIN}`.
     INSERT temp45 INTO TABLE temp44.
     CLEAR temp45.
-    temp45-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp45-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp45-name = `Place`.
     temp45-x = 14.
     temp45-y = 108.
@@ -2967,7 +2967,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp45-text = `Aisle {AISLE}    Level {LEVEL}    Section {SECTION}`.
     INSERT temp45 INTO TABLE temp44.
     CLEAR temp45.
-    temp45-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp45-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp45-name = `Bin type`.
     temp45-x = 14.
     temp45-y = 118.
@@ -2980,7 +2980,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp45-text = `Bin type {BIN_TYPE} - at most {MAX_WEIGHT} kg`.
     INSERT temp45 INTO TABLE temp44.
     CLEAR temp45.
-    temp45-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp45-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp45-name = `How to scan`.
     temp45-x = 14.
     temp45-y = 128.
@@ -3154,18 +3154,18 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
                 `pfvES3EacEnLy+kncLsiNS/7pb8tylnBRAan0YgG+AcEAco6euA3C3an5uZ8LHSjd4oHf2ZaXnb/tNxsMePxgcxLZ4syd3KiN8VU` &&
                 `+LUYoH4gTsvFfY2giy0i/k9xLxZ5qn+8uDpui56nKu8PKCvKzRFxtxN5z9QqK/Q6qurKORN1i5fiI+BSDSjst2gH+H8AAAD//1BL` &&
                 `V+4AAAAGSURBVAMAXMr4Mr8z8tcAAAAASUVORK5CYII=`.
-    result = z2ui5_cl_utk_util_context=>conv_decode_x_base64( lv_base64 ).
+    result = zabaputil_cl_util_pdf_context=>conv_decode_x_base64( lv_base64 ).
 
   ENDMETHOD.
 
   METHOD form_invoice_totals.
-    DATA temp46 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp46 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp47 LIKE LINE OF temp46.
-    DATA temp40 TYPE z2ui5_cl_utk_pdf_form=>ty_t_column.
+    DATA temp40 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
     DATA temp41 LIKE LINE OF temp40.
     DATA temp2 TYPE string_table.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Invoice`.
     result-margin_top = 30.
     result-margin_bottom = 25.
@@ -3189,7 +3189,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 
     CLEAR temp46.
     CLEAR temp47.
-    temp47-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp47-name = `Payer`.
     temp47-font = `Helvetica`.
     temp47-size = 10.
@@ -3197,11 +3197,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp47-text = |\{PAYER-NAME\}\n\{PAYER-STREET\}\n\{PAYER-POSTCODE\} \{PAYER-CITY\}|.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
-    temp47-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp47-h = 10.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
-    temp47-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp47-name = `Headline`.
     temp47-bookmark = 1.
     temp47-font = `Helvetica-Bold`.
@@ -3210,7 +3210,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp47-text = `Invoice {VBELN}`.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
-    temp47-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp47-name = `Dates`.
     temp47-font = `Helvetica`.
     temp47-size = 9.
@@ -3218,11 +3218,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp47-text = `Billing date {FKDAT:date} - payer {KUNRG} - due {ZFBDT:date}`.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
-    temp47-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp47-h = 4.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
-    temp47-type = z2ui5_cl_utk_pdf_form=>cs_type-table.
+    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-table.
     temp47-name = `Items`.
     temp47-source = `T_ITEMS`.
     temp47-font = `Helvetica`.
@@ -3271,11 +3271,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp47-options-border = `ROWS`.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
-    temp47-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp47-h = 4.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
-    temp47-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp47-name = `Totals`.
     temp47-font = `Helvetica`.
     temp47-size = 10.
@@ -3285,7 +3285,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp47-markup = abap_true.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
-    temp47-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp47-name = `Discount`.
     temp47-condition = `DISCOUNT`.
     temp47-font = `Helvetica-Oblique`.
@@ -3294,11 +3294,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp47-text = `{DISCOUNT}`.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
-    temp47-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp47-h = 6.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
-    temp47-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp47-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp47-name = `Terms`.
     temp47-font = `Helvetica`.
     temp47-size = 9.
@@ -3312,10 +3312,10 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_shipping_label.
-    DATA temp48 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp48 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp49 LIKE LINE OF temp48.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Parcel label`.
     result-format = `A5`.
     result-margin_left = 8.
@@ -3328,7 +3328,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     " the tracking number as Code 128 and as a QR code to open in a phone
     CLEAR temp48.
     CLEAR temp49.
-    temp49-type = z2ui5_cl_utk_pdf_form=>cs_type-rect.
+    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-rect.
     temp49-name = `Frame`.
     temp49-x = 6.
     temp49-y = 6.
@@ -3338,7 +3338,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp49-radius = 4.
     INSERT temp49 INTO TABLE temp48.
     CLEAR temp49.
-    temp49-type = z2ui5_cl_utk_pdf_form=>cs_type-image.
+    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-image.
     temp49-name = `Logo`.
     temp49-x = 10.
     temp49-y = 10.
@@ -3347,7 +3347,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp49-image = logo( ).
     INSERT temp49 INTO TABLE temp48.
     CLEAR temp49.
-    temp49-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp49-name = `Sender`.
     temp49-x = 28.
     temp49-y = 10.
@@ -3359,7 +3359,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp49-text = |\{SENDER-NAME\}\n\{SENDER-STREET\}\n\{SENDER-POSTCODE\} \{SENDER-CITY\}|.
     INSERT temp49 INTO TABLE temp48.
     CLEAR temp49.
-    temp49-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp49-name = `Parcel`.
     temp49-x = 100.
     temp49-y = 10.
@@ -3371,14 +3371,14 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp49-text = |\{PARCEL_NO\} / \{PARCELS\}\n\{WEIGHT:number:1\} kg|.
     INSERT temp49 INTO TABLE temp48.
     CLEAR temp49.
-    temp49-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     temp49-name = `Below the sender`.
     temp49-x = 6.
     temp49-y = 30.
     temp49-w = 136.
     INSERT temp49 INTO TABLE temp48.
     CLEAR temp49.
-    temp49-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp49-name = `Ship-to`.
     temp49-x = 12.
     temp49-y = 36.
@@ -3390,7 +3390,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp49-text = |\{SHIP_TO-NAME\}\n\{SHIP_TO-STREET\}\n\{SHIP_TO-POSTCODE\} \{SHIP_TO-CITY\}\n\{SHIP_TO-COUNTRY\}|.
     INSERT temp49 INTO TABLE temp48.
     CLEAR temp49.
-    temp49-type = z2ui5_cl_utk_pdf_form=>cs_type-barcode.
+    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
     temp49-name = `Routing`.
     temp49-symbology = `DATAMATRIX`.
     temp49-x = 104.
@@ -3400,7 +3400,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp49-text = `{ROUTING}`.
     INSERT temp49 INTO TABLE temp48.
     CLEAR temp49.
-    temp49-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp49-name = `Routing code`.
     temp49-x = 12.
     temp49-y = 74.
@@ -3412,14 +3412,14 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp49-text = `{ROUTING}`.
     INSERT temp49 INTO TABLE temp48.
     CLEAR temp49.
-    temp49-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     temp49-name = `Above the tracking`.
     temp49-x = 6.
     temp49-y = 90.
     temp49-w = 136.
     INSERT temp49 INTO TABLE temp48.
     CLEAR temp49.
-    temp49-type = z2ui5_cl_utk_pdf_form=>cs_type-barcode.
+    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
     temp49-name = `Tracking barcode`.
     temp49-x = 14.
     temp49-y = 96.
@@ -3430,7 +3430,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp49-text = `{TRACKING_NO}`.
     INSERT temp49 INTO TABLE temp48.
     CLEAR temp49.
-    temp49-type = z2ui5_cl_utk_pdf_form=>cs_type-barcode.
+    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
     temp49-name = `Tracking QR code`.
     temp49-symbology = `QR`.
     temp49-x = 14.
@@ -3440,7 +3440,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp49-text = `{TRACKING_URL}`.
     INSERT temp49 INTO TABLE temp48.
     CLEAR temp49.
-    temp49-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp49-name = `Tracking`.
     temp49-x = 54.
     temp49-y = 138.
@@ -3452,7 +3452,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp49-text = |Track the parcel:\n\{TRACKING_URL\}\nDelivery \{DELIVERY\}|.
     INSERT temp49 INTO TABLE temp48.
     CLEAR temp49.
-    temp49-type = z2ui5_cl_utk_pdf_form=>cs_type-barcode.
+    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
     temp49-name = `Article`.
     temp49-symbology = `EAN13`.
     temp49-x = 54.
@@ -3464,7 +3464,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp49-text = `{EAN}`.
     INSERT temp49 INTO TABLE temp48.
     CLEAR temp49.
-    temp49-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp49-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp49-name = `Fragile`.
     temp49-condition = `FRAGILE`.
     temp49-x = 112.
@@ -3484,13 +3484,13 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_packing_list.
-    DATA temp50 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp50 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp51 LIKE LINE OF temp50.
-    DATA temp42 TYPE z2ui5_cl_utk_pdf_form=>ty_t_column.
+    DATA temp42 TYPE zabaputil_cl_util_pdf_form=>ty_t_column.
     DATA temp43 LIKE LINE OF temp42.
     DATA temp4 TYPE string_table.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Packing list`.
     CLEAR result-footer_area.
     result-footer_area-left = `Packing list {VBELN}`.
@@ -3501,7 +3501,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     " then all packages in a table with the total weight
     CLEAR temp50.
     CLEAR temp51.
-    temp51-type = z2ui5_cl_utk_pdf_form=>cs_type-image.
+    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-image.
     temp51-name = `Logo`.
     temp51-fixed = abap_true.
     temp51-x = 170.
@@ -3511,7 +3511,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp51-image = logo( ).
     INSERT temp51 INTO TABLE temp50.
     CLEAR temp51.
-    temp51-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp51-name = `Headline`.
     temp51-bookmark = 1.
     temp51-font = `Helvetica-Bold`.
@@ -3520,7 +3520,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp51-text = `Packing list {VBELN}`.
     INSERT temp51 INTO TABLE temp50.
     CLEAR temp51.
-    temp51-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp51-name = `Delivery`.
     temp51-font = `Helvetica`.
     temp51-size = 9.
@@ -3528,16 +3528,16 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp51-text = `Delivery date {LFDAT:date} - ship to {SHIP_TO}`.
     INSERT temp51 INTO TABLE temp50.
     CLEAR temp51.
-    temp51-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp51-h = 4.
     INSERT temp51 INTO TABLE temp50.
     CLEAR temp51.
-    temp51-type = z2ui5_cl_utk_pdf_form=>cs_type-repeat.
+    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-repeat.
     temp51-name = `Package`.
     temp51-source = `T_PACKAGES`.
     INSERT temp51 INTO TABLE temp50.
     CLEAR temp51.
-    temp51-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp51-name = `Package number`.
     temp51-block = `Package`.
     temp51-font = `Helvetica-Bold`.
@@ -3546,7 +3546,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp51-text = `Package {EXIDV} - {VHILM}`.
     INSERT temp51 INTO TABLE temp50.
     CLEAR temp51.
-    temp51-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp51-name = `Package content`.
     temp51-block = `Package`.
     temp51-font = `Helvetica`.
@@ -3555,7 +3555,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp51-text = `{CONTENT}, {BRGEW:number:1} kg, {DIMENSIONS}`.
     INSERT temp51 INTO TABLE temp50.
     CLEAR temp51.
-    temp51-type = z2ui5_cl_utk_pdf_form=>cs_type-barcode.
+    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
     temp51-name = `Package barcode`.
     temp51-block = `Package`.
     temp51-w = 60.
@@ -3565,13 +3565,13 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp51-text = `{EXIDV}`.
     INSERT temp51 INTO TABLE temp50.
     CLEAR temp51.
-    temp51-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp51-name = `Between packages`.
     temp51-block = `Package`.
     temp51-h = 3.
     INSERT temp51 INTO TABLE temp50.
     CLEAR temp51.
-    temp51-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp51-name = `Overview`.
     temp51-font = `Helvetica-Bold`.
     temp51-size = 11.
@@ -3579,7 +3579,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp51-text = `All packages`.
     INSERT temp51 INTO TABLE temp50.
     CLEAR temp51.
-    temp51-type = z2ui5_cl_utk_pdf_form=>cs_type-table.
+    temp51-type = zabaputil_cl_util_pdf_form=>cs_type-table.
     temp51-name = `Packages`.
     temp51-source = `T_PACKAGES`.
     temp51-font = `Helvetica`.
@@ -3619,10 +3619,10 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD form_letterhead.
-    DATA temp52 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA temp52 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp53 LIKE LINE OF temp52.
 
-    result = z2ui5_cl_utk_pdf_form=>new_form( ).
+    result = zabaputil_cl_util_pdf_form=>new_form( ).
     result-title = `Letter`.
     result-margin_top = 45.
     result-margin_bottom = 30.
@@ -3635,7 +3635,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 
     CLEAR temp52.
     CLEAR temp53.
-    temp53-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp53-name = `Recipient`.
     temp53-font = `Helvetica`.
     temp53-size = 10.
@@ -3643,11 +3643,11 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp53-text = |\{RECIPIENT-NAME\}\n\{RECIPIENT-STREET\}\n\{RECIPIENT-POSTCODE\} \{RECIPIENT-CITY\}|.
     INSERT temp53 INTO TABLE temp52.
     CLEAR temp53.
-    temp53-type = z2ui5_cl_utk_pdf_form=>cs_type-spacer.
+    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-spacer.
     temp53-h = 12.
     INSERT temp53 INTO TABLE temp52.
     CLEAR temp53.
-    temp53-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp53-name = `Date`.
     temp53-font = `Helvetica`.
     temp53-size = 10.
@@ -3655,7 +3655,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp53-text = `Walldorf, {LETTER_DATE:date}`.
     INSERT temp53 INTO TABLE temp52.
     CLEAR temp53.
-    temp53-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp53-name = `Subject`.
     temp53-bookmark = 1.
     temp53-font = `Helvetica-Bold`.
@@ -3664,7 +3664,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp53-text = `{SUBJECT}`.
     INSERT temp53 INTO TABLE temp52.
     CLEAR temp53.
-    temp53-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp53-name = `Salutation`.
     temp53-font = `Helvetica`.
     temp53-size = 10.
@@ -3672,7 +3672,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp53-text = `{SALUTATION},`.
     INSERT temp53 INTO TABLE temp52.
     CLEAR temp53.
-    temp53-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp53-name = `Body`.
     temp53-markup = abap_true.
     temp53-font = `Helvetica`.
@@ -3683,7 +3683,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 |conditions attached and send us a signed copy within <i>fourteen days</i>.|.
     INSERT temp53 INTO TABLE temp52.
     CLEAR temp53.
-    temp53-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp53-name = `Note`.
     temp53-markup = abap_true.
     temp53-font = `Helvetica`.
@@ -3693,7 +3693,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 |you on weekdays from eight to six. We look forward to working with you.|.
     INSERT temp53 INTO TABLE temp52.
     CLEAR temp53.
-    temp53-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp53-name = `Closing`.
     temp53-font = `Helvetica`.
     temp53-size = 10.
@@ -3701,7 +3701,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp53-text = |Kind regards\n\n\{SIGNATURE\}|.
     INSERT temp53 INTO TABLE temp52.
     CLEAR temp53.
-    temp53-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp53-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp53-name = `Copy stamp`.
     temp53-condition = `COPY`.
     temp53-fixed = abap_true.
@@ -3723,15 +3723,15 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 
   METHOD letterhead_paper.
 
-    DATA ls_paper TYPE z2ui5_cl_utk_pdf_form=>ty_s_form.
-    DATA temp54 TYPE z2ui5_cl_utk_pdf_form=>ty_t_element.
+    DATA ls_paper TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA temp54 TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     DATA temp55 LIKE LINE OF temp54.
 
-    ls_paper = z2ui5_cl_utk_pdf_form=>new_form( ).
+    ls_paper = zabaputil_cl_util_pdf_form=>new_form( ).
     ls_paper-absolute = abap_true.
     CLEAR temp54.
     CLEAR temp55.
-    temp55-type = z2ui5_cl_utk_pdf_form=>cs_type-image.
+    temp55-type = zabaputil_cl_util_pdf_form=>cs_type-image.
     temp55-name = `Logo`.
     temp55-x = 170.
     temp55-y = 12.
@@ -3740,7 +3740,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp55-image = logo( ).
     INSERT temp55 INTO TABLE temp54.
     CLEAR temp55.
-    temp55-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp55-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp55-name = `Company`.
     temp55-x = 25.
     temp55-y = 14.
@@ -3752,7 +3752,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp55-text = `ACME Trading GmbH`.
     INSERT temp55 INTO TABLE temp54.
     CLEAR temp55.
-    temp55-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp55-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp55-name = `Address`.
     temp55-x = 25.
     temp55-y = 23.
@@ -3764,7 +3764,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp55-text = `Hauptstrasse 1 - 69190 Walldorf - +49 6227 000000 - www.example.com`.
     INSERT temp55 INTO TABLE temp54.
     CLEAR temp55.
-    temp55-type = z2ui5_cl_utk_pdf_form=>cs_type-line.
+    temp55-type = zabaputil_cl_util_pdf_form=>cs_type-line.
     temp55-name = `Rule`.
     temp55-x = 25.
     temp55-y = 32.
@@ -3773,7 +3773,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp55-color = `0A6ED1`.
     INSERT temp55 INTO TABLE temp54.
     CLEAR temp55.
-    temp55-type = z2ui5_cl_utk_pdf_form=>cs_type-text.
+    temp55-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp55-name = `Bank`.
     temp55-x = 25.
     temp55-y = 280.
@@ -3785,7 +3785,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp55-text = `Managing director: A. Example - Register court Mannheim HRB 000000 - IBAN DE02 1203 0000 0000 2020 51`.
     INSERT temp55 INTO TABLE temp54.
     ls_paper-t_element = temp54.
-    result = z2ui5_cl_utk_pdf_form=>render( ls_paper ).
+    result = zabaputil_cl_util_pdf_form=>render( ls_paper ).
 
   ENDMETHOD.
 
