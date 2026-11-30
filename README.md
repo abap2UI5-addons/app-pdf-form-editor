@@ -1,8 +1,7 @@
 # PDF form editor
 
 A form editor for PDF documents, as an [abap2UI5](https://github.com/abap2UI5/abap2UI5) app - and
-the engine that prints the forms, written in plain ABAP. No Adobe Document Services, no Smart
-Forms, no spool, no external service.
+the engine that prints the forms, written in plain ABAP.
 
 ![The editor: the class of the form as source, the properties of an element, the printout](docs/editor.png)
 
