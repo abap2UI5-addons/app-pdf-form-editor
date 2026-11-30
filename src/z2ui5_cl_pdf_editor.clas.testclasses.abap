@@ -332,7 +332,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_pdf_form=>cs_type-space act = <temp24>-type ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_pdf_form=>cs_type-spacer act = <temp24>-type ).
   ENDMETHOD.
 
   METHOD add_every_type.
@@ -2325,7 +2325,7 @@ DATA lt_line TYPE temp1.
                         val  = abap_true ).
     mo_test->event( `LAYOUT` ).
     ls_form = form( ).
-    cl_abap_unit_assert=>assert_equals( exp = 0 act = first_of( z2ui5_cl_pdf_form=>cs_type-space ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 0 act = first_of( z2ui5_cl_pdf_form=>cs_type-spacer ) ).
     temp26 = sy-tabix.
     READ TABLE ls_form-t_element WITH KEY name = `Headline` ASSIGNING <temp25>.
     sy-tabix = temp26.

@@ -1727,7 +1727,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       WHEN `ADD_RECT`.
         element_add( z2ui5_cl_pdf_form=>cs_type-rect ).
       WHEN `ADD_SPACE`.
-        element_add( z2ui5_cl_pdf_form=>cs_type-space ).
+        element_add( z2ui5_cl_pdf_form=>cs_type-spacer ).
       WHEN `ADD_PAGE_BREAK`.
         element_add( z2ui5_cl_pdf_form=>cs_type-page_break ).
       WHEN `ADD_IMAGE`.
@@ -2002,7 +2002,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         WHEN z2ui5_cl_pdf_form=>cs_type-repeat.
           ls_row-icon = `sap-icon://list`.
           ls_row-info = |Block per row of { <element>-source }|.
-        WHEN z2ui5_cl_pdf_form=>cs_type-space.
+        WHEN z2ui5_cl_pdf_form=>cs_type-spacer.
           ls_row-icon = `sap-icon://resize-vertical`.
           ls_row-info = |Space { <element>-h } mm|.
         WHEN z2ui5_cl_pdf_form=>cs_type-page_break.
@@ -2650,7 +2650,7 @@ DATA lt_line TYPE temp1.
         ms_show-fill = abap_true.
         ms_show-rotate = abap_true.
         ms_show-radius = abap_true.
-      WHEN z2ui5_cl_pdf_form=>cs_type-space.
+      WHEN z2ui5_cl_pdf_form=>cs_type-spacer.
         ms_show-height = abap_true.
     ENDCASE.
 
@@ -2692,7 +2692,7 @@ DATA lt_line TYPE temp1.
         ls_element-y = 20.
         ls_element-w = 60.
         ls_element-h = 25.
-      WHEN z2ui5_cl_pdf_form=>cs_type-space.
+      WHEN z2ui5_cl_pdf_form=>cs_type-spacer.
         ls_element-h = 5.
       WHEN z2ui5_cl_pdf_form=>cs_type-image.
         ls_element-name = `Image`.

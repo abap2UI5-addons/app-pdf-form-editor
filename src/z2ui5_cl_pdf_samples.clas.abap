@@ -830,7 +830,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp19-text = `ACME Corporation`.
     INSERT temp19 INTO TABLE temp18.
     CLEAR temp19.
-    temp19-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp19-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp19-name = `Below the address`.
     temp19-h = 75.
     INSERT temp19 INTO TABLE temp18.
@@ -843,7 +843,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp19-text = `Delivery note {VBELN}`.
     INSERT temp19 INTO TABLE temp18.
     CLEAR temp19.
-    temp19-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp19-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp19-h = 3.
     INSERT temp19 INTO TABLE temp18.
     CLEAR temp19.
@@ -855,7 +855,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp19-text = `Dear {NAME}, we deliver the following items of your order {BSTNK} from {BSTDK}.`.
     INSERT temp19 INTO TABLE temp18.
     CLEAR temp19.
-    temp19-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp19-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp19-h = 4.
     INSERT temp19 INTO TABLE temp18.
     CLEAR temp19.
@@ -1257,7 +1257,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp25-text = |\{RECIPIENT-NAME\}\n\{RECIPIENT-STREET\}\n\{RECIPIENT-POSTCODE\} \{RECIPIENT-CITY\}|.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp25-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp25-name = `Below the address`.
     temp25-h = 75.
     INSERT temp25 INTO TABLE temp24.
@@ -1270,7 +1270,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp25-text = `{PLACE}, {LETTER_DATE}`.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp25-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp25-h = 8.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
@@ -1282,7 +1282,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp25-text = `{SUBJECT}`.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp25-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp25-h = 6.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
@@ -1294,7 +1294,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp25-text = `{SALUTATION}`.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp25-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp25-h = 3.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
@@ -1306,7 +1306,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp25-text = `{TEXT}`.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp25-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp25-h = 8.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
@@ -1318,7 +1318,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp25-text = `Kind regards`.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
-    temp25-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp25-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp25-h = 14.
     INSERT temp25 INTO TABLE temp24.
     CLEAR temp25.
@@ -1546,7 +1546,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp29-text = |Quotation \{VBELN\}\nCustomer \{KUNNR\}\nDate \{ANGDT\}\nValid until \{BNDDT\}\nContact \{CONTACT\}|.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp29-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp29-name = `Below the address`.
     temp29-h = 75.
     INSERT temp29 INTO TABLE temp28.
@@ -1559,7 +1559,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp29-text = `Quotation {VBELN}`.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp29-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp29-h = 3.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
@@ -1571,7 +1571,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp29-text = `Thank you for your inquiry. We are pleased to offer you the following items.`.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp29-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp29-h = 4.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
@@ -1630,7 +1630,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp29-text = `Total net value {NETWR} {WAERK}`.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp29-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp29-h = 6.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
@@ -1643,7 +1643,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 |This quotation is valid until \{BNDDT\}.|.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
-    temp29-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp29-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp29-h = 8.
     INSERT temp29 INTO TABLE temp28.
     CLEAR temp29.
@@ -1932,7 +1932,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp33-text = |Customer \{KUNNR\}\nDate \{LAUFD\}\nDunning level \{MAHNS\}|.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp33-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp33-name = `Below the address`.
     temp33-h = 75.
     INSERT temp33 INTO TABLE temp32.
@@ -1945,7 +1945,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp33-text = `Payment reminder`.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp33-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp33-h = 3.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
@@ -1958,7 +1958,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 |Perhaps your payment has crossed this letter - then please disregard it.|.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp33-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp33-h = 4.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
@@ -2023,7 +2023,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp33-text = `Amount due {TOTAL_DUE} {WAERS}`.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
-    temp33-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp33-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp33-h = 6.
     INSERT temp33 INTO TABLE temp32.
     CLEAR temp33.
@@ -2267,7 +2267,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp37-text = |Payment \{VBLNR\}\nPayment date \{LAUFD\}\nYour vendor number \{LIFNR\}|.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp37-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp37-name = `Below the address`.
     temp37-h = 75.
     INSERT temp37 INTO TABLE temp36.
@@ -2280,7 +2280,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp37-text = `Payment advice`.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp37-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp37-h = 2.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
@@ -2292,7 +2292,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp37-text = `{VBLNR}`.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp37-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp37-h = 4.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
@@ -2304,7 +2304,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp37-text = `We have transferred {TOTAL} {WAERS} to your account {IBAN} ({BIC}). It settles the following invoices.`.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
-    temp37-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp37-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp37-h = 4.
     INSERT temp37 INTO TABLE temp36.
     CLEAR temp37.
@@ -2615,7 +2615,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp41-text = `Goods receipt {RECEIPT}`.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp41-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp41-h = 2.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
@@ -2627,7 +2627,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp41-text = `{RECEIPT}`.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp41-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp41-h = 4.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
@@ -2640,7 +2640,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
 |\{VENDOR_DELIVERY\} on \{RECEIVED_ON\}.|.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp41-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp41-h = 5.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
@@ -2652,7 +2652,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp41-text = `Put away`.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
-    temp41-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp41-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp41-h = 2.
     INSERT temp41 INTO TABLE temp40.
     CLEAR temp41.
@@ -3192,7 +3192,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp47-text = |\{PAYER-NAME\}\n\{PAYER-STREET\}\n\{PAYER-POSTCODE\} \{PAYER-CITY\}|.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
-    temp47-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp47-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp47-h = 10.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
@@ -3213,7 +3213,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp47-text = `Billing date {FKDAT:date} - payer {KUNRG} - due {ZFBDT:date}`.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
-    temp47-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp47-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp47-h = 4.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
@@ -3266,7 +3266,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp47-options-border = `ROWS`.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
-    temp47-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp47-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp47-h = 4.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
@@ -3289,7 +3289,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp47-text = `{DISCOUNT}`.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
-    temp47-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp47-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp47-h = 6.
     INSERT temp47 INTO TABLE temp46.
     CLEAR temp47.
@@ -3523,7 +3523,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp51-text = `Delivery date {LFDAT:date} - ship to {SHIP_TO}`.
     INSERT temp51 INTO TABLE temp50.
     CLEAR temp51.
-    temp51-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp51-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp51-h = 4.
     INSERT temp51 INTO TABLE temp50.
     CLEAR temp51.
@@ -3560,7 +3560,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp51-text = `{EXIDV}`.
     INSERT temp51 INTO TABLE temp50.
     CLEAR temp51.
-    temp51-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp51-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp51-name = `Between packages`.
     temp51-block = `Package`.
     temp51-h = 3.
@@ -3638,7 +3638,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     temp53-text = |\{RECIPIENT-NAME\}\n\{RECIPIENT-STREET\}\n\{RECIPIENT-POSTCODE\} \{RECIPIENT-CITY\}|.
     INSERT temp53 INTO TABLE temp52.
     CLEAR temp53.
-    temp53-type = z2ui5_cl_pdf_form=>cs_type-space.
+    temp53-type = z2ui5_cl_pdf_form=>cs_type-spacer.
     temp53-h = 12.
     INSERT temp53 INTO TABLE temp52.
     CLEAR temp53.

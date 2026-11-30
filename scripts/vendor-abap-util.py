@@ -178,10 +178,10 @@ def sidecar(master_name, new_name, with_tests=False):
     write(new_name, rename(s))
 
 COPIES = [('src/zabaputil_cx_util_error', 'z2ui5_cx_pdf_error', 'clas'),
-          ('src/pdf/zabaputil_if_pdf_font', 'z2ui5_if_pdf_font', 'intf'),
-          ('src/pdf/zabaputil_if_pdf_data', 'z2ui5_if_pdf_data', 'intf')]
+          ('src/01/zabaputil_if_pdf_font', 'z2ui5_if_pdf_font', 'intf'),
+          ('src/01/zabaputil_if_pdf_data', 'z2ui5_if_pdf_data', 'intf')]
 for cls in ('', '_writer', '_page', '_layout', '_font_std', '_font_ttf', '_image', '_barcode', '_form', '_data_demo', '_source', '_reader', '_crypt'):
-    COPIES.append((f'src/pdf/zabaputil_cl_pdf{cls}', f'z2ui5_cl_pdf{cls}', 'clas'))
+    COPIES.append((f'src/01/zabaputil_cl_pdf{cls}', f'z2ui5_cl_pdf{cls}', 'clas'))
 ctx, kept = trim_context()
 write('z2ui5_cl_pdf_context.clas.abap', ctx)
 sidecar('src/zabaputil_cl_util_context.clas.xml', 'z2ui5_cl_pdf_context.clas.xml')
