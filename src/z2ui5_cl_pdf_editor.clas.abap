@@ -1888,6 +1888,16 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         form_paste( ).
 
       WHEN `DOWNLOAD`.
+        " a form that has never printed has no file yet: print it now, and
+        " hand over nothing when it still does not
+        IF mv_pdf IS INITIAL.
+          preview( zabaputil_cl_util_pdf_source=>sample_data( mv_definition ) ).
+        ENDIF.
+        IF mv_pdf IS INITIAL.
+          client->message_box_display( text = `The form does not print, so there is no PDF to download yet.`
+                                       type = `error` ).
+          RETURN.
+        ENDIF.
         lv_file = to_lower( zabaputil_cl_util_pdf_source=>class_name( mv_definition ) ).
         IF lv_file IS INITIAL.
           lv_file = `form`.
