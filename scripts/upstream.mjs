@@ -1,5 +1,5 @@
 /*
- * The two repositories the editor runs on, at the commits
+ * The three repositories the editor runs on, at the commits
  * .github/upstream.json pins:
  *
  *   abap2UI5         main - the framework that serves the controls of
@@ -9,6 +9,9 @@
  *                    and for the node-runtime package of the static site
  *   custom-controls  PdfDesigner, the canvas of an absolute form: its
  *                    classes, and the generated ones that serve it
+ *   ui-toolkit       the copies of abap-util the editor builds on
+ *                    (src/00): the PDF classes z2ui5_cl_utk_pdf*, the
+ *                    context class and the exception
  *
  * Everything lands under .deps/ (ignored by git), a folder per commit, and
  * is made once. abaplint.jsonc follows main itself; bump the commits here
@@ -64,5 +67,29 @@ export function controlClasses() {
       fs.copyFileSync(path.join(source, `${name}.${ext}`), path.join(dir, `${name}.${ext}`));
     }
   }
+  return dir;
+}
+
+/** The abap-util copies of ui-toolkit (its src/00 with the packages below
+ *  it), flat in a folder and without their tests - they run in ui-toolkit
+ *  and in abap-util: what the unit tests and the static site deploy next
+ *  to the editor. */
+export function toolkitClasses() {
+  const source = path.join(checkout("ui-toolkit"), "src", "00");
+  const dir = path.join(DEPS, `utk-classes-${PINS["ui-toolkit"].commit}`);
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true });
+  const copy = (from) => {
+    for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+      const file = path.join(from, entry.name);
+      if (entry.isDirectory()) copy(file);
+      else if (/^z2ui5_.*\.(abap|xml)$/.test(entry.name) && !entry.name.endsWith(".testclasses.abap")) {
+        let text = fs.readFileSync(file, "utf8");
+        if (entry.name.endsWith(".xml")) text = text.replace(/^[ \t]*<WITH_UNIT_TESTS>X<\/WITH_UNIT_TESTS>\r?\n/m, "");
+        fs.writeFileSync(path.join(dir, entry.name), text);
+      }
+    }
+  };
+  copy(source);
   return dir;
 }

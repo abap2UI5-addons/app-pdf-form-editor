@@ -22,44 +22,42 @@ named. The newer syntax (inline declarations, `VALUE #( )`, `NEW`, table express
 - What the downport cannot lower fails `check:702`: write main so that it can. **Never
   RETURNING together with EXPORTING or CHANGING** (does not compile before 7.40, the downport
   leaves it) - `mix_returning` refuses it.
-- abaplint resolves abap2UI5 and custom-controls from their `main` for main and from their
-  branches `702` for the downport: what the editor names must exist in both.
+- abaplint resolves abap2UI5, custom-controls and ui-toolkit from their `main` for main and from
+  their branches `702` for the downport: what the editor names must exist in both.
 
 ## What this repository is
 
 | Path | Contents |
 | --- | --- |
 | `src/z2ui5_cl_pdf_editor` | **The editor - the one class written here.** An abap2UI5 app with its ABAP Unit tests |
-| `src/z2ui5_cl_pdf*`, `src/z2ui5_if_pdf_font` | The PDF engine, the form renderer and `z2ui5_cl_pdf_source`, the class of a form as source code - **copies from abap-util, see below** |
-| `src/z2ui5_cl_pdf_context`, `src/z2ui5_cx_pdf_error` | The utility context, trimmed, and its exception - copies |
 | `src/z2ui5_cl_pdf_samples` | The forms the editor starts from, each with the definition of its class - written here, with tests |
-| `scripts/upstream.mjs`, `.github/upstream.json` | abap2UI5 main and custom-controls at pinned commits, checked out and built under `.deps/` - for the unit tests and the static site |
+| `scripts/upstream.mjs`, `.github/upstream.json` | abap2UI5 main, custom-controls and ui-toolkit at pinned commits, checked out and built under `.deps/` - for the unit tests and the static site |
 | `scripts/unit.mjs` | The unit tests against them |
 | `web/` | The editor as a static site, a project of its own |
-| `scripts/vendor-abap-util.py` | Writes all the copies from an abap-util checkout |
-| `.github/abap-util.json` | Names every copy and its master for abap-util's `sync-check` |
 
-## The copies of abap-util
+## The PDF engine comes from ui-toolkit
 
-abapGit has no dependency management, so the engine is vendored: every class except the editor is
-a renamed copy of a class of [abap-util](https://github.com/abap-util/abap-util), the master
-catalog. `z2ui5_cl_pdf_context` is the copy of `zabaputil_cl_util_context` **trimmed to the
-methods the other classes here call**, with the private helpers, types and attributes those need.
+This repository holds the editor and its samples, nothing else. **The PDF engine, the form, the
+context class and the exception are ui-toolkit's** -
+[abap2UI5-addons/ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit), installed next to
+this addon, vendors them from [abap-util](https://github.com/abap-util/abap-util) for every addon
+built on it (until 2026-11 they were copies here: `z2ui5_cl_pdf_context`, `z2ui5_cl_pdf_form`,
+...):
 
-1. **Do not edit a copy by hand to improve it.** A fix belongs in abap-util
-   (`src/01/`, `src/zabaputil_cl_util_*`), then the copies are written again **from abap-util's
-   `main`** - main here is the same language level as main there, and the branch `702` of each
-   is its own downport: `python3 scripts/vendor-abap-util.py ../abap-util .` - it renames,
-   trims the context class to
-   the closure of what the copies and the editor need (the list `NEED` in the script names the
-   editor's own calls) and leaves the test includes behind: the tests of the engine run in
-   abap-util.
-2. After a refresh, set `commit` in `.github/abap-util.json` to the commit of abap-util's
-   `main` the copies were taken from, and run the checks (`check:702` included).
-3. `abaplint.jsonc` exempts the two utility copies (`_context`, `_error`) from the rules the
-   master does not follow, and the demo class from `unused_variables` (its public attributes
-   are what a form prints; nothing in the class reads them). Do not widen that list for the
-   editor.
+| Here | ui-toolkit | abap-util (master) |
+| --- | --- | --- |
+| the PDF classes | `z2ui5_cl_utk_pdf*`, `z2ui5_if_utk_pdf_data`, `z2ui5_if_utk_pdf_font` (`src/00/03`) | `zabaputil_cl_util_pdf*` (`src/01`) |
+| the system calls | `z2ui5_cl_utk_util_context` | `zabaputil_cl_util_util_context` |
+| the exception | `z2ui5_cx_utk_util_error` | `zabaputil_cx_util_util_error` |
+
+1. **A fix to the engine belongs in abap-util**, with a test there; ui-toolkit takes it over
+   (the prefix swap `zabaputil_<type>_util_` -> `z2ui5_<type>_utk_`), and this repository moves
+   its pin of ui-toolkit. A method of the context class the editor needs and ui-toolkit's copy
+   has not is added in ui-toolkit, from the master.
+2. **The pins**: abaplint takes ui-toolkit's `main` (`abaplint.jsonc`,
+   `.github/abaplint/abap_cloud.jsonc`) and its branch `702` (`.github/abaplint/abap_702.jsonc`);
+   the unit tests and the static site take the commit `.github/upstream.json` pins
+   (`scripts/upstream.mjs`, `toolkitClasses( )`: ui-toolkit's `src/00` without its tests).
 
 ## Build & verify
 
@@ -72,8 +70,9 @@ npm run fix          # the linter's mechanical corrections (the layout of a view
 
 All of it runs without an SAP system. **The editor runs on abap2UI5 `main`**: its canvas is
 `PdfDesigner` of abap2UI5-addons/custom-controls, which the framework serves as
-`?z2ui5-bundle=cci` - in no release yet. abaplint clones the `main` of both (the 7.02 lint
-their branches `702`; only the classes `z2ui5_cl_cci*` of custom-controls); the unit tests and the
+`?z2ui5-bundle=cci` - in no release yet. abaplint clones the `main` of both and of ui-toolkit (the
+7.02 lint their branches `702`; only the classes `z2ui5_cl_cci*` of custom-controls, only `src/00` of
+ui-toolkit); the unit tests and the
 static site take the commits `.github/upstream.json` pins (`scripts/upstream.mjs` checks them
 out and builds the framework under `.deps/`, once per commit). Bump those commits to move on;
 once abap2UI5 releases, pin the release again. A green run proves that the code parses, lints at 7.50, as ABAP Cloud and downported at 7.02 and runs under
@@ -150,8 +149,8 @@ browser and routes the page's requests into it.
   `sap.m.PDFViewer`: on UI5 1.154 its URL check refuses a data URI and the frame stays empty
   (measured in a browser against the transpiled backend).
 - **The data class is created once per roundtrip, never kept**: `data_sample` asks
-  `z2ui5_cl_pdf_form=>data_sample` for an instance (it refuses a class without
-  `z2ui5_if_pdf_data` before anything is created), `field_list` and `preview` both use it, and
+  `z2ui5_cl_utk_pdf_form=>data_sample` for an instance (it refuses a class without
+  `z2ui5_if_utk_pdf_data` before anything is created), `field_list` and `preview` both use it, and
   no reference to it is an attribute - the draft could not carry one.
 - **An object named in a text literal is a rename trap.** The sample form takes the name of the
   demo data class from a reference typed with it (`rtti_get_ref_type_name`), so a renamed
@@ -162,8 +161,8 @@ browser and routes the page's requests into it.
 - **The definition of the class is the model, as source** (`mv_definition`, in a
   `sap.ui.codeeditor.CodeEditor`; taken over when the editor loses the focus, event `MODEL`).
   Everything is read from it on every roundtrip (`refresh`): the name of the class, the fields
-  (`z2ui5_cl_pdf_source=>fields`) and the data of the preview (`sample_data` - a structure made
-  with RTTI from the declarations and filled by `z2ui5_cl_pdf_form=>sample`). **The editor
+  (`z2ui5_cl_utk_pdf_source=>fields`) and the data of the preview (`sample_data` - a structure made
+  with RTTI from the declarations and filled by `z2ui5_cl_utk_pdf_form=>sample`). **The editor
   never creates a class**: there is no `Open`, no instance, nothing a typed name could start.
 - **`Import`** (event `PASTE`) takes the source of a class: its definition part becomes
   `mv_definition`, its implementation is kept in `mv_implementation`. **`Export`** (event
@@ -183,13 +182,13 @@ browser and routes the page's requests into it.
   does not compile before 7.40 - the downport to the branch `702` leaves it as it is.
   abaplint's `mix_returning` refuses it; a method that hands back more than one thing exports
   all of it (`type_of`).
-- **`z2ui5_cl_pdf_source` reads declarations, not ABAP.** It cuts the public section into
+- **`z2ui5_cl_utk_pdf_source` reads declarations, not ABAP.** It cuts the public section into
   statements (a period or a quotation mark inside a literal does not count, a chain is its
   parts) and knows `DATA`, `TYPES`, `BEGIN OF`, `END OF`, `TABLE OF`, `REF TO`. A type of the
   dictionary it looks up through the context; everything else - a type of another class,
-  `INCLUDE TYPE` - is a value or is skipped. It is a copy: widen it in abap-util
-  (`zabaputil_cl_pdf_source`), with a test there, not with a parser.
-- **What a form names that its class does not declare** is `z2ui5_cl_pdf_form=>check( )` of
+  `INCLUDE TYPE` - is a value or is skipped. It is ui-toolkit's copy: widen it in abap-util
+  (`zabaputil_cl_util_pdf_source`), with a test there, not with a parser.
+- **What a form names that its class does not declare** is `z2ui5_cl_utk_pdf_form=>check( )` of
   the form with the sample data of the definition (`refresh`, kept in `mt_unknown`): it knows
   conditions, blocks and the components of a row in a block as the printout does. The row and
   the properties of an element show its part of it, the message strip all of it.
@@ -201,6 +200,6 @@ browser and routes the page's requests into it.
   custom-controls at the commit `.github/upstream.json` pins. abaplint reads custom-controls
   from `main` (and from `702` for the downport): a component added there has to be merged
   before the editor names it.
-- **The text of a form is written and read by `z2ui5_cl_pdf_form`, not here** - and there with
+- **The text of a form is written and read by `z2ui5_cl_utk_pdf_form`, not here** - and there with
   string handling of its own, because the identity transformation behaves differently on a
   system and in the transpiled runtime. The editor only wraps it into ABAP source.

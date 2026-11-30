@@ -17,7 +17,7 @@ the engine that prints the forms, written in plain ABAP.
   form as source - its definition part, the model - in the middle the properties of the
   selected element, on the right the printout. Every change prints the form again. The left
   pane switches between the class, the elements of the form and the fields of the class.
-- **A form is data** (`z2ui5_cl_pdf_form=>ty_s_form`): a list of elements, each either in the
+- **A form is data** (`z2ui5_cl_utk_pdf_form=>ty_s_form`): a list of elements, each either in the
   flow - texts, tables, rules and spaces follow each other down the page and go on on the next
   one - or fixed at a position of the first or of every page (an address window, a logo line).
 - **Or a form is drawn**: a form with the absolute layout has no flow - every element stands
@@ -29,7 +29,7 @@ the engine that prints the forms, written in plain ABAP.
   `{MENGE:number:2}`, `{NETWR:amount:WAERK}` (`Fields`, *Insert as*). A table names the table
   component its rows come from and one component per column. What the class does not declare
   - a placeholder, a table, a column, a condition, a block - is marked in the list of
-  elements, at the element and in `Export` (`z2ui5_cl_pdf_form=>check( )`), and printed as it
+  elements, at the element and in `Export` (`z2ui5_cl_utk_pdf_form=>check( )`), and printed as it
   is written.
 - **Barcodes and images**: an element `BARCODE` prints Code 128 of its text - a delivery, a
   storage bin -, GS1-128 for data in the notation `(00){SSCC}` or
@@ -45,7 +45,7 @@ the engine that prints the forms, written in plain ABAP.
   PDF as the paper of every or of the first page (*Background*), a TrueType font for what
   the standard fonts lack, PDF/A - and `Export` shows how a ZUGFeRD / Factur-X invoice is
   attached to it.
-- **A form is one class**: it implements `z2ui5_if_pdf_data`, its public attributes are the data
+- **A form is one class**: it implements `z2ui5_if_utk_pdf_data`, its public attributes are the data
   the form prints, and its method `get( )` returns the form. What is declared in the code editor
   is what the form can name: an attribute typed there is a field at once - a click puts it
   into the selected text, makes a table the source of a table element or adds a column - and
@@ -69,7 +69,7 @@ the engine that prints the forms, written in plain ABAP.
   a structure that is not closed, an attribute declared twice - and a type that is neither the
   class's nor the system's.
 - **A flow form switched to the canvas** keeps its look: every element is put where the flow
-  printed it (`z2ui5_cl_pdf_form=>to_absolute( )`).
+  printed it (`z2ui5_cl_utk_pdf_form=>to_absolute( )`).
 - **A draft in the browser**: the class as `Export` would show it is kept in the storage of the
   browser after every change, and the editor opens on it the next time.
 - **No table, no repository of its own**: `Export` shows the whole class - the definition and an
@@ -83,7 +83,7 @@ the engine that prints the forms, written in plain ABAP.
 ```abap
 CLASS zcl_delivery_note DEFINITION PUBLIC CREATE PUBLIC.
   PUBLIC SECTION.
-    INTERFACES z2ui5_if_pdf_data.
+    INTERFACES z2ui5_if_utk_pdf_data.
     " what is PUBLIC is what the form can print
     DATA vbeln   TYPE string.
     DATA name    TYPE string.
@@ -91,7 +91,7 @@ CLASS zcl_delivery_note DEFINITION PUBLIC CREATE PUBLIC.
 ENDCLASS.
 
 CLASS zcl_delivery_note IMPLEMENTATION.
-  METHOD z2ui5_if_pdf_data~get.
+  METHOD z2ui5_if_utk_pdf_data~get.
     " written by the editor: Export
     result = `<form version="1"><FORMAT>A4</FORMAT><ORIENTATION>P</ORIENTATION><MARGIN_LEFT>20.00</MARG` &&
              `IN_LEFT>...</form>`.
@@ -100,7 +100,7 @@ ENDCLASS.
 ```
 
 That is the whole form. The class needs a constructor without mandatory parameters; how its
-attributes get their values for a print is up to the caller. `z2ui5_cl_pdf_data_demo` is a
+attributes get their values for a print is up to the caller. `z2ui5_cl_utk_pdf_demo` is a
 complete one, and the sample of the editor is its form.
 
 ![Export: the form as an ABAP class](docs/code.png)
@@ -130,7 +130,7 @@ For the preview the editor never creates the class. It makes a structure of what
 definition declares and fills it with sample values: a text gets the name of its field, a
 number a number, a table three rows.
 
-The text is XML, written and read by `z2ui5_cl_pdf_form` (`stringify`, `parse`) - without what
+The text is XML, written and read by `z2ui5_cl_utk_pdf_form` (`stringify`, `parse`) - without what
 is initial, and the same on every release, which is what lets a form move between systems as
 text. An image of the form is part of it, as base64: such a form is a long method.
 
@@ -144,12 +144,12 @@ CREATE OBJECT lo_note.
 lo_note->vbeln = `80004711`.
 " ... the other attributes
 
-lv_pdf = z2ui5_cl_pdf_form=>print( lo_note ).
+lv_pdf = z2ui5_cl_utk_pdf_form=>print( lo_note ).
 ```
 
 A form that is data rather than a class prints with `render( val = ls_form data = ls_data )`,
 where `data` is any structure with the components the form names. The editor is not needed to
-print - `z2ui5_cl_pdf_form` and the classes under it have no dependency on abap2UI5.
+print - `z2ui5_cl_utk_pdf_form` and the classes under it have no dependency on abap2UI5.
 
 ## Installation
 
@@ -160,7 +160,10 @@ Install with [abapGit](https://abapgit.org), in this order:
    release has yet; on 7.02 the branch `702`
 2. [custom-controls](https://github.com/abap2UI5-addons/custom-controls) - the canvas of an
    absolute form is its control `PdfDesigner`; on 7.02 its branch `702`
-3. this repository: **`main` on ABAP Cloud and on Standard ABAP from 7.50 on**, **the branch
+3. [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) - the PDF engine, the form and
+   the utility class the editor runs on (`z2ui5_cl_utk_pdf*`, `z2ui5_cl_utk_util_context`); on
+   7.02 its branch `702`
+4. this repository: **`main` on ABAP Cloud and on Standard ABAP from 7.50 on**, **the branch
    `702` on every older release down to NetWeaver 7.02** - `main` downported to the syntax
    of 7.02, written by a workflow on every push to `main`
 
@@ -188,7 +191,7 @@ never by the browser.
   printout encodes GS1-128. A block is a tinted box with its elements inside; an element
   turned or see-through is drawn so.
 - **The barcodes of the PDF are not the control's**: the engine
-  (`z2ui5_cl_pdf_barcode`) writes them as bars of the PDF, in ABAP - on a system as in the
+  (`z2ui5_cl_utk_pdf_barcode`) writes them as bars of the PDF, in ABAP - on a system as in the
   browser. The canvas only shows where they are.
 - The control and pdfme are classes of custom-controls, served by the framework through its
   one endpoint: no BSP, no ICF node, and it runs on ABAP Cloud.
@@ -220,14 +223,15 @@ from `main` with GitHub Pages - once Pages is switched on in the repository sett
 | Class | Purpose |
 |---|---|
 | `z2ui5_cl_pdf_editor` | the editor app |
-| `z2ui5_cl_pdf_source` | the class of a form as source code: its name, its fields, its form and sample data read from it, a form written back into it, the call that prints it |
+| `z2ui5_cl_utk_pdf_source` | the class of a form as source code: its name, its fields, its form and sample data read from it, a form written back into it, the call that prints it |
 | `z2ui5_cl_pdf_samples` | the eighteen forms to start from, each with the definition of its class, and the logo of abap2UI5 they print |
-| `z2ui5_cl_pdf_form` | the form as data, its printout, and what it names that its class does not declare |
-| `z2ui5_if_pdf_data`, `z2ui5_cl_pdf_data_demo` | what makes a class a form, and one by example |
-| `z2ui5_cl_pdf`, `_page`, `_layout`, `_font_std`, `_font_ttf`, `_image`, `_barcode`, `_writer`, `_reader`, `_crypt`, `z2ui5_if_pdf_font` | the PDF engine: document, drawing, flowing text and tables, fonts, images, barcodes (Code 128, GS1-128, EAN-13, QR, Data Matrix), file format, reading an existing PDF for a background, encryption |
-| `z2ui5_cl_pdf_context`, `z2ui5_cx_pdf_error` | the system calls behind one class, and the exception |
+| `z2ui5_cl_utk_pdf_form` | the form as data, its printout, and what it names that its class does not declare |
+| `z2ui5_if_utk_pdf_data`, `z2ui5_cl_utk_pdf_demo` | what makes a class a form, and one by example |
+| `z2ui5_cl_utk_pdf`, `_page`, `_layout`, `_font_std`, `_font_ttf`, `_image`, `_barcode`, `_writer`, `_reader`, `_crypt`, `z2ui5_if_utk_pdf_font` | the PDF engine: document, drawing, flowing text and tables, fonts, images, barcodes (Code 128, GS1-128, EAN-13, QR, Data Matrix), file format, reading an existing PDF for a background, encryption |
+| `z2ui5_cl_utk_util_context`, `z2ui5_cx_utk_util_error` | the system calls behind one class, and the exception |
 
-Everything except the editor and the samples is a renamed copy of a class of
+This repository holds the editor and the samples. Everything else is part of
+[ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit), which takes it from
 [abap-util](https://github.com/abap-util/abap-util) - see [AGENTS.md](AGENTS.md).
 
 ## Where it comes from
@@ -239,7 +243,7 @@ steps:
    catalog of utilities the abap2UI5 addons share: objects, streams and the cross-reference
    table of the file format, the standard fonts with their metrics, an embedded TrueType font,
    JPEG and PNG, text that wraps, tables over several pages.
-2. **A form as data** on top of it (`zabaputil_cl_pdf_form`): a list of elements with
+2. **A form as data** on top of it (`zabaputil_cl_util_pdf_form`): a list of elements with
    placeholders, printed from a structure - what Smart Forms and Adobe forms keep in a
    repository object, as one ABAP structure.
 3. **An editor** for that structure as an abap2UI5 app - and a canvas to draw on, the
@@ -253,8 +257,8 @@ steps:
 6. **The documents of the processes** a form is printed in - sales, finance, the warehouse -
    and what they need: barcodes (Code 128, GS1-128), a logo, a draft that is kept.
 
-The PDF engine stays in abap-util and is copied here (see [The classes](#the-classes)); a fix
-to it is made there first.
+The PDF engine stays in abap-util and reaches this addon through ui-toolkit (see
+[The classes](#the-classes)); a fix to it is made in abap-util first.
 
 ## Open source projects and sources
 
@@ -265,7 +269,7 @@ What the editor is built on, what it is checked with, and the specifications it 
 | Project | Licence | What for |
 |---|---|---|
 | [abap2UI5](https://github.com/abap2UI5/abap2UI5) | MIT | the framework the editor is an app of |
-| [abap-util](https://github.com/abap-util/abap-util) | MIT | the master of the PDF engine, the form and the barcodes - copied here |
+| [abap-util](https://github.com/abap-util/abap-util) | MIT | the master of the PDF engine, the form and the barcodes - in ui-toolkit as `z2ui5_cl_utk_pdf*` |
 | [custom-controls](https://github.com/abap2UI5-addons/custom-controls) | MIT | `PdfDesigner`, the canvas of an absolute form |
 | [pdfme](https://pdfme.com) ([GitHub](https://github.com/pdfme/pdfme)) | MIT | the Designer the canvas is - with React, Ant Design, pdf-lib, fontkit, bwip-js and the other packages it brings along; their licences are listed in custom-controls (`LICENSES-THIRD-PARTY.txt`) |
 | [OpenUI5](https://github.com/SAP/openui5) / SAPUI5 | Apache 2.0 | the controls of the editor, `sap.ui.codeeditor` (with [Ace](https://ace.c9.io), BSD) for the source |

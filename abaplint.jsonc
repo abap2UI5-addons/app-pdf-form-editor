@@ -24,6 +24,14 @@
       "files": "/src/0[0-2]/**/*.*"
     },
     {
+      // abap2UI5-addons/ui-toolkit: the abap-util copies the editor runs on -
+      // the PDF classes (z2ui5_cl_utk_pdf*), the context class and the
+      // exception (z2ui5_cl_utk_util_context, z2ui5_cx_utk_util_error)
+      "url": "https://github.com/abap2UI5-addons/ui-toolkit",
+      "folder": "/ui-toolkit",
+      "files": "/src/00/**/*.*"
+    },
+    {
       // abap2UI5-addons/custom-controls: z2ui5_cl_cci and the builder of
       // PdfDesigner, the canvas of an absolute form - the classes of the
       // controls, not the generated ones of src/01
@@ -93,20 +101,13 @@
     "ambiguous_statement": true,
     "catch_and_raise": true,
     "check_abstract": true,
-    // the copies of abap-util stay as the master has them (AGENTS.md)
-    "check_subrc": {
-      "exclude": ["/src/z2ui5_cl_pdf_context", "/src/z2ui5_cx_pdf_error"]
-    },
+    // an object, not true: the object form checks what this rule checked
+    // here before (true would switch on more of its checks)
+    "check_subrc": {"exclude": []},
     "classic_exceptions_overlap": true,
     "clear_exporting_parameters": true,
-    // the writer encrypts, the reader decrypts with what the writer wrote:
-    // three copies of abap-util that use each other, as their master does
-    "cyclic_oo": {
-      "exclude": ["/src/z2ui5_cl_pdf_crypt", "/src/z2ui5_cl_pdf_reader", "/src/z2ui5_cl_pdf_writer"]
-    },
-    "dangerous_statement": {
-      "exclude": ["/src/z2ui5_cl_pdf_context"]
-    },
+    "cyclic_oo": {"exclude": []},
+    "dangerous_statement": {"exclude": []},
     "empty_statement": true,
     "identical_conditions": true,
     "identical_contents": true,
@@ -122,10 +123,7 @@
     // where a table expression would have left it alone: it sets it back
     "sy_modification": false,
     "try_without_catch": true,
-    // the copies of abap-util stay as the master has them (AGENTS.md)
-    "uncaught_exception": {
-      "exclude": ["/src/z2ui5_cl_pdf_context", "/src/z2ui5_cx_pdf_error"]
-    },
+    "uncaught_exception": {"exclude": []},
     "unnecessary_return": true,
     "unreachable_code": true,
     "use_class_based_exceptions": true,
@@ -143,15 +141,9 @@
     // SQL - correctness and performance of what reaches the database
     "db_operation_in_loop": true,
     "modify_only_own_db_tables": true,
-    // the copies of abap-util stay as the master has them (AGENTS.md)
-    "select_add_order_by": {
-      "exclude": ["/src/z2ui5_cl_pdf_context", "/src/z2ui5_cx_pdf_error"]
-    },
+    "select_add_order_by": {"exclude": []},
     "select_performance": true,
-    // the copies of abap-util stay as the master has them (AGENTS.md)
-    "select_single_full_key": {
-      "exclude": ["/src/z2ui5_cl_pdf_context", "/src/z2ui5_cx_pdf_error"]
-    },
+    "select_single_full_key": {"exclude": []},
     // the strict SQL ABAP Cloud requires: @ before a host variable, INTO
     // last - the downport writes the SQL of 7.02 for the branch 702
     "sql_escape_host_variables": true,
@@ -161,26 +153,16 @@
 
     // Dead weight - shipped, serialized, read by nobody
     "empty_event": true,
-    "empty_structure": {
-      "exclude": ["/src/z2ui5_cl_pdf_context"]
-    },
+    "empty_structure": {"exclude": []},
     "preferred_parameter_ignored": true,
     "redundant_conversion": true,
     "superfluous_value": true,
     "unnecessary_chaining": true,
-    // the copy of the form keeps a ##NEEDED its master needs for an inline
-    // declaration the 7.02 copy has as a DATA statement
-    "unnecessary_pragma": {
-      "exclude": ["/src/z2ui5_cl_pdf_form"]
-    },
+    "unnecessary_pragma": {"exclude": []},
     "unused_ddic": true,
     "unused_methods": true,
     "unused_types": true,
-    // the public attributes of the demo class are its whole purpose: they
-    // are what a form prints, and nothing in the class reads them
-    "unused_variables": {
-      "exclude": ["/src/z2ui5_cl_pdf_data_demo"]
-    },
+    "unused_variables": {"exclude": []},
     "wrong_abapdoc_position": true,
 
     // The abapGit round trip - the file has to come back byte-identical
