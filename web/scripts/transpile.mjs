@@ -4,17 +4,16 @@
  *   node scripts/transpile.mjs
  *
  * The recipe of abap2UI5/browser-demo with the addon as "your own apps":
- * the framework comes as the npm package @abap2ui5/node-runtime (its ABAP of
- * one release, downported, the commits of open-abap-core and express-icf-shim
- * it was built against, and the transpile itself). This file
+ * the framework comes as the npm package @abap2ui5/node-runtime (its ABAP,
+ * downported, the commits of open-abap-core and express-icf-shim it was
+ * built against, and the transpile itself) - here the one scripts/runtime.mjs
+ * packed from abap2UI5 main. This file
  *
  *   1. copies ../src to ./src - the transpiler reads every folder relative
  *      to the project, and the project is this folder - the classes of
  *      custom-controls that serve PdfDesigner to ./src/cci, and the abap-util
  *      classes of abap-pdf the editor builds on (the PDF classes, their
  *      context class and exception) to ./src/pdf
- *
- * The package is the one scripts/runtime.mjs packed from abap2UI5 main.
  *   2. checks out the two libraries at the commits the package records,
  *      once, under ./deps
  *   3. runs the transpiler the package names on the package's own config
