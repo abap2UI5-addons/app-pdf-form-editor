@@ -118,9 +118,9 @@
     "no_chained_assignment": true,
     "parser_bad_exceptions": true,
     "parser_missing_space": true,
-    // the editor is written in 7.02 style and keeps sy-tabix of a READ TABLE
-    // where a table expression would have left it alone: it sets it back
-    "sy_modification": false,
+    // main writes no system field; the downport does (sy-tabix set back
+    // after a READ TABLE), which is why abap_702.jsonc switches this off
+    "sy_modification": true,
     "try_without_catch": true,
     "uncaught_exception": {"exclude": []},
     "unnecessary_return": true,

@@ -122,7 +122,7 @@ CLASS ltcl_samples IMPLEMENTATION.
     ENDLOOP.
     lv_content = zabaputil_cl_util_pdf_form=>build( val  = ls_form
                                                data = <data> )->page( 1 )->content( ).
-    cl_abap_unit_assert=>assert_true( boolc( lv_bars > count( val = lv_content
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_bars > count( val = lv_content
                                                               sub = ` re f` ) ) ).
   ENDMETHOD.
 

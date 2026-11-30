@@ -141,7 +141,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     INSERT |{ lv_table - 1 }| INTO TABLE lt_arg.
     mo_test->event( val   = `SELECT`
                     t_arg = lt_arg ).
-    cl_abap_unit_assert=>assert_true( boolc( mo_test->view_xml( ) CS `{SYMBOLOGY}` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `{SYMBOLOGY}` ) ).
 
     " the first column becomes a QR code of 12 mm
     mo_test->set_model( path = `/MT_COLUMN/0/SYMBOLOGY`
@@ -827,43 +827,32 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD view_stays_with_the_sample.
-    DATA temp_arg TYPE string_table.
     DATA lv_view TYPE string.
     DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
-    DATA temp_bool TYPE xsdboolean.
 
     " the printout of a drawn form, chosen with the switch
-    CLEAR temp_arg.
-    INSERT `DELIVERY_CANVAS` INTO TABLE temp_arg.
     mo_test->event( val   = `SAMPLE`
-                    t_arg = temp_arg ).
+                    t_arg = VALUE string_table( ( `DELIVERY_CANVAS` ) ) ).
     lo_app ?= mo_test->app( ).
     cl_abap_unit_assert=>assert_equals( exp = `CANVAS` act = lo_app->mv_view ).
     mo_test->set_model( path = `/MV_VIEW`
                         val  = `PDF` ).
     mo_test->event( `VIEW` ).
     lv_view = mo_test->view_xml( ).
-    temp_bool = boolc( lv_view CS `<z2ui5_cci:PdfDesigner` ).
-    cl_abap_unit_assert=>assert_false( temp_bool ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_view CS `<z2ui5_cci:PdfDesigner` ) ).
 
     " a form of the flow has the printout only, and the switch says so
-    CLEAR temp_arg.
-    INSERT `PAYMENT_ADVICE` INTO TABLE temp_arg.
     mo_test->event( val   = `SAMPLE`
-                    t_arg = temp_arg ).
+                    t_arg = VALUE string_table( ( `PAYMENT_ADVICE` ) ) ).
     lo_app ?= mo_test->app( ).
     cl_abap_unit_assert=>assert_equals( exp = `PDF` act = lo_app->mv_view ).
-    temp_bool = boolc( mo_test->view_xml( ) CS `<SegmentedButton` ).
-    cl_abap_unit_assert=>assert_true( temp_bool ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<SegmentedButton` ) ).
 
     " the next drawn form opens as the printout still - the choice stays
-    CLEAR temp_arg.
-    INSERT `STATEMENT` INTO TABLE temp_arg.
     mo_test->event( val   = `SAMPLE`
-                    t_arg = temp_arg ).
+                    t_arg = VALUE string_table( ( `STATEMENT` ) ) ).
     lv_view = mo_test->view_xml( ).
-    temp_bool = boolc( lv_view CS `<z2ui5_cci:PdfDesigner` ).
-    cl_abap_unit_assert=>assert_false( temp_bool ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_view CS `<z2ui5_cci:PdfDesigner` ) ).
     lo_app ?= mo_test->app( ).
     cl_abap_unit_assert=>assert_equals( exp = `PDF` act = lo_app->mv_view ).
 
@@ -871,8 +860,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->set_model( path = `/MV_VIEW`
                         val  = `CANVAS` ).
     mo_test->event( `VIEW` ).
-    temp_bool = boolc( mo_test->view_xml( ) CS `<z2ui5_cci:PdfDesigner` ).
-    cl_abap_unit_assert=>assert_true( temp_bool ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<z2ui5_cci:PdfDesigner` ) ).
   ENDMETHOD.
 
   METHOD layout_is_a_form_property.

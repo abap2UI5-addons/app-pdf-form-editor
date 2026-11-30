@@ -1855,7 +1855,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
       WHEN `VIEW`.
         " the switch above the right pane; its key is bound
-        mv_show_pdf = boolc( mv_view = `PDF` ).
+        mv_show_pdf = xsdbool( mv_view = `PDF` ).
         refresh( ).
         view_display( ).
 
