@@ -355,7 +355,7 @@ CLASS z2ui5_cl_pdf_writer IMPLEMENTATION.
 
   METHOD hex.
 
-    result = CONV string( z2ui5_cl_pdf_context=>conv_get_xstring_by_string( CONV string( val ) ) ).
+    result = z2ui5_cl_pdf_context=>conv_get_xstring_by_string( CONV string( val ) ).
 
   ENDMETHOD.
 

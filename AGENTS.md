@@ -47,7 +47,7 @@ catalog. `z2ui5_cl_pdf_context` is the copy of `zabaputil_cl_util_context` **tri
 methods the other classes here call**, with the private helpers, types and attributes those need.
 
 1. **Do not edit a copy by hand to improve it.** A fix belongs in abap-util
-   (`src/pdf/`, `src/zabaputil_cl_util_*`), then the copies are written again **from abap-util's
+   (`src/01/`, `src/zabaputil_cl_util_*`), then the copies are written again **from abap-util's
    `main`** - main here is the same language level as main there, and the branch `702` of each
    is its own downport: `python3 scripts/vendor-abap-util.py ../abap-util .` - it renames,
    trims the context class to

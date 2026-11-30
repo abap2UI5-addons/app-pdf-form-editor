@@ -2577,7 +2577,8 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
     DATA lv_text     TYPE string.
     DATA lr_number   TYPE REF TO data.
 
-    FIELD-SYMBOLS <number> TYPE any.
+    " typed numeric: the format NUMBER = is checked statically, not for TYPE any
+    FIELD-SYMBOLS <number> TYPE p.
 
     DATA(lv_kind) = rtti_get_type_kind( val ).
 
@@ -3096,11 +3097,10 @@ CLASS z2ui5_cl_pdf_context IMPLEMENTATION.
 
     " the name of an IF_ABAP_BEHV=>T_FAIL_CAUSE value to its base value;
     " -1 for a name this release does not know, which the text keeps
-    " (the upper-case name in a variable first: the downport turns the
-    " SWITCH into a CASE, whose operand takes no built-in function on 7.02)
-    DATA lv_name TYPE string.
-    lv_name = to_upper( name ).
-    result = SWITCH i( lv_name
+    " the name in a variable: a SWITCH on to_upper( ) becomes a CASE on it
+    " in the 7.02 downport, which 7.02 does not take
+    DATA(lv_cause) = to_upper( name ).
+    result = SWITCH i( lv_cause
       WHEN `UNSPECIFIC`      THEN 0
       WHEN `UNAUTHORIZED`    THEN 401
       WHEN `NOT_FOUND`       THEN 404
