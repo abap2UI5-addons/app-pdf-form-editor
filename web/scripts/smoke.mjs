@@ -151,6 +151,24 @@ try {
   await page.waitForTimeout(2000);
   if ((await picked()) !== "Headline") problems.push(`a click on the canvas did not select the element in the list (${await picked()})`);
 
+  // and a click in the list selects the element on the canvas: pdfme puts
+  // its handles around it
+  const handles = () => page.evaluate(() => [...document.querySelectorAll(".moveable-control-box")]
+    .filter((box) => box.style.display !== "none" && box.querySelector(".moveable-control")).length);
+  await page.keyboard.press("Escape");
+  await page.locator(".sapMCLI", {has: page.locator(".sapMLabel", {hasText: /^Closing$/})}).click();
+  await page.waitForTimeout(2500);
+  const closing = await page.evaluate(() => {
+    const element = document.querySelector('.selectable[title="Closing"]').getBoundingClientRect();
+    return [...document.querySelectorAll(".moveable-control-box")].some((box) => {
+      const first = box.querySelector(".moveable-control");
+      if (!first || box.style.display === "none") return false;
+      const at = first.getBoundingClientRect();
+      return Math.abs(at.top - element.top) < 40 || Math.abs(at.bottom - element.bottom) < 40;
+    });
+  });
+  if (!(await handles()) || !closing) problems.push("a click in the list did not select the element on the canvas");
+
   // Export: the whole class - the definition and an implementation with the
   // form in its get( ) - and the statements that print it
   await page.click('button:has-text("Export")');

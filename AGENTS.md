@@ -97,6 +97,10 @@ are the control's type (`ty_s_design` is `z2ui5_cl_cci_pdf_designer=>ty_s_elemen
   `CANVAS_SELECT` with the position of the row, counted from 0): the rows are taken over
   first, as before every event, and they are the elements in their order by then - so the
   position is the element. No draft and no step of the history, and no busy indicator.
+- **The canvas shows the selected element as the list does** (the control's property
+  `selected`, bound to `mv_canvas_row`): the position of its row, which `design_load` knows
+  when it builds the rows, -1 for a hidden one. The control does not select a second time
+  what the user has just clicked there.
 - **The abap2UI5 linter does not see the canvas**: `render( )` is a call into another class,
   which it does not follow. The canvas is checked by the browser smoke of `web/`.
 

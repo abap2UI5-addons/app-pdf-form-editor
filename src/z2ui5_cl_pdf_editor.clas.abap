@@ -311,6 +311,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     DATA mt_choice_block TYPE ty_t_field.
     "! the field of the currency or the unit of an inserted amount or quantity
     DATA mv_field_ref   TYPE string.
+    "! the row of the canvas that is the selected element, counted from 0 -
+    "! -1 when none is selected or the canvas was not given it
+    DATA mv_canvas_row  TYPE i.
     "! the header and the footer of the form, as the row above the list says them
     DATA mv_head_info   TYPE string.
     "! what the form names that the class does not have, and what keeps the
@@ -876,6 +879,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                                          elements = client->_bind( mt_design )
                                          values   = client->_bind( mt_value )
                                          change   = client->_event( `DESIGN` )
+                                         selected = client->_bind( mv_canvas_row )
                                          select   = client->_event( val    = `CANVAS_SELECT`
                                                                     arg    = `${$parameters>/index}`
                                                                     s_ctrl = VALUE #( check_no_busy = abap_true ) ) ).
@@ -3280,6 +3284,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA lv_mime TYPE string.
 
     CLEAR mt_design.
+    mv_canvas_row = -1.
     IF ms_head-absolute = abap_true.
       " what is hidden is not on the canvas: it is not given it, and
       " design_store keeps it
@@ -3325,6 +3330,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           ls_row-image = |data:{ lv_mime };base64,{ zabaputil_cl_util_pdf_context=>conv_encode_x_base64( <element>-image ) }|.
         ENDIF.
         INSERT ls_row INTO TABLE mt_design.
+        " the canvas shows the selected element as the list does
+        IF ls_row-id = |{ mv_selected }|.
+          mv_canvas_row = lines( mt_design ) - 1.
+        ENDIF.
       ENDLOOP.
     ENDIF.
     mt_design_sent = mt_design.

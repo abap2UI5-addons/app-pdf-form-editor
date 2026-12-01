@@ -647,6 +647,13 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_LIST/3/SELECTED` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MT_LIST/0/SELECTED` ) ).
     cl_abap_unit_assert=>assert_equals( exp = lv_name act = mo_test->model( `/MS_EDIT/NAME` ) ).
+    " and the canvas is told which row the list has selected
+    cl_abap_unit_assert=>assert_equals( exp = `3` act = mo_test->model( `/MV_CANVAS_ROW` ) ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( `5` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `5` act = mo_test->model( `/MV_CANVAS_ROW` ) ).
+    mo_test->event( val   = `CANVAS_SELECT`
+                    t_arg = VALUE string_table( ( `3` ) ) ).
     " a selection is no step, and no draft
     cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_UNDO` ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( mo_test->response( ) CS `STORE_DATA` ) ).
@@ -724,6 +731,14 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element[ 2 ]-name act = ls_form-t_element[ 2 ]-name ).
     cl_abap_unit_assert=>assert_true( ls_form-t_element[ lines( ls_form-t_element ) ]-hidden ).
     cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element[ 1 ] act = ls_form-t_element[ 1 ] ).
+
+    " a hidden element that is selected is no row of the canvas
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( `1` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `-1` act = mo_test->model( `/MV_CANVAS_ROW` ) ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( `2` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `1` act = mo_test->model( `/MV_CANVAS_ROW` ) ).
 
     " a click on the second element of the canvas is the third of the form
     mo_test->event( val   = `CANVAS_SELECT`
