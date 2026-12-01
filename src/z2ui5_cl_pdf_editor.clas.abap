@@ -99,6 +99,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         indent    TYPE abap_bool,
         "! ticked, while several rows are selected at once
         mark      TYPE abap_bool,
+        "! not printed for now: the eye of the row, and what it says
+        eye       TYPE string,
+        eye_tip   TYPE string,
       END OF ty_s_row.
     TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
 
@@ -1061,6 +1064,12 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `state`   v = `{STATE}`
             )->a( n = `visible` v = `{WARN}` ).
 
+    row->tag( `Button`
+        )->a( n = `icon`    v = `{EYE}`
+        )->a( n = `type`    v = `Transparent`
+        )->a( n = `tooltip` v = `{EYE_TIP}`
+        )->a( n = `press`   v = client->_event( val = `HIDE`
+                                                arg = lv_row ) ).
     row->tag( `Button`
         )->a( n = `icon`    v = `sap-icon://duplicate`
         )->a( n = `type`    v = `Transparent`
@@ -2247,7 +2256,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           OR `FONT_UPLOAD` OR `BACKGROUND_UPLOAD` OR `BACKGROUND_FIRST_UPLOAD` OR `FONT_CLEAR` OR `BACKGROUND_CLEAR`
           OR `DELETE` OR `UP` OR `DOWN` OR `COLUMN_ADD` OR `COLUMN_DELETE` OR `FIELD` OR `APPLY` OR `DESIGN`
           OR `MODEL` OR `DUPLICATE` OR `DUPLICATE_KEY` OR `MOVE` OR `COLOR_SET` OR `FIELD_INSERT` OR `DECLARE`
-          OR `COPY` OR `PASTE_ELEMENTS` OR `MULTI_DELETE` OR `MULTI_DUPLICATE` OR `CANVAS_SELECT`.
+          OR `COPY` OR `PASTE_ELEMENTS` OR `MULTI_DELETE` OR `MULTI_DUPLICATE` OR `CANVAS_SELECT`
+          OR `HIDE`.
         on_event_element( ).
         refresh( ).
         " the strip above the code is drawn with the view: a new message
@@ -2292,11 +2302,25 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
       WHEN `CANVAS_SELECT`.
         " a click on the canvas: the position of the row, counted from 0.
-        " The rows the canvas had are the elements by now, in their order
+        " The rows the canvas had are the elements by now, in their order -
+        " all but the hidden ones, which it was not given
         lv_index = client->get_event_arg( ).
-        IF lv_index >= 0 AND lv_index < lines( mt_element ).
-          mv_selected = lv_index + 1.
-          pane_set( `ELEMENT` ).
+        lv_target = -1.
+        LOOP AT mt_element ASSIGNING <element> WHERE hidden = abap_false.
+          lv_target = lv_target + 1.
+          IF lv_target = lv_index.
+            mv_selected = sy-tabix.
+            pane_set( `ELEMENT` ).
+            EXIT.
+          ENDIF.
+        ENDLOOP.
+
+      WHEN `HIDE`.
+        " the eye of a row: the element stays in the form and is not printed
+        lv_index = element_of( client->get_event_arg( ) ).
+        IF lv_index >= 1 AND lv_index <= lines( mt_element ).
+          READ TABLE mt_element INDEX lv_index ASSIGNING <element>.
+          <element>-hidden = xsdbool( <element>-hidden = abap_false ).
         ENDIF.
 
       WHEN `ADD_TEXT`.
@@ -2695,6 +2719,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                                          sep   = `, ` ).
       ENDIF.
       ls_row-indent = xsdbool( <element>-block IS NOT INITIAL ).
+      ls_row-eye = `sap-icon://show`.
+      ls_row-eye_tip = `Hide: keep the element, but do not print it`.
+      IF <element>-hidden = abap_true.
+        ls_row-eye = `sap-icon://hide`.
+        ls_row-eye_tip = `Hidden: not printed - click to show it again`.
+        ls_row-info = |{ ls_row-info } (hidden)|.
+      ENDIF.
       IF mv_multi = abap_true AND lines( lt_old ) = lines( mt_element ).
         ls_row-mark = lt_old[ lv_index ]-mark.
       ENDIF.
@@ -2992,7 +3023,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     CLEAR mt_design.
     IF ms_head-absolute = abap_true.
-      LOOP AT mt_element ASSIGNING <element>.
+      " what is hidden is not on the canvas: it is not given it, and
+      " design_store keeps it
+      LOOP AT mt_element ASSIGNING <element> WHERE hidden = abap_false.
         CLEAR ls_row.
         " the row of the element: how it is found again when it comes back
         ls_row-id = |{ sy-tabix }|.
@@ -3046,6 +3079,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA ls_element  TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
     DATA lv_index    TYPE i.
     DATA lv_selected TYPE i.
+    DATA lt_from     TYPE ty_t_index.
+    DATA lv_from     TYPE i.
+    DATA lv_at       TYPE i.
+    DATA lv_id       TYPE string.
     FIELD-SYMBOLS <row> LIKE LINE OF mt_design.
 
     " the rows are the canvas's while it is on screen, and they are news
@@ -3067,6 +3104,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         IF lv_index = mv_selected.
           lv_selected = lines( lt_element ) + 1.
         ENDIF.
+      ELSE.
+        lv_index = 0.
       ENDIF.
       ls_element-type = <row>-type.
       ls_element-name = <row>-name.
@@ -3096,6 +3135,31 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                                                 sub = `;base64,` ) ).
       ENDIF.
       INSERT ls_element INTO TABLE lt_element.
+      INSERT lv_index INTO TABLE lt_from.
+    ENDLOOP.
+
+    " a hidden element was not on the canvas, so no row of it is missing:
+    " it stays, before the first element that stood behind it
+    LOOP AT mt_element INTO ls_element WHERE hidden = abap_true.
+      lv_index = sy-tabix.
+      lv_id = |{ lv_index }|.
+      IF line_exists( mt_design_sent[ id = lv_id ] ).
+        CONTINUE.
+      ENDIF.
+      lv_at = lines( lt_element ) + 1.
+      LOOP AT lt_from INTO lv_from.
+        IF lv_from > lv_index.
+          lv_at = sy-tabix.
+          EXIT.
+        ENDIF.
+      ENDLOOP.
+      INSERT ls_element INTO lt_element INDEX lv_at.
+      INSERT lv_index INTO lt_from INDEX lv_at.
+      IF lv_index = mv_selected.
+        lv_selected = lv_at.
+      ELSEIF lv_selected >= lv_at.
+        lv_selected = lv_selected + 1.
+      ENDIF.
     ENDLOOP.
 
     " the properties on screen stay as they are: what was typed into them

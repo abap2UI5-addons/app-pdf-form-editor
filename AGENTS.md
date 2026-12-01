@@ -212,6 +212,12 @@ browser and routes the page's requests into it.
   `sap.m.ColorPalette` (`popover_color`, anchored to the id `color_<field>`), and `COLOR_SET`
   writes what `color_hex( )` reads of it - `#RRGGBB`, `#RGB` or `rgb(r, g, b)` - into the
   element.
+- **The eye of a row hides an element** (`HIDE`): `hidden` is an attribute of the form's
+  element, abap-pdf's - not printed, and still in the form and in what `Export` shows. The
+  canvas is not given a hidden element (`design_load`), and `design_store`, which takes a
+  missing row for a removed element, keeps the hidden ones the canvas never had, before the
+  element that stood behind them. A row of the canvas is therefore not the element of the
+  same position: `CANVAS_SELECT` counts the elements that are not hidden.
 - **Several rows at once** (`mv_multi`): the list is a `MultiSelect` then, the ticks are the
   rows' `MARK` - bound, so they are in `mt_list` when an event comes and `marked( )` reads
   them before `refresh` builds the list again (it keeps them while the rows are the same

@@ -92,6 +92,8 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS copy_into_another_form    FOR TESTING RAISING cx_static_check.
     METHODS placeholder_is_declared   FOR TESTING RAISING cx_static_check.
     METHODS canvas_click_selects      FOR TESTING RAISING cx_static_check.
+    METHODS hidden_for_a_while        FOR TESTING RAISING cx_static_check.
+    METHODS hidden_on_the_canvas      FOR TESTING RAISING cx_static_check.
 
     "! The position of a field in the list of the data fields, 0 for none
     METHODS field_index
@@ -652,6 +654,84 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->event( val   = `CANVAS_SELECT`
                     t_arg = VALUE string_table( ( `99` ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_LIST/1/SELECTED` ) ).
+  ENDMETHOD.
+
+  METHOD hidden_for_a_while.
+    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lv_text TYPE i.
+    DATA lv_before TYPE string.
+    DATA lv_hidden TYPE string.
+    lv_text = first_of( zabaputil_cl_util_pdf_form=>cs_type-text ).
+    lv_before = mo_test->model( `/MV_PREVIEW` ).
+    cl_abap_unit_assert=>assert_equals( exp = `sap-icon://show` act = mo_test->model( |/MT_LIST/{ lv_text - 1 }/EYE| ) ).
+
+    " the eye of a row: the element stays, and the printout is another one
+    mo_test->event( val   = `HIDE`
+                    t_arg = VALUE string_table( ( |{ lv_text - 1 }| ) ) ).
+    cl_abap_unit_assert=>assert_true( element( lv_text )-hidden ).
+    cl_abap_unit_assert=>assert_equals( exp = `sap-icon://hide` act = mo_test->model( |/MT_LIST/{ lv_text - 1 }/EYE| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( |/MT_LIST/{ lv_text - 1 }/INFO| ) CS `(hidden)` ) ).
+    lv_hidden = mo_test->model( `/MV_PREVIEW` ).
+    cl_abap_unit_assert=>assert_differs( exp = lv_before act = lv_hidden ).
+    " the form says so, and so does the class that is exported
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_app->code( ) CS `<HIDDEN>` ) ).
+
+    " once more, and it is printed again; both are steps of the history
+    mo_test->event( val   = `HIDE`
+                    t_arg = VALUE string_table( ( |{ lv_text - 1 }| ) ) ).
+    cl_abap_unit_assert=>assert_false( element( lv_text )-hidden ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_before act = mo_test->model( `/MV_PREVIEW` ) ).
+    mo_test->event( `UNDO` ).
+    cl_abap_unit_assert=>assert_true( element( lv_text )-hidden ).
+  ENDMETHOD.
+
+  METHOD hidden_on_the_canvas.
+    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA ls_before TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE string_table( ( z2ui5_cl_pdf_samples=>cs_id-delivery_canvas ) ) ).
+    ls_before = form( ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lines( ls_before-t_element ) act = lines( lo_app->mt_design ) ).
+
+    " the canvas is not given what is hidden - the second and the last element
+    mo_test->event( val   = `HIDE`
+                    t_arg = VALUE string_table( ( `1` ) ) ).
+    mo_test->event( val   = `HIDE`
+                    t_arg = VALUE string_table( ( |{ lines( ls_before-t_element ) - 1 }| ) ) ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lines( ls_before-t_element ) - 2 act = lines( lo_app->mt_design ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `3` act = lo_app->mt_design[ 2 ]-id ).
+
+    " a drag on the canvas: every element is still there, at its place
+    mo_test->set_model( path = `/MT_DESIGN/1/Y`
+                        val  = `123.00` ).
+    mo_test->event( `DESIGN` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = lines( ls_before-t_element ) act = lines( ls_form-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 123 act = ls_form-t_element[ 3 ]-y ).
+    cl_abap_unit_assert=>assert_true( ls_form-t_element[ 2 ]-hidden ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element[ 2 ]-name act = ls_form-t_element[ 2 ]-name ).
+    cl_abap_unit_assert=>assert_true( ls_form-t_element[ lines( ls_form-t_element ) ]-hidden ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element[ 1 ] act = ls_form-t_element[ 1 ] ).
+
+    " a click on the second element of the canvas is the third of the form
+    mo_test->event( val   = `CANVAS_SELECT`
+                    t_arg = VALUE string_table( ( `1` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_LIST/2/SELECTED` ) ).
+
+    " an element removed on the canvas is gone, a hidden one is not
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    mo_test->set_model( path = `/MT_DESIGN`
+                        val  = VALUE z2ui5_cl_pdf_editor=>ty_t_design( ( lo_app->mt_design[ 1 ] ) ) ).
+    mo_test->event( `DESIGN` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = 3 act = lines( ls_form-t_element ) ).
+    cl_abap_unit_assert=>assert_false( ls_form-t_element[ 1 ]-hidden ).
+    cl_abap_unit_assert=>assert_true( ls_form-t_element[ 2 ]-hidden ).
+    cl_abap_unit_assert=>assert_true( ls_form-t_element[ 3 ]-hidden ).
   ENDMETHOD.
 
   METHOD nothing_selected.

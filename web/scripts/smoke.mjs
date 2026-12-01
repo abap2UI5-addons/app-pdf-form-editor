@@ -96,6 +96,16 @@ try {
   await page.waitForTimeout(1500);
   if (await rows() !== count) problems.push("Ctrl+Z did not take the copy back");
 
+  // the eye of a row: the element stays in the list and leaves the printout
+  const shown = await pdf();
+  await page.locator(".sapMCLI").nth(1).locator('button[title^="Hide"]').click();
+  await page.waitForTimeout(1500);
+  if (await rows() !== count) problems.push("a hidden element left the list");
+  if ((await pdf()) === shown) problems.push("a hidden element is still in the printout");
+  await page.locator(".sapMCLI").nth(1).locator('button[title^="Hidden"]').click();
+  await page.waitForTimeout(1500);
+  if ((await pdf()) !== shown) problems.push("an element shown again is not in the printout");
+
   // the model is the source: an attribute typed into the definition is a
   // field of the form
   await tab("Class");
