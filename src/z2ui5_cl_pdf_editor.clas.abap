@@ -798,7 +798,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                                          page     = client->_bind( ms_head )
                                          elements = client->_bind( mt_design )
                                          values   = client->_bind( mt_value )
-                                         change   = client->_event( `DESIGN` ) ).
+                                         change   = client->_event( `DESIGN` )
+                                         select   = client->_event( val    = `CANVAS_SELECT`
+                                                                    arg    = `${$parameters>/index}`
+                                                                    s_ctrl = VALUE #( check_no_busy = abap_true ) ) ).
     ELSE.
       " the browser's own PDF viewer in an iframe. Not sap.m.PDFViewer: from
       " UI5 1.154 on at the latest it takes no data URI (its URL check refuses
@@ -2244,7 +2247,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           OR `FONT_UPLOAD` OR `BACKGROUND_UPLOAD` OR `BACKGROUND_FIRST_UPLOAD` OR `FONT_CLEAR` OR `BACKGROUND_CLEAR`
           OR `DELETE` OR `UP` OR `DOWN` OR `COLUMN_ADD` OR `COLUMN_DELETE` OR `FIELD` OR `APPLY` OR `DESIGN`
           OR `MODEL` OR `DUPLICATE` OR `DUPLICATE_KEY` OR `MOVE` OR `COLOR_SET` OR `FIELD_INSERT` OR `DECLARE`
-          OR `COPY` OR `PASTE_ELEMENTS` OR `MULTI_DELETE` OR `MULTI_DUPLICATE`.
+          OR `COPY` OR `PASTE_ELEMENTS` OR `MULTI_DELETE` OR `MULTI_DUPLICATE` OR `CANVAS_SELECT`.
         on_event_element( ).
         refresh( ).
         " the strip above the code is drawn with the view: a new message
@@ -2265,7 +2268,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     IF event <> `DRAFT` AND event <> `TAB` AND event <> `VIEW` AND event <> `CODE_COPY` AND event <> `CALL_COPY`
         AND event <> `CALL_COPY_CLASSIC` AND event <> `DOWNLOAD` AND event <> `PASTE` AND event <> `PANE`
         AND event <> `COLOR_PICK` AND event <> `POPUP_CLOSED` AND event <> `SAMPLES` AND event <> `SAMPLE_PICK`
-        AND event <> `MULTI` AND event <> `COPY`.
+        AND event <> `MULTI` AND event <> `COPY` AND event <> `CANVAS_SELECT`.
       draft_store( ).
     ENDIF.
 
@@ -2286,6 +2289,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         lv_index = client->get_event_arg( ).
         mv_selected = lv_index + 1.
         pane_set( `ELEMENT` ).
+
+      WHEN `CANVAS_SELECT`.
+        " a click on the canvas: the position of the row, counted from 0.
+        " The rows the canvas had are the elements by now, in their order
+        lv_index = client->get_event_arg( ).
+        IF lv_index >= 0 AND lv_index < lines( mt_element ).
+          mv_selected = lv_index + 1.
+          pane_set( `ELEMENT` ).
+        ENDIF.
 
       WHEN `ADD_TEXT`.
         element_add( zabaputil_cl_util_pdf_form=>cs_type-text ).

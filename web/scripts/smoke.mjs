@@ -132,6 +132,15 @@ try {
   const after = await top();
   if (!(after > before + 40)) problems.push(`the canvas did not keep a dragged element (top ${before} -> ${after})`);
 
+  // a click on the canvas selects the element in the list, where its
+  // properties are
+  await tab("Elements");
+  const picked = () => page.locator(".sapMCLI.sapMLIBSelected .sapMLabel").first().textContent().catch(() => "");
+  const headline = await page.locator('.selectable[title="Headline"]').boundingBox();
+  await page.mouse.click(headline.x + 40, headline.y + headline.height / 2);
+  await page.waitForTimeout(2000);
+  if ((await picked()) !== "Headline") problems.push(`a click on the canvas did not select the element in the list (${await picked()})`);
+
   // Export: the whole class - the definition and an implementation with the
   // form in its get( ) - and the statements that print it
   await page.click('button:has-text("Export")');

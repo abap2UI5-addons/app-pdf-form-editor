@@ -93,6 +93,10 @@ are the control's type (`ty_s_design` is `z2ui5_cl_cci_pdf_designer=>ty_s_elemen
   barcode of a column (`symbology`, `height`). `design_columns` keeps those of the column at
   the same place with the same name, so a drag on the canvas does not turn a barcode column
   back into text.
+- **A click on the canvas selects the element** (the control's event `select`, here
+  `CANVAS_SELECT` with the position of the row, counted from 0): the rows are taken over
+  first, as before every event, and they are the elements in their order by then - so the
+  position is the element. No draft and no step of the history, and no busy indicator.
 - **The abap2UI5 linter does not see the canvas**: `render( )` is a call into another class,
   which it does not follow. The canvas is checked by the browser smoke of `web/`.
 

@@ -91,6 +91,7 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS several_rows_at_once      FOR TESTING RAISING cx_static_check.
     METHODS copy_into_another_form    FOR TESTING RAISING cx_static_check.
     METHODS placeholder_is_declared   FOR TESTING RAISING cx_static_check.
+    METHODS canvas_click_selects      FOR TESTING RAISING cx_static_check.
 
     "! The position of a field in the list of the data fields, 0 for none
     METHODS field_index
@@ -621,6 +622,36 @@ CLASS ltcl_editor IMPLEMENTATION.
                                                             kind = zabaputil_cl_util_pdf_form=>cs_field_kind-value ) > 0 ) ).
     cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/DECLARE` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `None` act = mo_test->model( |/MT_LIST/{ lv_text - 1 }/STATE| ) ).
+  ENDMETHOD.
+
+  METHOD canvas_click_selects.
+    DATA lv_name TYPE string.
+    " a drawn form: the canvas says which row was clicked, counted from 0
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE string_table( ( z2ui5_cl_pdf_samples=>cs_id-delivery_canvas ) ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `CANVAS_SELECT` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_LIST/0/SELECTED` ) ).
+    lv_name = element( 4 )-name.
+    mo_test->event( val   = `CANVAS_SELECT`
+                    t_arg = VALUE string_table( ( `3` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_LIST/3/SELECTED` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MT_LIST/0/SELECTED` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_name act = mo_test->model( `/MS_EDIT/NAME` ) ).
+    " a selection is no step, and no draft
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_UNDO` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( mo_test->response( ) CS `STORE_DATA` ) ).
+
+    " what was dragged comes with the click: the rows first, then the selection
+    mo_test->set_model( path = `/MT_DESIGN/1/Y`
+                        val  = `123.00` ).
+    mo_test->event( val   = `CANVAS_SELECT`
+                    t_arg = VALUE string_table( ( `1` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 123 act = element( 2 )-y ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_LIST/1/SELECTED` ) ).
+    " a row that is not there selects nothing else
+    mo_test->event( val   = `CANVAS_SELECT`
+                    t_arg = VALUE string_table( ( `99` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_LIST/1/SELECTED` ) ).
   ENDMETHOD.
 
   METHOD nothing_selected.

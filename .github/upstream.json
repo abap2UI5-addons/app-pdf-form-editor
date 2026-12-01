@@ -5,7 +5,7 @@
   },
   "custom-controls": {
     "url": "https://github.com/abap2UI5-addons/custom-controls",
-    "commit": "2b1de77a8d403cbca877a15e23751cfc1134c629"
+    "commit": "da317059e4316c1d9df5590bd6aab6c1bc7a3500"
   },
   "abap-pdf": {
     "url": "https://github.com/abap-util/abap-pdf",
