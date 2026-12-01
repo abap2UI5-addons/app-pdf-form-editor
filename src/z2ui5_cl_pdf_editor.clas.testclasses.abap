@@ -74,6 +74,16 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS archive_and_e_invoice     FOR TESTING RAISING cx_static_check.
     METHODS canvas_symbology_and_block FOR TESTING RAISING cx_static_check.
     METHODS column_barcode            FOR TESTING RAISING cx_static_check.
+    METHODS delete_of_a_row           FOR TESTING RAISING cx_static_check.
+    METHODS duplicate_an_element      FOR TESTING RAISING cx_static_check.
+    METHODS drag_a_row                FOR TESTING RAISING cx_static_check.
+    METHODS undo_and_redo             FOR TESTING RAISING cx_static_check.
+    METHODS undo_of_what_was_typed    FOR TESTING RAISING cx_static_check.
+    METHODS undo_starts_with_a_form   FOR TESTING RAISING cx_static_check.
+    METHODS pane_of_element_or_form   FOR TESTING RAISING cx_static_check.
+    METHODS colour_is_picked          FOR TESTING RAISING cx_static_check.
+    METHODS keys_are_bound            FOR TESTING RAISING cx_static_check.
+    METHODS nothing_selected          FOR TESTING RAISING cx_static_check.
 
     "! The position of a field in the list of the data fields, 0 for none
     METHODS field_index
@@ -87,6 +97,13 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS form
       RETURNING
         VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+
+    "! An element of that form
+    METHODS element
+      IMPORTING
+        index         TYPE i
+      RETURNING
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
 
     "! The position of the first element of a type, 0 for none
     METHODS first_of
@@ -113,6 +130,12 @@ CLASS ltcl_editor IMPLEMENTATION.
     result = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->form( ).
   ENDMETHOD.
 
+  METHOD element.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    ls_form = form( ).
+    result = ls_form-t_element[ index ].
+  ENDMETHOD.
+
   METHOD first_of.
     DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     FIELD-SYMBOLS <element> LIKE LINE OF ls_form-t_element.
@@ -123,6 +146,274 @@ CLASS ltcl_editor IMPLEMENTATION.
         RETURN.
       ENDIF.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD delete_of_a_row.
+    DATA ls_before TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    " the bin of the first row, while the third element is selected: that
+    " row goes, and the selection stays with its element
+    ls_before = form( ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( `2` ) ) ).
+    mo_test->event( val   = `DELETE`
+                    t_arg = VALUE string_table( ( `0` ) ) ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = lines( ls_before-t_element ) - 1 act = lines( ls_form-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element[ 2 ] act = ls_form-t_element[ 1 ] ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_LIST/1/SELECTED` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MT_LIST/0/SELECTED` ) ).
+    " every row has its bin and its copy
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `sap-icon://delete` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<CustomListItem` ) ).
+    " a row that is not there
+    mo_test->event( val   = `DELETE`
+                    t_arg = VALUE string_table( ( `99` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lines( ls_form-t_element ) act = lines( form( )-t_element ) ).
+  ENDMETHOD.
+
+  METHOD duplicate_an_element.
+    DATA ls_before TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_copy LIKE LINE OF ls_form-t_element.
+    ls_before = form( ).
+    mo_test->event( val   = `DUPLICATE`
+                    t_arg = VALUE string_table( ( `1` ) ) ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = lines( ls_before-t_element ) + 1 act = lines( ls_form-t_element ) ).
+    " behind what it was made of, with its name - and selected
+    ls_copy = ls_before-t_element[ 2 ].
+    ls_copy-name = |{ ls_copy-name } copy|.
+    cl_abap_unit_assert=>assert_equals( exp = ls_copy act = ls_form-t_element[ 3 ] ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element[ 3 ] act = ls_form-t_element[ 4 ] ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_LIST/2/SELECTED` ) ).
+
+    " the key copies the selected element; on a canvas a copy stands apart
+    mo_test->set_model( path = `/MS_HEAD/ABSOLUTE`
+                        val  = abap_true ).
+    mo_test->event( `LAYOUT` ).
+    ls_before = form( ).
+    mo_test->event( `DUPLICATE_KEY` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = lines( ls_before-t_element ) + 1 act = lines( ls_form-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element[ 1 ]-x + 5 act = ls_form-t_element[ 2 ]-x ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element[ 1 ]-y + 5 act = ls_form-t_element[ 2 ]-y ).
+  ENDMETHOD.
+
+  METHOD drag_a_row.
+    DATA ls_before TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    ls_before = form( ).
+    " the first row behind the third
+    mo_test->event( val   = `MOVE`
+                    t_arg = VALUE string_table( ( `0` ) ( `2` ) ( `After` ) ) ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element[ 2 ] act = ls_form-t_element[ 1 ] ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element[ 3 ] act = ls_form-t_element[ 2 ] ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element[ 1 ] act = ls_form-t_element[ 3 ] ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_LIST/2/SELECTED` ) ).
+    " and back to the top: before the first
+    mo_test->event( val   = `MOVE`
+                    t_arg = VALUE string_table( ( `2` ) ( `0` ) ( `Before` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element act = form( )-t_element ).
+    " onto itself is no move
+    mo_test->event( val   = `MOVE`
+                    t_arg = VALUE string_table( ( `1` ) ( `1` ) ( `After` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element act = form( )-t_element ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<dnd:DragDropInfo` ) ).
+  ENDMETHOD.
+
+  METHOD undo_and_redo.
+    DATA ls_before TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_after TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    ls_before = form( ).
+    " a selection is no step
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( `3` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_UNDO` ) ).
+
+    mo_test->event( val   = `DELETE`
+                    t_arg = VALUE string_table( ( `3` ) ) ).
+    mo_test->event( `ADD_TEXT` ).
+    ls_after = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MV_CAN_UNDO` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_REDO` ) ).
+
+    " two steps back: the form as it was, and the deleted element selected
+    mo_test->event( `UNDO` ).
+    cl_abap_unit_assert=>assert_equals( exp = lines( ls_before-t_element ) - 1 act = lines( form( )-t_element ) ).
+    mo_test->event( `UNDO_KEY` ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before act = form( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_LIST/3/SELECTED` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_UNDO` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MV_CAN_REDO` ) ).
+    " nothing left to take back
+    mo_test->event( `UNDO` ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before act = form( ) ).
+
+    " and forward again
+    mo_test->event( `REDO` ).
+    mo_test->event( `REDO_KEY` ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_after act = form( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_REDO` ) ).
+
+    " a new step ends what could be done again
+    mo_test->event( `UNDO` ).
+    mo_test->event( `ADD_LINE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_REDO` ) ).
+    " the other layout is a step too, and comes back with its pane
+    mo_test->set_model( path = `/MS_HEAD/ABSOLUTE`
+                        val  = abap_true ).
+    mo_test->event( `LAYOUT` ).
+    cl_abap_unit_assert=>assert_true( form( )-absolute ).
+    mo_test->event( `UNDO` ).
+    cl_abap_unit_assert=>assert_false( form( )-absolute ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<core:HTML` ) ).
+  ENDMETHOD.
+
+  METHOD undo_of_what_was_typed.
+    DATA ls_before TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    ls_before = form( ).
+    " typed and applied: one step
+    mo_test->set_model( path = `/MS_EDIT/NAME`
+                        val  = `Renamed` ).
+    mo_test->event( `APPLY` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Renamed` act = element( 1 )-name ).
+    mo_test->event( `UNDO` ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before act = form( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element[ 1 ]-name act = mo_test->model( `/MS_EDIT/NAME` ) ).
+
+    " typed and not applied yet when the button is pressed: that is the
+    " step it takes back
+    mo_test->set_model( path = `/MS_HEAD/TITLE`
+                        val  = `Another title` ).
+    mo_test->event( `UNDO` ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before act = form( ) ).
+    mo_test->event( `REDO` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Another title` act = form( )-title ).
+  ENDMETHOD.
+
+  METHOD undo_starts_with_a_form.
+    " a sample is another form: its history starts with it
+    mo_test->event( `ADD_TEXT` ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MV_CAN_UNDO` ) ).
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE string_table( ( z2ui5_cl_pdf_samples=>cs_id-delivery ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_UNDO` ) ).
+    " New is a step of it: a click on the wrong button loses nothing
+    mo_test->event( `NEW` ).
+    cl_abap_unit_assert=>assert_initial( form( )-t_element ).
+    mo_test->event( `UNDO` ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-delivery )-t_element
+                                        act = form( )-t_element ).
+  ENDMETHOD.
+
+  METHOD pane_of_element_or_form.
+    DATA lv_view TYPE string.
+    " the properties of the element first, those of the form on the switch -
+    " both are in the view
+    lv_view = mo_test->view_xml( ).
+    cl_abap_unit_assert=>assert_equals( exp = `ELEMENT` act = mo_test->model( `/MV_PANE` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_PANE/ELEMENT` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_PANE/FORM` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `Position and size` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `Header and footer` ) ).
+
+    mo_test->set_model( path = `/MV_PANE`
+                        val  = `FORM` ).
+    mo_test->event( `PANE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_PANE/ELEMENT` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_PANE/FORM` ) ).
+
+    " an element that is selected or added shows its properties
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( `1` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ELEMENT` act = mo_test->model( `/MV_PANE` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_PANE/ELEMENT` ) ).
+    mo_test->set_model( path = `/MV_PANE`
+                        val  = `FORM` ).
+    mo_test->event( `PANE` ).
+    mo_test->event( `ADD_LINE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `ELEMENT` act = mo_test->model( `/MV_PANE` ) ).
+    " a line has a look and a place, no conditions of a text
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/LOOK` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/COLOR` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/MORE` ) ).
+    mo_test->event( `ADD_PAGE_BREAK` ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/LOOK` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/PLACE` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/MORE` ) ).
+  ENDMETHOD.
+
+  METHOD colour_is_picked.
+    DATA lv_text TYPE i.
+    lv_text = first_of( zabaputil_cl_util_pdf_form=>cs_type-text ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( |{ lv_text - 1 }| ) ) ).
+    " the palette opens next to the field
+    mo_test->event( val   = `COLOR_PICK`
+                    t_arg = VALUE string_table( ( `COLOR` ) ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popover_xml( ) CS `<ColorPalette` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `id="color_color"` ) ).
+
+    " a colour as the palette says it, as the picker says it, and none
+    mo_test->event( val   = `COLOR_SET`
+                    t_arg = VALUE string_table( ( `COLOR` ) ( `#c00000` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `C00000` act = element( lv_text )-color ).
+    cl_abap_unit_assert=>assert_equals( exp = `C00000` act = mo_test->model( `/MS_EDIT/COLOR` ) ).
+    mo_test->event( val   = `COLOR_SET`
+                    t_arg = VALUE string_table( ( `COLOR` ) ( `rgb(0, 112, 242)` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `0070F2` act = element( lv_text )-color ).
+    mo_test->event( val   = `COLOR_SET`
+                    t_arg = VALUE string_table( ( `COLOR` ) ( `#abc` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `AABBCC` act = element( lv_text )-color ).
+    " what is no colour changes nothing
+    mo_test->event( val   = `COLOR_SET`
+                    t_arg = VALUE string_table( ( `COLOR` ) ( `gold` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `AABBCC` act = element( lv_text )-color ).
+    mo_test->event( val   = `COLOR_SET`
+                    t_arg = VALUE string_table( ( `COLOR` ) ) ).
+    cl_abap_unit_assert=>assert_initial( element( lv_text )-color ).
+    " the picked colour prints
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+  ENDMETHOD.
+
+  METHOD keys_are_bound.
+    DATA lo_fresh TYPE REF TO z2ui5_cl_ui5_test.
+    DATA lv_response TYPE string.
+    " on the class the keys are the code editor's
+    lo_fresh = z2ui5_cl_ui5_test=>start( NEW z2ui5_cl_pdf_editor( ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lo_fresh->response( ) CS `KEYBOARD_SHORTCUT` ) ).
+    " with the elements on screen they are the form's
+    lo_fresh->set_model( path = `/MV_TAB`
+                         val  = `ELEMENTS` ).
+    lo_fresh->event( `TAB` ).
+    lv_response = lo_fresh->response( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `KEYBOARD_SHORTCUT` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `UNDO_KEY` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `DUPLICATE_KEY` ) ).
+    " once, not with every roundtrip
+    lo_fresh->event( `ADD_TEXT` ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lo_fresh->response( ) CS `KEYBOARD_SHORTCUT` ) ).
+    " a dialog has a text of its own: the keys are free while it is open
+    lo_fresh->event( `PASTE` ).
+    lv_response = lo_fresh->response( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `KEYBOARD_SHORTCUT` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_response CS `UNDO_KEY` ) ).
+    lo_fresh->event( `POPUP_CLOSED` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_fresh->response( ) CS `UNDO_KEY` ) ).
+  ENDMETHOD.
+
+  METHOD nothing_selected.
+    " a form without an element says what to do, and has nothing to move
+    mo_test->event( `NEW` ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/EMPTY` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/ELEMENT` ) ).
+    mo_test->event( `DUPLICATE_KEY` ).
+    mo_test->event( `DELETE` ).
+    cl_abap_unit_assert=>assert_initial( form( )-t_element ).
+    mo_test->event( `ADD_TEXT` ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/EMPTY` ) ).
   ENDMETHOD.
 
   METHOD column_barcode.
@@ -193,7 +484,8 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<l:Splitter` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `ADD_TABLE` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<SegmentedButton` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = 18 act = count( val = lv_view sub = `<MenuItem` ) ).
+    " the samples to start from - the menu Add has items of its own
+    cl_abap_unit_assert=>assert_equals( exp = 18 act = count( val = lv_view sub = `'SAMPLE'` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `<core:HTML` ) ).
 
 

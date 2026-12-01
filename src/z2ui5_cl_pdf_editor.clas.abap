@@ -92,6 +92,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         status    TYPE string,
         "! None, or Warning when there is one
         state     TYPE string,
+        warn      TYPE abap_bool,
+        "! the row the properties show
+        selected  TYPE abap_bool,
       END OF ty_s_row.
     TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
 
@@ -161,7 +164,22 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         "! turned and transparent, at a fixed position
         rotate   TYPE abap_bool,
         radius   TYPE abap_bool,
+        color    TYPE abap_bool,
+        "! no element is selected: the pane says what to do
+        empty    TYPE abap_bool,
+        "! the groups of the properties that have something to show: how it
+        "! looks, where it stands, and what only some forms need
+        look     TYPE abap_bool,
+        place    TYPE abap_bool,
+        more     TYPE abap_bool,
       END OF ty_s_show.
+
+    " which of the two contents of the middle pane is on screen
+    TYPES:
+      BEGIN OF ty_s_pane,
+        element TYPE abap_bool,
+        form    TYPE abap_bool,
+      END OF ty_s_pane.
 
     " a field of the data class, as the list offers it
     TYPES:
@@ -231,6 +249,15 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     DATA mv_upload      TYPE string.
     DATA mv_upload_name TYPE string.
     DATA ms_draft       TYPE ty_s_draft.
+    "! what the middle pane shows: ELEMENT or FORM - the key of the switch
+    "! above it, and the two flags its contents are bound to
+    DATA mv_pane        TYPE string.
+    DATA ms_pane        TYPE ty_s_pane.
+    "! the group of the properties few elements need is open
+    DATA mv_more        TYPE abap_bool.
+    "! there is a step to take back, and one to do again
+    DATA mv_can_undo    TYPE abap_bool.
+    DATA mv_can_redo    TYPE abap_bool.
 
     "! The form as the editor holds it now, as ABAP source: the whole class
     "! - the definition as it is on screen, and an implementation with the
@@ -287,6 +314,26 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "! what of the form is not on screen: the size and images of the header
     "! and footer areas, the fallback font, the background pages
     DATA ms_form_rest   TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    " a step of the history: the form as it was, and the element that was
+    " selected then
+    TYPES:
+      BEGIN OF ty_s_undo,
+        form     TYPE zabaputil_cl_util_pdf_form=>ty_s_form,
+        selected TYPE i,
+      END OF ty_s_undo.
+    TYPES ty_t_undo TYPE STANDARD TABLE OF ty_s_undo WITH DEFAULT KEY.
+    "! the form as the last roundtrip left it, the steps before it and the
+    "! ones taken back. Of this session only - the draft does not carry them
+    DATA ms_undo_now    TYPE ty_s_undo.
+    DATA mt_undo        TYPE ty_t_undo.
+    DATA mt_redo        TYPE ty_t_undo.
+    "! how many steps are kept, and how many bytes of images and files they
+    "! may carry together - the history travels with every roundtrip
+    CONSTANTS c_undo_steps TYPE i VALUE 20.
+    CONSTANTS c_undo_bytes TYPE i VALUE 2000000.
+    "! a dialog is open, and the keys are bound: Ctrl+Z, Ctrl+Y, Ctrl+D
+    DATA mv_popup       TYPE abap_bool.
+    DATA mv_keys        TYPE abap_bool.
     " where the draft is kept: the storage of this browser, for good
     CONSTANTS:
       BEGIN OF cs_draft,
@@ -305,6 +352,15 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     METHODS view_form_properties
       IMPORTING
         parent TYPE REF TO z2ui5_cl_ui5_view_builder.
+    "! The group Table of the properties: sums, stripes, lines and columns
+    METHODS view_table
+      IMPORTING
+        parent TYPE REF TO z2ui5_cl_ui5_view_builder.
+    "! A colour to pick, next to the field it goes into
+    "! @parameter field | COLOR, FILL, ZEBRA or HEADER_FILL
+    METHODS popover_color
+      IMPORTING
+        field TYPE string.
     METHODS view_columns
       IMPORTING
         parent TYPE REF TO z2ui5_cl_ui5_view_builder.
@@ -331,7 +387,10 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "! The elements as the rows of the canvas
     METHODS design_load.
     "! What was drawn on the canvas, into the elements
-    METHODS design_store.
+    "! @parameter result | the canvas had news
+    METHODS design_store
+      RETURNING
+        VALUE(result) TYPE abap_bool.
     METHODS design_columns
       IMPORTING
         val           TYPE string
@@ -347,6 +406,67 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     METHODS element_move
       IMPORTING
         offset TYPE i.
+    "! The element of a row, or the selected one
+    "! @parameter arg | the position in the list, counted from 0 - empty for the selection
+    METHODS element_of
+      IMPORTING
+        arg           TYPE string
+      RETURNING
+        VALUE(result) TYPE i.
+    METHODS element_delete
+      IMPORTING
+        index TYPE i.
+    "! A copy of an element behind it, selected
+    METHODS element_copy
+      IMPORTING
+        index TYPE i.
+    "! An element dragged onto another row of the list
+    "! @parameter from     | the dragged row
+    "! @parameter to       | the row it was dropped on
+    "! @parameter position | Before or After that row
+    METHODS element_drop
+      IMPORTING
+        from     TYPE i
+        to       TYPE i
+        position TYPE string.
+    "! A colour as the form writes it, RRGGBB - of #RRGGBB, #RGB or
+    "! rgb(r, g, b); empty for what is none
+    METHODS color_hex
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+    "! The picked colour into the selected element
+    METHODS color_set
+      IMPORTING
+        field TYPE string
+        val   TYPE string.
+
+    "! The history starts here: another form is on screen
+    METHODS undo_reset.
+    "! The form differs from that of the last roundtrip: a step to take back
+    METHODS undo_commit.
+    "! One step back, or one forward again
+    METHODS undo_step
+      IMPORTING
+        redo TYPE abap_bool.
+    "! The form as the history compares and keeps it
+    METHODS undo_form
+      RETURNING
+        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    "! The images and files a form carries, in bytes
+    METHODS undo_bytes
+      IMPORTING
+        val           TYPE zabaputil_cl_util_pdf_form=>ty_s_form
+      RETURNING
+        VALUE(result) TYPE i.
+    "! Binds the keys while the elements are on screen, and frees them for
+    "! the code editor and the text of a dialog
+    METHODS shortcuts.
+    "! The middle pane: ELEMENT or FORM
+    METHODS pane_set
+      IMPORTING
+        val TYPE string.
     "! The file the user picked, as the image of the selected element
     METHODS image_upload.
     "! The file the user picked as a file of the form: the fallback font
@@ -400,6 +520,10 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     METHODS form_set
       IMPORTING
         val TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    "! A form into the attributes of the editor - nothing selected, nothing drawn
+    METHODS form_take
+      IMPORTING
+        val TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     "! The class and the form of what is in the Import dialog
     METHODS form_paste.
     "! The class and the form of a source
@@ -429,6 +553,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     IF client->check_on_init( ) IS NOT INITIAL.
       model_init( ).
       view_display( ).
+      shortcuts( ).
     ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
       view_display( ).
     ELSEIF client->check_on_event( ) IS NOT INITIAL.
@@ -457,6 +582,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `xmlns:l`      v = `sap.ui.layout`
             )->a( n = `xmlns:f`      v = `sap.ui.layout.form`
             )->a( n = `xmlns:code`   v = `sap.ui.codeeditor`
+            )->a( n = `xmlns:dnd`    v = `sap.ui.core.dnd`
             )->a( n = `xmlns:z2ui5`  v = `z2ui5.cc`
             )->a( n = `displayBlock` v = `true`
             )->a( n = `height`       v = `100%` ).
@@ -679,94 +805,157 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
   METHOD view_elements.
 
     DATA area TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA bar TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA menu TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA list TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA row TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA lv_row TYPE string.
     area = parent->ele( `ScrollContainer`
         )->a( n = `height`     v = `100%`
         )->a( n = `vertical`   v = `true`
         )->a( n = `horizontal` v = `false` ).
 
-    area->ele( `OverflowToolbar`
-        )->tag( `Title`
-            )->a( n = `text` v = `Elements`
-        )->tag( `ToolbarSpacer`
+    " one bar: what to add, the history, and the place of the selected
+    " element. What belongs to one element is on its row
+    bar = area->ele( `OverflowToolbar` ).
+    menu = bar->ele( `MenuButton`
+        )->a( n = `text`    v = `Add`
+        )->a( n = `icon`    v = `sap-icon://add`
+        )->a( n = `tooltip` v = `A new element behind the selected one`
+        )->ele( `menu`
+            )->ele( `Menu` ).
+    menu->tag( `MenuItem`
+        )->a( n = `text`  v = `Text`
+        )->a( n = `icon`  v = `sap-icon://text`
+        )->a( n = `press` v = client->_event( `ADD_TEXT` )
+        )->tag( `MenuItem`
+            )->a( n = `text`  v = `Table`
+            )->a( n = `icon`  v = `sap-icon://table-view`
+            )->a( n = `press` v = client->_event( `ADD_TABLE` )
+        )->tag( `MenuItem`
+            )->a( n = `text`  v = `Image`
+            )->a( n = `icon`  v = `sap-icon://picture`
+            )->a( n = `press` v = client->_event( `ADD_IMAGE` )
+        )->tag( `MenuItem`
+            )->a( n = `text`  v = `Barcode`
+            )->a( n = `icon`  v = `sap-icon://bar-code`
+            )->a( n = `press` v = client->_event( `ADD_BARCODE` )
+        )->tag( `MenuItem`
+            )->a( n = `text`          v = `Line`
+            )->a( n = `icon`          v = `sap-icon://less`
+            )->a( n = `startsSection` v = `true`
+            )->a( n = `press`         v = client->_event( `ADD_LINE` )
+        )->tag( `MenuItem`
+            )->a( n = `text`  v = `Box`
+            )->a( n = `icon`  v = `sap-icon://border`
+            )->a( n = `press` v = client->_event( `ADD_RECT` )
+        )->tag( `MenuItem`
+            )->a( n = `text`          v = `Block - once per row of a table`
+            )->a( n = `icon`          v = `sap-icon://list`
+            )->a( n = `startsSection` v = `true`
+            )->a( n = `press`         v = client->_event( `ADD_REPEAT` ) ).
+    " what only the flow has: on a canvas the place of an element says both
+    IF ms_head-absolute = abap_false.
+      menu->tag( `MenuItem`
+          )->a( n = `text`  v = `Space`
+          )->a( n = `icon`  v = `sap-icon://resize-vertical`
+          )->a( n = `press` v = client->_event( `ADD_SPACE` )
+          )->tag( `MenuItem`
+              )->a( n = `text`  v = `Page break`
+              )->a( n = `icon`  v = `sap-icon://paging`
+              )->a( n = `press` v = client->_event( `ADD_PAGE_BREAK` ) ).
+    ENDIF.
+
+    bar->tag( `ToolbarSpacer`
+        )->tag( `Button`
+            )->a( n = `icon`    v = `sap-icon://undo`
+            )->a( n = `tooltip` v = `Undo (Ctrl+Z)`
+            )->a( n = `enabled` v = client->_bind( mv_can_undo )
+            )->a( n = `press`   v = client->_event( `UNDO` )
+        )->tag( `Button`
+            )->a( n = `icon`    v = `sap-icon://redo`
+            )->a( n = `tooltip` v = `Redo (Ctrl+Y)`
+            )->a( n = `enabled` v = client->_bind( mv_can_redo )
+            )->a( n = `press`   v = client->_event( `REDO` )
+        )->tag( `ToolbarSeparator`
         )->tag( `Button`
             )->a( n = `icon`    v = `sap-icon://navigation-up-arrow`
-            )->a( n = `tooltip` v = `Move up`
+            )->a( n = `tooltip` v = `Move the selected element up - or drag its row`
             )->a( n = `enabled` v = client->_bind( ms_show-element )
             )->a( n = `press`   v = client->_event( `UP` )
         )->tag( `Button`
             )->a( n = `icon`    v = `sap-icon://navigation-down-arrow`
-            )->a( n = `tooltip` v = `Move down`
+            )->a( n = `tooltip` v = `Move the selected element down - or drag its row`
             )->a( n = `enabled` v = client->_bind( ms_show-element )
-            )->a( n = `press`   v = client->_event( `DOWN` )
+            )->a( n = `press`   v = client->_event( `DOWN` ) ).
+
+    " the row an event belongs to: its position in the list, counted from 0
+    lv_row = `$event.getSource().getBindingContext().getPath().split('/').pop()`.
+
+    list = area->ele( `List`
+        )->a( n = `items`           v = client->_bind( mt_list )
+        )->a( n = `mode`            v = `SingleSelectMaster`
+        )->a( n = `noDataText`      v = `The form is empty - Add puts the first element into it`
+        )->a( n = `selectionChange` v = client->_event(
+                                          val = `SELECT`
+                                          arg = `$event.getParameter('listItem').getBindingContext().getPath().split('/').pop()` ) ).
+
+    " a row is dragged to its place
+    list->ele( `dragDropConfig`
+        )->tag( n = `DragDropInfo` ns = `dnd`
+            )->a( n = `sourceAggregation` v = `items`
+            )->a( n = `targetAggregation` v = `items`
+            )->a( n = `dropPosition`      v = `Between`
+            )->a( n = `drop`              v = client->_event(
+                                                val   = `MOVE`
+                                                t_arg = VALUE #(
+                                                    ( `$event.getParameter('draggedControl').getBindingContext().getPath().split('/').pop()` )
+                                                    ( `$event.getParameter('droppedControl').getBindingContext().getPath().split('/').pop()` )
+                                                    ( `$event.getParameter('dropPosition')` ) ) ) ).
+
+    row = list->ele( `items`
+        )->ele( `CustomListItem`
+            )->a( n = `selected`  v = `{SELECTED}`
+            )->a( n = `highlight` v = `{HIGHLIGHT}`
+            )->ele( `HBox`
+                )->a( n = `alignItems` v = `Center`
+                )->a( n = `class`      v = `sapUiTinyMarginBeginEnd` ).
+
+    row->tag( n = `Icon` ns = `core`
+        )->a( n = `src`   v = `{ICON}`
+        )->a( n = `class` v = `sapUiSmallMarginBeginEnd` ).
+
+    " what the element is, and what it names that the class does not have
+    row->ele( `VBox`
+        )->a( n = `class` v = `sapUiTinyMarginTopBottom`
+        )->ele( `layoutData`
+            )->tag( `FlexItemData`
+                )->a( n = `growFactor` v = `1`
+                )->a( n = `minWidth`   v = `0`
+        )->end(
+        )->tag( `Label`
+            )->a( n = `text`   v = `{TITLE}`
+            )->a( n = `design` v = `Bold`
+        )->tag( `Text`
+            )->a( n = `text`     v = `{INFO}`
+            )->a( n = `wrapping` v = `false`
+        )->tag( `ObjectStatus`
+            )->a( n = `text`    v = `{STATUS}`
+            )->a( n = `state`   v = `{STATE}`
+            )->a( n = `visible` v = `{WARN}` ).
+
+    row->tag( `Button`
+        )->a( n = `icon`    v = `sap-icon://duplicate`
+        )->a( n = `type`    v = `Transparent`
+        )->a( n = `tooltip` v = `Duplicate`
+        )->a( n = `press`   v = client->_event( val = `DUPLICATE`
+                                                arg = lv_row )
         )->tag( `Button`
             )->a( n = `icon`    v = `sap-icon://delete`
+            )->a( n = `type`    v = `Transparent`
             )->a( n = `tooltip` v = `Delete`
-            )->a( n = `enabled` v = client->_bind( ms_show-element )
-            )->a( n = `press`   v = client->_event( `DELETE` ) ).
-
-    area->ele( `Toolbar`
-        )->tag( `Button`
-            )->a( n = `text`  v = `Text`
-            )->a( n = `icon`  v = `sap-icon://add`
-            )->a( n = `press` v = client->_event( `ADD_TEXT` )
-        )->tag( `Button`
-            )->a( n = `text`  v = `Table`
-            )->a( n = `icon`  v = `sap-icon://add`
-            )->a( n = `press` v = client->_event( `ADD_TABLE` )
-        )->tag( `Button`
-            )->a( n = `text`  v = `Line`
-            )->a( n = `icon`  v = `sap-icon://add`
-            )->a( n = `press` v = client->_event( `ADD_LINE` ) ).
-
-    area->ele( `Toolbar`
-        )->tag( `Button`
-            )->a( n = `text`  v = `Box`
-            )->a( n = `icon`  v = `sap-icon://add`
-            )->a( n = `press` v = client->_event( `ADD_RECT` )
-        )->tag( `Button`
-            )->a( n = `text`  v = `Image`
-            )->a( n = `icon`  v = `sap-icon://add`
-            )->a( n = `press` v = client->_event( `ADD_IMAGE` )
-        )->tag( `Button`
-            )->a( n = `text`  v = `Barcode`
-            )->a( n = `icon`  v = `sap-icon://add`
-            )->a( n = `press` v = client->_event( `ADD_BARCODE` )
-        )->tag( `Button`
-            )->a( n = `text`    v = `Block`
-            )->a( n = `icon`    v = `sap-icon://add`
-            )->a( n = `tooltip` v = `Elements printed once per row of a table`
-            )->a( n = `press`   v = client->_event( `ADD_REPEAT` ) ).
-
-    area->ele( `Toolbar`
-        )->a( n = `visible` b = xsdbool( ms_head-absolute = abap_false )
-        )->tag( `Button`
-            )->a( n = `text`    v = `Space`
-            )->a( n = `icon`    v = `sap-icon://add`
-            )->a( n = `visible` b = xsdbool( ms_head-absolute = abap_false )
-            )->a( n = `press`   v = client->_event( `ADD_SPACE` )
-        )->tag( `Button`
-            )->a( n = `text`    v = `Page break`
-            )->a( n = `icon`    v = `sap-icon://add`
-            )->a( n = `visible` b = xsdbool( ms_head-absolute = abap_false )
-            )->a( n = `press`   v = client->_event( `ADD_PAGE_BREAK` ) ).
-
-    area->ele( `List`
-        )->a( n = `items`      v = client->_bind( mt_list )
-        )->a( n = `noDataText` v = `The form is empty - add an element`
-
-        )->ele( `items`
-
-            )->tag( `StandardListItem`
-                )->a( n = `title`       v = `{TITLE}`
-                )->a( n = `description` v = `{INFO}`
-                )->a( n = `icon`        v = `{ICON}`
-                )->a( n = `highlight`   v = `{HIGHLIGHT}`
-                )->a( n = `info`        v = `{STATUS}`
-                )->a( n = `infoState`   v = `{= ${STATE} || 'None' }`
-                )->a( n = `type`        v = `Active`
-                )->a( n = `press`       v = client->_event(
-                                              val = `SELECT`
-                                              arg = `$event.getSource().getBindingContext().getPath().split('/').pop()` ) ).
+            )->a( n = `press`   v = client->_event( val = `DELETE`
+                                                    arg = lv_row ) ).
 
   ENDMETHOD.
 
@@ -823,46 +1012,83 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD view_properties.
 
+    DATA pane TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA body TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA area TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA group TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA content TYPE REF TO z2ui5_cl_ui5_view_builder.
-    area = parent->ele( `ScrollContainer`
-        )->a( n = `height`     v = `100%`
-        )->a( n = `vertical`   v = `true`
-        )->a( n = `horizontal` v = `false` ).
 
-    area->ele( `layoutData`
+    " the middle pane: the properties of the selected element or those of
+    " the form - one at a time, and both in the view, so that the switch
+    " needs no new view and what was typed into either is in the model
+    pane = parent->ele( `Page`
+        )->a( n = `showHeader` v = `false` ).
+    pane->ele( `layoutData`
         )->tag( n = `SplitterLayoutData` ns = `l`
             )->a( n = `size`    v = `24rem`
             )->a( n = `minSize` v = `240` ).
+    pane->ele( `subHeader`
+        )->ele( `Toolbar`
+            )->ele( `SegmentedButton`
+                )->a( n = `selectedKey`     v = client->_bind( mv_pane )
+                )->a( n = `selectionChange` v = client->_event( `PANE` )
+                )->a( n = `width`           v = `100%`
+                )->ele( `items`
+                    )->tag( `SegmentedButtonItem`
+                        )->a( n = `key`     v = `ELEMENT`
+                        )->a( n = `text`    v = `Element`
+                        )->a( n = `icon`    v = `sap-icon://edit`
+                        )->a( n = `tooltip` v = `The properties of the selected element`
+                    )->tag( `SegmentedButtonItem`
+                        )->a( n = `key`     v = `FORM`
+                        )->a( n = `text`    v = `Form`
+                        )->a( n = `icon`    v = `sap-icon://document`
+                        )->a( n = `tooltip` v = `The page, the header and the footer, the files of the form` ).
 
-    content = area->ele( n = `SimpleForm` ns = `f`
-        )->a( n = `editable`      v = `true`
-        )->a( n = `layout`        v = `ResponsiveGridLayout`
-        )->a( n = `labelSpanXL`   v = `4`
-        )->a( n = `labelSpanL`    v = `4`
-        )->a( n = `labelSpanM`    v = `4`
-        )->a( n = `labelSpanS`    v = `4`
-        )->a( n = `columnsXL`     v = `1`
-        )->a( n = `columnsL`      v = `1`
-        )->a( n = `columnsM`      v = `1`
+    body = pane->ele( `content` ).
+    area = body->ele( `VBox`
+        )->a( n = `visible` v = client->_bind( ms_pane-element ) ).
+
+    area->tag( `MessageStrip`
+        )->a( n = `text`     v = `No element is selected. Click one in the list on the left, or put a new one into the form with Add.`
+        )->a( n = `type`     v = `Information`
+        )->a( n = `showIcon` v = `true`
+        )->a( n = `visible`  v = client->_bind( ms_show-empty )
+        )->a( n = `class`    v = `sapUiSmallMargin` ).
+
+    " what the element is
+    group = area->ele( `Panel`
+        )->a( n = `headerText` v = `Content`
+        )->a( n = `expandable` v = `true`
+        )->a( n = `expanded`   v = `true`
+        )->a( n = `visible`    v = client->_bind( ms_show-element )
+        )->a( n = `class`      v = `sapUiNoContentPadding` ).
+    content = group->ele( n = `SimpleForm` ns = `f`
+        )->a( n = `editable`    v = `true`
+        )->a( n = `layout`      v = `ResponsiveGridLayout`
+        )->a( n = `labelSpanXL` v = `4`
+        )->a( n = `labelSpanL`  v = `4`
+        )->a( n = `labelSpanM`  v = `4`
+        )->a( n = `labelSpanS`  v = `4`
+        )->a( n = `columnsXL`   v = `1`
+        )->a( n = `columnsL`    v = `1`
+        )->a( n = `columnsM`    v = `1`
 
         )->ele( n = `content` ns = `f` ).
 
-    content->tag( n = `Title` ns = `core`
-        )->a( n = `text` v = `Element`
-        )->tag( `Label`
-            )->a( n = `text`    v = `Name`
-            )->a( n = `visible` v = client->_bind( ms_show-element )
+    content->tag( `Label`
+        )->a( n = `text` v = `Name`
         )->tag( `Input`
-            )->a( n = `value`   v = client->_bind( ms_edit-name )
-            )->a( n = `visible` v = client->_bind( ms_show-element )
-            )->a( n = `change`  v = client->_event( `APPLY` )
+            )->a( n = `value`       v = client->_bind( ms_edit-name )
+            )->a( n = `placeholder` v = `What the list calls it`
+            )->a( n = `change`      v = client->_event( `APPLY` )
         )->tag( `Label`
             )->a( n = `text`    v = `Text`
             )->a( n = `visible` v = client->_bind( ms_show-text )
         )->tag( `TextArea`
             )->a( n = `value`   v = client->_bind( ms_edit-text )
             )->a( n = `rows`    v = `4`
+            )->a( n = `tooltip` v = `A field of the class in braces is its value: the tab Fields puts one in`
             )->a( n = `visible` v = client->_bind( ms_show-text )
             )->a( n = `change`  v = client->_event( `APPLY` )
         )->tag( `Label`
@@ -940,10 +1166,31 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `value`       v = client->_bind( ms_edit-source )
             )->a( n = `placeholder` v = `the table component of the data`
             )->a( n = `visible`     v = client->_bind( ms_show-rows )
-            )->a( n = `change`      v = client->_event( `APPLY` )
-        )->tag( `Label`
-            )->a( n = `text`    v = `Font`
-            )->a( n = `visible` v = client->_bind( ms_show-font ) ).
+            )->a( n = `change`      v = client->_event( `APPLY` ) ).
+
+    " how it looks
+    group = area->ele( `Panel`
+        )->a( n = `headerText` v = `Appearance`
+        )->a( n = `expandable` v = `true`
+        )->a( n = `expanded`   v = `true`
+        )->a( n = `visible`    v = client->_bind( ms_show-look )
+        )->a( n = `class`      v = `sapUiNoContentPadding` ).
+    content = group->ele( n = `SimpleForm` ns = `f`
+        )->a( n = `editable`    v = `true`
+        )->a( n = `layout`      v = `ResponsiveGridLayout`
+        )->a( n = `labelSpanXL` v = `4`
+        )->a( n = `labelSpanL`  v = `4`
+        )->a( n = `labelSpanM`  v = `4`
+        )->a( n = `labelSpanS`  v = `4`
+        )->a( n = `columnsXL`   v = `1`
+        )->a( n = `columnsL`    v = `1`
+        )->a( n = `columnsM`    v = `1`
+
+        )->ele( n = `content` ns = `f` ).
+
+    content->tag( `Label`
+        )->a( n = `text`    v = `Font`
+        )->a( n = `visible` v = client->_bind( ms_show-font ) ).
 
     content->ele( `Select`
         )->a( n = `selectedKey` v = client->_bind( ms_edit-font )
@@ -985,44 +1232,72 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `visible` v = client->_bind( ms_show-font )
             )->a( n = `change`  v = client->_event( `APPLY` )
         )->tag( `Label`
-            )->a( n = `text`    v = `Colour`
-            )->a( n = `visible` v = client->_bind( ms_show-element )
-        )->tag( `Input`
-            )->a( n = `value`       v = client->_bind( ms_edit-color )
-            )->a( n = `placeholder` v = `RRGGBB`
-            )->a( n = `maxLength`   v = `7`
-            )->a( n = `visible`     v = client->_bind( ms_show-element )
-            )->a( n = `change`      v = client->_event( `APPLY` )
-        )->tag( `Label`
-            )->a( n = `text`    v = `Fill colour`
-            )->a( n = `visible` v = client->_bind( ms_show-fill )
-        )->tag( `Input`
-            )->a( n = `value`       v = client->_bind( ms_edit-fill )
-            )->a( n = `placeholder` v = `RRGGBB, empty for none`
-            )->a( n = `maxLength`   v = `7`
-            )->a( n = `visible`     v = client->_bind( ms_show-fill )
-            )->a( n = `change`      v = client->_event( `APPLY` )
-        )->tag( `Label`
             )->a( n = `text`    v = `Align`
             )->a( n = `visible` v = client->_bind( ms_show-align ) ).
 
-    content->ele( `Select`
-        )->a( n = `selectedKey` v = client->_bind( ms_edit-align )
-        )->a( n = `visible`     v = client->_bind( ms_show-align )
-        )->a( n = `change`      v = client->_event( `APPLY` )
+    " the four buttons every editor of a text has
+    content->ele( `SegmentedButton`
+        )->a( n = `selectedKey`     v = client->_bind( ms_edit-align )
+        )->a( n = `visible`         v = client->_bind( ms_show-align )
+        )->a( n = `selectionChange` v = client->_event( `APPLY` )
+        )->ele( `items`
+            )->tag( `SegmentedButtonItem`
+                )->a( n = `key`     v = `L`
+                )->a( n = `icon`    v = `sap-icon://text-align-left`
+                )->a( n = `tooltip` v = `Left`
+            )->tag( `SegmentedButtonItem`
+                )->a( n = `key`     v = `C`
+                )->a( n = `icon`    v = `sap-icon://text-align-center`
+                )->a( n = `tooltip` v = `Centre`
+            )->tag( `SegmentedButtonItem`
+                )->a( n = `key`     v = `R`
+                )->a( n = `icon`    v = `sap-icon://text-align-right`
+                )->a( n = `tooltip` v = `Right`
+            )->tag( `SegmentedButtonItem`
+                )->a( n = `key`     v = `J`
+                )->a( n = `icon`    v = `sap-icon://text-align-justified`
+                )->a( n = `tooltip` v = `Justified` ).
 
-        )->tag( n = `Item` ns = `core`
-            )->a( n = `key`  v = `L`
-            )->a( n = `text` v = `Left`
-        )->tag( n = `Item` ns = `core`
-            )->a( n = `key`  v = `C`
-            )->a( n = `text` v = `Centre`
-        )->tag( n = `Item` ns = `core`
-            )->a( n = `key`  v = `R`
-            )->a( n = `text` v = `Right`
-        )->tag( n = `Item` ns = `core`
-            )->a( n = `key`  v = `J`
-            )->a( n = `text` v = `Justified` ).
+    " a colour is typed or picked: the button opens the palette
+    content->tag( `Label`
+        )->a( n = `text`    v = `Colour`
+        )->a( n = `visible` v = client->_bind( ms_show-color )
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( ms_edit-color )
+            )->a( n = `placeholder` v = `RRGGBB - black without one`
+            )->a( n = `maxLength`   v = `7`
+            )->a( n = `visible`     v = client->_bind( ms_show-color )
+            )->a( n = `change`      v = client->_event( `APPLY` ) ).
+    content->ele( `Button`
+        )->a( n = `id`      v = `color_color`
+        )->a( n = `icon`    v = `sap-icon://palette`
+        )->a( n = `tooltip` v = `Pick a colour`
+        )->a( n = `visible` v = client->_bind( ms_show-color )
+        )->a( n = `press`   v = client->_event( val = `COLOR_PICK`
+                                                arg = `COLOR` )
+        )->ele( `layoutData`
+            )->tag( n = `GridData` ns = `l`
+                )->a( n = `span` v = `XL2 L2 M2 S2` ).
+
+    content->tag( `Label`
+        )->a( n = `text`    v = `Fill colour`
+        )->a( n = `visible` v = client->_bind( ms_show-fill )
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( ms_edit-fill )
+            )->a( n = `placeholder` v = `RRGGBB - none without one`
+            )->a( n = `maxLength`   v = `7`
+            )->a( n = `visible`     v = client->_bind( ms_show-fill )
+            )->a( n = `change`      v = client->_event( `APPLY` ) ).
+    content->ele( `Button`
+        )->a( n = `id`      v = `color_fill`
+        )->a( n = `icon`    v = `sap-icon://palette`
+        )->a( n = `tooltip` v = `Pick a colour`
+        )->a( n = `visible` v = client->_bind( ms_show-fill )
+        )->a( n = `press`   v = client->_event( val = `COLOR_PICK`
+                                                arg = `FILL` )
+        )->ele( `layoutData`
+            )->tag( n = `GridData` ns = `l`
+                )->a( n = `span` v = `XL2 L2 M2 S2` ).
 
     content->tag( `Label`
         )->a( n = `text`    v = `Markup`
@@ -1033,34 +1308,37 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `visible`  v = client->_bind( ms_show-markup )
             )->a( n = `select`   v = client->_event( `APPLY` )
         )->tag( `Label`
-            )->a( n = `text`    v = `Bookmark level`
-            )->a( n = `visible` v = client->_bind( ms_show-bookmark )
+            )->a( n = `text`    v = `Corner radius (mm)`
+            )->a( n = `visible` v = client->_bind( ms_show-radius )
         )->tag( `StepInput`
-            )->a( n = `value`   v = client->_bind( ms_edit-bookmark )
+            )->a( n = `value`   v = client->_bind( ms_edit-radius )
             )->a( n = `min`     v = `0`
-            )->a( n = `max`     v = `6`
-            )->a( n = `tooltip` v = `An entry of the outline at this level - 0 for none`
-            )->a( n = `visible` v = client->_bind( ms_show-bookmark )
-            )->a( n = `change`  v = client->_event( `APPLY` )
-        )->tag( `Label`
-            )->a( n = `text`    v = `Printed if`
-            )->a( n = `visible` v = client->_bind( ms_show-condition )
-        )->tag( `Input`
-            )->a( n = `value`       v = client->_bind( ms_edit-condition )
-            )->a( n = `placeholder` v = `a field: printed when it is filled, !FIELD when empty`
-            )->a( n = `visible`     v = client->_bind( ms_show-condition )
-            )->a( n = `change`      v = client->_event( `APPLY` )
-        )->tag( `Label`
-            )->a( n = `text`    v = `In block`
-            )->a( n = `visible` v = client->_bind( ms_show-block )
-        )->tag( `Input`
-            )->a( n = `value`       v = client->_bind( ms_edit-block )
-            )->a( n = `placeholder` v = `the name of a Block element: once per row`
-            )->a( n = `visible`     v = client->_bind( ms_show-block )
-            )->a( n = `change`      v = client->_event( `APPLY` )
-        )->tag( `Label`
-            )->a( n = `text`    v = `Position`
-            )->a( n = `visible` v = client->_bind( ms_show-fixed )
+            )->a( n = `visible` v = client->_bind( ms_show-radius )
+            )->a( n = `change`  v = client->_event( `APPLY` ) ).
+
+    " where it stands
+    group = area->ele( `Panel`
+        )->a( n = `headerText` v = `Position and size`
+        )->a( n = `expandable` v = `true`
+        )->a( n = `expanded`   v = `true`
+        )->a( n = `visible`    v = client->_bind( ms_show-place )
+        )->a( n = `class`      v = `sapUiNoContentPadding` ).
+    content = group->ele( n = `SimpleForm` ns = `f`
+        )->a( n = `editable`    v = `true`
+        )->a( n = `layout`      v = `ResponsiveGridLayout`
+        )->a( n = `labelSpanXL` v = `4`
+        )->a( n = `labelSpanL`  v = `4`
+        )->a( n = `labelSpanM`  v = `4`
+        )->a( n = `labelSpanS`  v = `4`
+        )->a( n = `columnsXL`   v = `1`
+        )->a( n = `columnsL`    v = `1`
+        )->a( n = `columnsM`    v = `1`
+
+        )->ele( n = `content` ns = `f` ).
+
+    content->tag( `Label`
+        )->a( n = `text`    v = `Position`
+        )->a( n = `visible` v = client->_bind( ms_show-fixed )
         )->tag( `CheckBox`
             )->a( n = `text`     v = `fixed, not in the flow`
             )->a( n = `selected` v = client->_bind( ms_edit-fixed )
@@ -1122,61 +1400,116 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `displayValuePrecision` v = `2`
             )->a( n = `tooltip`      v = `Between 0 and 1 - 0 for opaque`
             )->a( n = `visible`      v = client->_bind( ms_show-rotate )
-            )->a( n = `change`       v = client->_event( `APPLY` )
+            )->a( n = `change`       v = client->_event( `APPLY` ) ).
+
+    view_table( area ).
+
+    " what only some forms need: closed until somebody asks for it
+    group = area->ele( `Panel`
+        )->a( n = `headerText` v = `Conditions and outline`
+        )->a( n = `expandable` v = `true`
+        )->a( n = `expanded`   v = client->_bind( mv_more )
+        )->a( n = `visible`    v = client->_bind( ms_show-more )
+        )->a( n = `class`      v = `sapUiNoContentPadding` ).
+    content = group->ele( n = `SimpleForm` ns = `f`
+        )->a( n = `editable`    v = `true`
+        )->a( n = `layout`      v = `ResponsiveGridLayout`
+        )->a( n = `labelSpanXL` v = `4`
+        )->a( n = `labelSpanL`  v = `4`
+        )->a( n = `labelSpanM`  v = `4`
+        )->a( n = `labelSpanS`  v = `4`
+        )->a( n = `columnsXL`   v = `1`
+        )->a( n = `columnsL`    v = `1`
+        )->a( n = `columnsM`    v = `1`
+
+        )->ele( n = `content` ns = `f` ).
+
+    content->tag( `Label`
+        )->a( n = `text`    v = `Printed if`
+        )->a( n = `visible` v = client->_bind( ms_show-condition )
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( ms_edit-condition )
+            )->a( n = `placeholder` v = `a field: printed when it is filled, !FIELD when empty`
+            )->a( n = `visible`     v = client->_bind( ms_show-condition )
+            )->a( n = `change`      v = client->_event( `APPLY` )
         )->tag( `Label`
-            )->a( n = `text`    v = `Corner radius (mm)`
-            )->a( n = `visible` v = client->_bind( ms_show-radius )
+            )->a( n = `text`    v = `In block`
+            )->a( n = `visible` v = client->_bind( ms_show-block )
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( ms_edit-block )
+            )->a( n = `placeholder` v = `the name of a Block element: once per row`
+            )->a( n = `visible`     v = client->_bind( ms_show-block )
+            )->a( n = `change`      v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Bookmark level`
+            )->a( n = `visible` v = client->_bind( ms_show-bookmark )
         )->tag( `StepInput`
-            )->a( n = `value`   v = client->_bind( ms_edit-radius )
+            )->a( n = `value`   v = client->_bind( ms_edit-bookmark )
             )->a( n = `min`     v = `0`
-            )->a( n = `visible` v = client->_bind( ms_show-radius )
-            )->a( n = `change`  v = client->_event( `APPLY` )
-        )->tag( `Label`
-            )->a( n = `text`    v = `Table`
-            )->a( n = `design`  v = `Bold`
-            )->a( n = `visible` v = client->_bind( ms_show-table )
-        )->tag( `Text`
-            )->a( n = `text`    v = `sums, stripes and lines`
-            )->a( n = `visible` v = client->_bind( ms_show-table )
-        )->tag( `Label`
-            )->a( n = `text`    v = `Sums of`
-            )->a( n = `visible` v = client->_bind( ms_show-table )
+            )->a( n = `max`     v = `6`
+            )->a( n = `tooltip` v = `An entry of the outline at this level - 0 for none`
+            )->a( n = `visible` v = client->_bind( ms_show-bookmark )
+            )->a( n = `change`  v = client->_event( `APPLY` ) ).
+
+    view_form_properties( body ).
+
+  ENDMETHOD.
+
+  METHOD view_table.
+
+    DATA group TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA content TYPE REF TO z2ui5_cl_ui5_view_builder.
+    group = parent->ele( `Panel`
+        )->a( n = `headerText` v = `Table`
+        )->a( n = `expandable` v = `true`
+        )->a( n = `expanded`   v = `true`
+        )->a( n = `visible`    v = client->_bind( ms_show-table )
+        )->a( n = `class`      v = `sapUiNoContentPadding` ).
+
+    view_columns( group ).
+
+    content = group->ele( n = `SimpleForm` ns = `f`
+        )->a( n = `editable`    v = `true`
+        )->a( n = `layout`      v = `ResponsiveGridLayout`
+        )->a( n = `labelSpanXL` v = `4`
+        )->a( n = `labelSpanL`  v = `4`
+        )->a( n = `labelSpanM`  v = `4`
+        )->a( n = `labelSpanS`  v = `4`
+        )->a( n = `columnsXL`   v = `1`
+        )->a( n = `columnsL`    v = `1`
+        )->a( n = `columnsM`    v = `1`
+
+        )->ele( n = `content` ns = `f` ).
+
+    content->tag( `Label`
+        )->a( n = `text` v = `Sums of`
         )->tag( `Input`
             )->a( n = `value`       v = client->_bind( ms_edit-sum )
             )->a( n = `placeholder` v = `columns added up: NETWR, MENGE`
-            )->a( n = `visible`     v = client->_bind( ms_show-table )
             )->a( n = `change`      v = client->_event( `APPLY` )
         )->tag( `Label`
-            )->a( n = `text`    v = `Total row`
-            )->a( n = `visible` v = client->_bind( ms_show-table )
+            )->a( n = `text` v = `Total row`
         )->tag( `Input`
             )->a( n = `value`       v = client->_bind( ms_edit-total_text )
             )->a( n = `placeholder` v = `Total`
-            )->a( n = `visible`     v = client->_bind( ms_show-table )
             )->a( n = `change`      v = client->_event( `APPLY` )
         )->tag( `Label`
-            )->a( n = `text`    v = `Subtotal per`
-            )->a( n = `visible` v = client->_bind( ms_show-table )
+            )->a( n = `text` v = `Subtotal per`
         )->tag( `Input`
             )->a( n = `value`       v = client->_bind( ms_edit-group )
             )->a( n = `placeholder` v = `a column: a subtotal when it changes`
-            )->a( n = `visible`     v = client->_bind( ms_show-table )
             )->a( n = `change`      v = client->_event( `APPLY` )
         )->tag( `Label`
-            )->a( n = `text`    v = `Page break`
-            )->a( n = `visible` v = client->_bind( ms_show-table )
+            )->a( n = `text` v = `Page break`
         )->tag( `CheckBox`
             )->a( n = `text`     v = `carried forward, brought forward`
             )->a( n = `selected` v = client->_bind( ms_edit-carry )
-            )->a( n = `visible`  v = client->_bind( ms_show-table )
             )->a( n = `select`   v = client->_event( `APPLY` )
         )->tag( `Label`
-            )->a( n = `text`    v = `Lines`
-            )->a( n = `visible` v = client->_bind( ms_show-table ) ).
+            )->a( n = `text` v = `Lines` ).
 
     content->ele( `Select`
         )->a( n = `selectedKey` v = client->_bind( ms_edit-border )
-        )->a( n = `visible`     v = client->_bind( ms_show-table )
         )->a( n = `change`      v = client->_event( `APPLY` )
 
         )->tag( n = `Item` ns = `core`
@@ -1190,23 +1523,38 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `text` v = `None` ).
 
     content->tag( `Label`
-        )->a( n = `text`    v = `Stripes / header fill`
-        )->a( n = `visible` v = client->_bind( ms_show-table )
+        )->a( n = `text` v = `Stripes`
         )->tag( `Input`
             )->a( n = `value`       v = client->_bind( ms_edit-zebra )
             )->a( n = `placeholder` v = `RRGGBB, every second row`
             )->a( n = `maxLength`   v = `7`
-            )->a( n = `visible`     v = client->_bind( ms_show-table )
-            )->a( n = `change`      v = client->_event( `APPLY` )
+            )->a( n = `change`      v = client->_event( `APPLY` ) ).
+    content->ele( `Button`
+        )->a( n = `id`      v = `color_zebra`
+        )->a( n = `icon`    v = `sap-icon://palette`
+        )->a( n = `tooltip` v = `Pick a colour`
+        )->a( n = `press`   v = client->_event( val = `COLOR_PICK`
+                                                arg = `ZEBRA` )
+        )->ele( `layoutData`
+            )->tag( n = `GridData` ns = `l`
+                )->a( n = `span` v = `XL2 L2 M2 S2` ).
+
+    content->tag( `Label`
+        )->a( n = `text` v = `Header fill`
         )->tag( `Input`
             )->a( n = `value`       v = client->_bind( ms_edit-header_fill )
             )->a( n = `placeholder` v = `RRGGBB, E8E8E8`
             )->a( n = `maxLength`   v = `7`
-            )->a( n = `visible`     v = client->_bind( ms_show-table )
             )->a( n = `change`      v = client->_event( `APPLY` ) ).
-
-    view_columns( area ).
-    view_form_properties( area ).
+    content->ele( `Button`
+        )->a( n = `id`      v = `color_header_fill`
+        )->a( n = `icon`    v = `sap-icon://palette`
+        )->a( n = `tooltip` v = `Pick a colour`
+        )->a( n = `press`   v = client->_event( val = `COLOR_PICK`
+                                                arg = `HEADER_FILL` )
+        )->ele( `layoutData`
+            )->tag( n = `GridData` ns = `l`
+                )->a( n = `span` v = `XL2 L2 M2 S2` ).
 
   ENDMETHOD.
 
@@ -1214,19 +1562,26 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     DATA table TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA cells TYPE REF TO z2ui5_cl_ui5_view_builder.
-    table = parent->ele( `Table`
-        )->a( n = `items`   v = client->_bind( mt_column )
-        )->a( n = `visible` v = client->_bind( ms_show-table ) ).
 
-    table->ele( `headerToolbar`
-        )->ele( `OverflowToolbar`
-            )->tag( `Title`
-                )->a( n = `text` v = `Columns`
-            )->tag( `ToolbarSpacer`
-            )->tag( `Button`
-                )->a( n = `icon`    v = `sap-icon://add`
-                )->a( n = `tooltip` v = `Add a column`
-                )->a( n = `press`   v = client->_event( `COLUMN_ADD` ) ).
+    " the bar stays where it is: the table below it scrolls to the right
+    parent->ele( `OverflowToolbar`
+        )->tag( `Title`
+            )->a( n = `text` v = `Columns`
+        )->tag( `ToolbarSpacer`
+        )->tag( `Button`
+            )->a( n = `text`    v = `Add`
+            )->a( n = `icon`    v = `sap-icon://add`
+            )->a( n = `tooltip` v = `Add a column - or click a field of the table on the tab Fields`
+            )->a( n = `press`   v = client->_event( `COLUMN_ADD` ) ).
+
+    " seven columns are wider than the pane: the table has the width it
+    " needs, and the pane scrolls to the right
+    table = parent->ele( `ScrollContainer`
+        )->a( n = `horizontal` v = `true`
+        )->a( n = `vertical`   v = `false`
+        )->ele( `Table`
+            )->a( n = `items` v = client->_bind( mt_column )
+            )->a( n = `width` v = `44rem` ).
 
     table->ele( `columns`
         )->ele( `Column`
@@ -1329,21 +1684,23 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
   METHOD view_form_properties.
 
     DATA content TYPE REF TO z2ui5_cl_ui5_view_builder.
-    content = parent->ele( n = `SimpleForm` ns = `f`
-        )->a( n = `editable`      v = `true`
-        )->a( n = `layout`        v = `ResponsiveGridLayout`
-        )->a( n = `labelSpanXL`   v = `4`
-        )->a( n = `labelSpanL`    v = `4`
-        )->a( n = `labelSpanM`    v = `4`
-        )->a( n = `labelSpanS`    v = `4`
-        )->a( n = `columnsXL`     v = `1`
-        )->a( n = `columnsL`      v = `1`
-        )->a( n = `columnsM`      v = `1`
+    content = parent->ele( `VBox`
+        )->a( n = `visible` v = client->_bind( ms_pane-form )
+        )->ele( n = `SimpleForm` ns = `f`
+            )->a( n = `editable`      v = `true`
+            )->a( n = `layout`        v = `ResponsiveGridLayout`
+            )->a( n = `labelSpanXL`   v = `4`
+            )->a( n = `labelSpanL`    v = `4`
+            )->a( n = `labelSpanM`    v = `4`
+            )->a( n = `labelSpanS`    v = `4`
+            )->a( n = `columnsXL`     v = `1`
+            )->a( n = `columnsL`      v = `1`
+            )->a( n = `columnsM`      v = `1`
 
-        )->ele( n = `content` ns = `f` ).
+            )->ele( n = `content` ns = `f` ).
 
     content->tag( n = `Title` ns = `core`
-        )->a( n = `text` v = `Form`
+        )->a( n = `text` v = `Page`
         )->tag( `Label`
             )->a( n = `text` v = `Title`
         )->tag( `Input`
@@ -1410,6 +1767,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `value`  v = client->_bind( ms_head-margin_bottom )
             )->a( n = `min`    v = `0`
             )->a( n = `change` v = client->_event( `APPLY` )
+        )->tag( n = `Title` ns = `core`
+            )->a( n = `text` v = `Header and footer`
         )->tag( `Label`
             )->a( n = `text` v = `Header`
         )->tag( `Input`
@@ -1480,6 +1839,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `value`   v = client->_bind( ms_head-first_footer_right )
             )->a( n = `visible` v = client->_bind( ms_head-first_page )
             )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( n = `Title` ns = `core`
+            )->a( n = `text` v = `Text flow`
         )->tag( `Label`
             )->a( n = `text` v = `Paragraph before / after (mm)`
         )->tag( `StepInput`
@@ -1578,6 +1939,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `xmlns:code` v = `sap.ui.codeeditor`
 
             )->ele( `Dialog`
+                )->a( n = `afterClose`    v = client->_event( `POPUP_CLOSED` )
                 )->a( n = `title`         v = `Export: the form as an ABAP class`
                 )->a( n = `contentWidth`  v = `70rem`
                 )->a( n = `contentHeight` v = `38rem`
@@ -1666,6 +2028,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `xmlns:core` v = `sap.ui.core`
 
             )->ele( `Dialog`
+                )->a( n = `afterClose`   v = client->_event( `POPUP_CLOSED` )
                 )->a( n = `title`        v = `Import: the source of a class`
                 )->a( n = `contentWidth` v = `64rem`
 
@@ -1694,20 +2057,31 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD on_event.
     DATA event TYPE string.
+    DATA lv_drawn TYPE abap_bool.
 
     " what the user drew and typed is in the bound attributes: take it over
     " first, whatever the event is. The canvas before the properties - it may
     " have removed the element they belong to
-    design_store( ).
+    lv_drawn = design_store( ).
     edit_store( ).
 
     event = client->get_event( ).
     CASE event.
+      WHEN `UNDO` OR `REDO` OR `UNDO_KEY` OR `REDO_KEY`.
+        " what was typed or drawn since the last roundtrip is a step too
+        undo_commit( ).
+        IF lv_drawn = abap_true AND ( event = `UNDO_KEY` OR event = `REDO_KEY` ).
+          " the key was pressed on the canvas, which has taken its own step
+          " back already: that is the news, and it is not undone again
+          refresh( ).
+        ELSE.
+          undo_step( xsdbool( event = `REDO` OR event = `REDO_KEY` ) ).
+        ENDIF.
       WHEN `SELECT` OR `ADD_TEXT` OR `ADD_TABLE` OR `ADD_LINE` OR `ADD_RECT` OR `ADD_SPACE` OR `ADD_PAGE_BREAK`
           OR `ADD_IMAGE` OR `ADD_BARCODE` OR `ADD_REPEAT` OR `IMAGE_UPLOAD` OR `IMAGE_CLEAR`
           OR `FONT_UPLOAD` OR `BACKGROUND_UPLOAD` OR `BACKGROUND_FIRST_UPLOAD` OR `FONT_CLEAR` OR `BACKGROUND_CLEAR`
           OR `DELETE` OR `UP` OR `DOWN` OR `COLUMN_ADD` OR `COLUMN_DELETE` OR `FIELD` OR `APPLY` OR `DESIGN`
-          OR `MODEL`.
+          OR `MODEL` OR `DUPLICATE` OR `DUPLICATE_KEY` OR `MOVE` OR `COLOR_SET`.
         on_event_element( ).
         refresh( ).
         " the strip above the code is drawn with the view: a new message
@@ -1719,10 +2093,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         on_event_form( ).
     ENDCASE.
 
+    " a step of the history, when the form is another one now
+    undo_commit( ).
+    shortcuts( ).
+
     " what is on screen now is the draft of this browser - unless the
     " event was the draft itself, or nothing changed
     IF event <> `DRAFT` AND event <> `TAB` AND event <> `VIEW` AND event <> `CODE_COPY` AND event <> `CALL_COPY`
-        AND event <> `CALL_COPY_CLASSIC` AND event <> `DOWNLOAD` AND event <> `PASTE`.
+        AND event <> `CALL_COPY_CLASSIC` AND event <> `DOWNLOAD` AND event <> `PASTE` AND event <> `PANE`
+        AND event <> `COLOR_PICK` AND event <> `POPUP_CLOSED`.
       draft_store( ).
     ENDIF.
 
@@ -1731,6 +2110,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
   METHOD on_event_element.
 
     DATA lv_index TYPE i.
+    DATA lv_target TYPE i.
     FIELD-SYMBOLS <image> TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
     FIELD-SYMBOLS <element> TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
 
@@ -1740,6 +2120,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         " the position in the list, counted from 0
         lv_index = client->get_event_arg( ).
         mv_selected = lv_index + 1.
+        pane_set( `ELEMENT` ).
 
       WHEN `ADD_TEXT`.
         element_add( zabaputil_cl_util_pdf_form=>cs_type-text ).
@@ -1782,12 +2163,24 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ENDIF.
 
       WHEN `DELETE`.
-        IF mv_selected >= 1 AND mv_selected <= lines( mt_element ).
-          DELETE mt_element INDEX mv_selected.
-          IF mv_selected > lines( mt_element ).
-            mv_selected = lines( mt_element ).
-          ENDIF.
-        ENDIF.
+        " the bin of a row, or the selected element
+        element_delete( element_of( client->get_event_arg( ) ) ).
+
+      WHEN `DUPLICATE` OR `DUPLICATE_KEY`.
+        element_copy( element_of( client->get_event_arg( ) ) ).
+
+      WHEN `MOVE`.
+        " a row dragged onto another one: both counted from 0
+        lv_index = client->get_event_arg( ).
+        lv_target = client->get_event_arg( 2 ).
+        element_drop( from     = lv_index + 1
+                      to       = lv_target + 1
+                      position = client->get_event_arg( 3 ) ).
+
+      WHEN `COLOR_SET`.
+        client->popover_destroy( ).
+        color_set( field = client->get_event_arg( )
+                   val   = client->get_event_arg( 2 ) ).
 
       WHEN `FIELD`.
         lv_index = client->get_event_arg( ).
@@ -1843,6 +2236,16 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         " another content of the left pane; the tab itself is bound
         view_display( ).
 
+      WHEN `PANE`.
+        " the other content of the middle pane; both are in the view
+        pane_set( mv_pane ).
+
+      WHEN `COLOR_PICK`.
+        popover_color( client->get_event_arg( ) ).
+
+      WHEN `POPUP_CLOSED`.
+        mv_popup = abap_false.
+
       WHEN `LAYOUT`.
         " the other layout is another third pane, and other buttons
         mv_show_pdf = abap_false.
@@ -1863,6 +2266,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         mv_code = code( ).
         mv_call = call( ).
         mv_call_classic = call( abap_true ).
+        mv_popup = abap_true.
         popup_code( ).
 
       WHEN `CODE_COPY`.
@@ -1882,6 +2286,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
       WHEN `PASTE`.
         CLEAR mv_paste.
+        mv_popup = abap_true.
         popup_paste( ).
 
       WHEN `PASTE_OPEN`.
@@ -1966,6 +2371,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       ls_row-state = `None`.
       IF sy-tabix = mv_selected.
         ls_row-highlight = `Information`.
+        ls_row-selected = abap_true.
       ENDIF.
 
       CASE <element>-type.
@@ -2027,6 +2433,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       lt_unknown = unknown_of( lv_index ).
       IF lt_unknown IS NOT INITIAL.
         ls_row-state = `Warning`.
+        ls_row-warn = abap_true.
         ls_row-status = concat_lines_of( table = lt_unknown
                                          sep   = `, ` ).
       ENDIF.
@@ -2427,6 +2834,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " is taken over next, for the element the selection followed
     mt_element = lt_element.
     mv_selected = lv_selected.
+    result = abap_true.
 
   ENDMETHOD.
 
@@ -2482,6 +2890,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     CLEAR ms_edit_sent.
     CLEAR mt_column_sent.
     IF mv_selected < 1 OR mv_selected > lines( mt_element ).
+      ms_show-empty = abap_true.
       RETURN.
     ENDIF.
 
@@ -2499,6 +2908,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ms_edit-size = <element>-size.
     ms_edit-color = <element>-color.
     ms_edit-align = <element>-align.
+    IF ms_edit-align IS INITIAL.
+      " left is what a text without one is: the switch shows it
+      ms_edit-align = `L`.
+    ENDIF.
     ms_edit-fill = <element>-fill.
     ms_edit-source = <element>-source.
     ms_edit-condition = <element>-condition.
@@ -2618,6 +3031,20 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ms_show-height = abap_true.
     ENDCASE.
 
+    " what has a colour of its own - an image, a block and a space have none
+    CASE <element>-type.
+      WHEN zabaputil_cl_util_pdf_form=>cs_type-text OR zabaputil_cl_util_pdf_form=>cs_type-barcode
+          OR zabaputil_cl_util_pdf_form=>cs_type-table OR zabaputil_cl_util_pdf_form=>cs_type-line
+          OR zabaputil_cl_util_pdf_form=>cs_type-rect.
+        ms_show-color = abap_true.
+    ENDCASE.
+    " the groups that have something to show
+    ms_show-look = xsdbool( ms_show-color = abap_true OR ms_show-font = abap_true OR ms_show-fill = abap_true
+                            OR ms_show-align = abap_true OR ms_show-markup = abap_true OR ms_show-radius = abap_true ).
+    ms_show-place = xsdbool( ms_show-fixed = abap_true OR ms_show-position = abap_true OR ms_show-width = abap_true
+                             OR ms_show-height = abap_true OR ms_show-rotate = abap_true ).
+    ms_show-more = xsdbool( ms_show-condition = abap_true OR ms_show-block = abap_true OR ms_show-bookmark = abap_true ).
+
   ENDMETHOD.
 
   METHOD element_add.
@@ -2705,6 +3132,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       INSERT ls_element INTO TABLE mt_element.
       mv_selected = lines( mt_element ).
     ENDIF.
+    pane_set( `ELEMENT` ).
 
   ENDMETHOD.
 
@@ -2721,6 +3149,335 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DELETE mt_element INDEX mv_selected.
     INSERT ls_element INTO mt_element INDEX lv_target.
     mv_selected = lv_target.
+
+  ENDMETHOD.
+
+  METHOD element_of.
+
+    DATA lv_index TYPE i.
+
+    result = mv_selected.
+    IF arg IS NOT INITIAL AND arg CO `0123456789`.
+      lv_index = arg.
+      result = lv_index + 1.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD element_delete.
+
+    IF index < 1 OR index > lines( mt_element ).
+      RETURN.
+    ENDIF.
+
+    " the selection stays with its element, or goes to the one that took
+    " the place of the deleted one
+    DELETE mt_element INDEX index.
+    IF index < mv_selected.
+      mv_selected = mv_selected - 1.
+    ENDIF.
+    IF mv_selected > lines( mt_element ).
+      mv_selected = lines( mt_element ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD element_copy.
+
+    DATA ls_element LIKE LINE OF mt_element.
+
+    IF index < 1 OR index > lines( mt_element ).
+      RETURN.
+    ENDIF.
+
+    ls_element = mt_element[ index ].
+    IF ls_element-name IS NOT INITIAL.
+      ls_element-name = |{ ls_element-name } copy|.
+    ENDIF.
+    " on a canvas a copy at the same place would hide what it was made of
+    IF ms_head-absolute = abap_true.
+      ls_element-x = ls_element-x + 5.
+      ls_element-y = ls_element-y + 5.
+    ENDIF.
+    mv_selected = index + 1.
+    INSERT ls_element INTO mt_element INDEX mv_selected.
+    pane_set( `ELEMENT` ).
+
+  ENDMETHOD.
+
+  METHOD element_drop.
+
+    DATA lv_target TYPE i.
+    DATA ls_element LIKE LINE OF mt_element.
+
+    IF from < 1 OR from > lines( mt_element ) OR to < 1 OR to > lines( mt_element ) OR from = to.
+      RETURN.
+    ENDIF.
+
+    " where it stands once it is taken out of the list
+    lv_target = to.
+    IF position = `After`.
+      lv_target = to + 1.
+    ENDIF.
+    IF from < lv_target.
+      lv_target = lv_target - 1.
+    ENDIF.
+
+    ls_element = mt_element[ from ].
+    DELETE mt_element INDEX from.
+    INSERT ls_element INTO mt_element INDEX lv_target.
+    mv_selected = lv_target.
+
+  ENDMETHOD.
+
+  METHOD color_hex.
+
+    DATA lv_text TYPE string.
+    DATA lv_number TYPE i.
+    DATA lv_byte TYPE x LENGTH 1.
+
+    lv_text = to_upper( condense( val ) ).
+    IF lv_text CS `(`.
+      " rgb(r, g, b), as the colour picker says it
+      lv_text = substring_after( val = lv_text
+                                 sub = `(` ).
+      lv_text = substring_before( val = lv_text
+                                  sub = `)` ).
+      SPLIT lv_text AT `,` INTO TABLE DATA(lt_part).
+      IF lines( lt_part ) < 3.
+        RETURN.
+      ENDIF.
+      CLEAR lv_text.
+      LOOP AT lt_part INTO DATA(lv_part) TO 3.
+        TRY.
+            lv_number = condense( lv_part ).
+          CATCH cx_sy_conversion_error.
+            RETURN.
+        ENDTRY.
+        IF lv_number < 0 OR lv_number > 255.
+          RETURN.
+        ENDIF.
+        lv_byte = lv_number.
+        lv_text = |{ lv_text }{ lv_byte }|.
+      ENDLOOP.
+    ELSE.
+      REPLACE ALL OCCURRENCES OF `#` IN lv_text WITH ``.
+    ENDIF.
+
+    IF strlen( lv_text ) = 3.
+      lv_text = |{ lv_text(1) }{ lv_text(1) }{ lv_text+1(1) }{ lv_text+1(1) }{ lv_text+2(1) }{ lv_text+2(1) }|.
+    ENDIF.
+    IF strlen( lv_text ) = 6 AND lv_text CO `0123456789ABCDEF`.
+      result = lv_text.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD color_set.
+
+    DATA lv_color TYPE string.
+    FIELD-SYMBOLS <element> TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
+
+    IF mv_selected < 1 OR mv_selected > lines( mt_element ).
+      RETURN.
+    ENDIF.
+    " no colour is one too - but not what the picker could not say
+    lv_color = color_hex( val ).
+    IF val IS NOT INITIAL AND lv_color IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    READ TABLE mt_element INDEX mv_selected ASSIGNING <element>.
+    CASE field.
+      WHEN `COLOR`.
+        <element>-color = lv_color.
+      WHEN `FILL`.
+        <element>-fill = lv_color.
+      WHEN `ZEBRA`.
+        <element>-options-zebra = lv_color.
+      WHEN `HEADER_FILL`.
+        <element>-options-header_fill = lv_color.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD undo_form.
+
+    " the name of the class is the definition's, which has a history of
+    " its own in the code editor
+    result = form( ).
+    CLEAR result-data_class.
+
+  ENDMETHOD.
+
+  METHOD undo_bytes.
+
+    FIELD-SYMBOLS <element> LIKE LINE OF val-t_element.
+
+    result = xstrlen( val-fallback_font ) + xstrlen( val-background ) + xstrlen( val-background_first )
+           + xstrlen( val-header_area-image ) + xstrlen( val-footer_area-image )
+           + xstrlen( val-header_first-image ) + xstrlen( val-footer_first-image ).
+    LOOP AT val-t_element ASSIGNING <element>.
+      result = result + xstrlen( <element>-image ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD undo_reset.
+
+    CLEAR mt_undo.
+    CLEAR mt_redo.
+    ms_undo_now-form = undo_form( ).
+    ms_undo_now-selected = mv_selected.
+    mv_can_undo = abap_false.
+    mv_can_redo = abap_false.
+
+  ENDMETHOD.
+
+  METHOD undo_commit.
+
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA lv_bytes TYPE i.
+    FIELD-SYMBOLS <step> LIKE LINE OF mt_undo.
+
+    ls_form = undo_form( ).
+    IF ls_form <> ms_undo_now-form.
+      " what was on screen before is a step back, and nothing is ahead
+      INSERT ms_undo_now INTO TABLE mt_undo.
+      CLEAR mt_redo.
+      ms_undo_now-form = ls_form.
+
+      " the oldest steps go: more than a user takes back, or more bytes
+      " than a roundtrip should carry
+      WHILE lines( mt_undo ) > c_undo_steps.
+        DELETE mt_undo INDEX 1.
+      ENDWHILE.
+      LOOP AT mt_undo ASSIGNING <step>.
+        lv_bytes = lv_bytes + undo_bytes( <step>-form ).
+      ENDLOOP.
+      WHILE lines( mt_undo ) > 1 AND lv_bytes > c_undo_bytes.
+        lv_bytes = lv_bytes - undo_bytes( mt_undo[ 1 ]-form ).
+        DELETE mt_undo INDEX 1.
+      ENDWHILE.
+    ENDIF.
+    ms_undo_now-selected = mv_selected.
+    mv_can_undo = xsdbool( mt_undo IS NOT INITIAL ).
+    mv_can_redo = xsdbool( mt_redo IS NOT INITIAL ).
+
+  ENDMETHOD.
+
+  METHOD undo_step.
+
+    DATA ls_step TYPE ty_s_undo.
+    DATA lv_absolute LIKE ms_head-absolute.
+
+    IF redo = abap_true.
+      IF mt_redo IS INITIAL.
+        RETURN.
+      ENDIF.
+      ls_step = mt_redo[ lines( mt_redo ) ].
+      DELETE mt_redo INDEX lines( mt_redo ).
+      INSERT ms_undo_now INTO TABLE mt_undo.
+    ELSE.
+      IF mt_undo IS INITIAL.
+        RETURN.
+      ENDIF.
+      ls_step = mt_undo[ lines( mt_undo ) ].
+      DELETE mt_undo INDEX lines( mt_undo ).
+      INSERT ms_undo_now INTO TABLE mt_redo.
+    ENDIF.
+
+    lv_absolute = ms_head-absolute.
+    form_take( ls_step-form ).
+    mv_selected = ls_step-selected.
+    IF mv_selected < 0 OR mv_selected > lines( mt_element ).
+      mv_selected = lines( mt_element ).
+    ENDIF.
+    ms_undo_now = ls_step.
+    refresh( ).
+    " the other layout is another third pane
+    IF ms_head-absolute <> lv_absolute.
+      view_display( ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD shortcuts.
+
+    DATA lv_on TYPE abap_bool.
+    DATA lt_key TYPE string_table.
+    DATA lv_key TYPE string.
+    DATA lv_combo TYPE string.
+    DATA lv_event TYPE string.
+
+    " the keys are the form's while its elements are on screen. The code
+    " editor and the text of a dialog have a Ctrl+Z of their own, which a
+    " bound key would take from them
+    lv_on = xsdbool( mv_tab <> `CLASS` AND mv_popup = abap_false ).
+    IF lv_on = mv_keys.
+      RETURN.
+    ENDIF.
+    mv_keys = lv_on.
+
+    lt_key = VALUE #( ( `Ctrl+Z=UNDO_KEY` ) ( `Meta+Z=UNDO_KEY` )
+                      ( `Ctrl+Y=REDO_KEY` ) ( `Ctrl+Shift+Z=REDO_KEY` ) ( `Meta+Shift+Z=REDO_KEY` )
+                      ( `Ctrl+D=DUPLICATE_KEY` ) ( `Meta+D=DUPLICATE_KEY` ) ).
+    LOOP AT lt_key INTO lv_key.
+      SPLIT lv_key AT `=` INTO lv_combo lv_event.
+      " without the name of an event a key is free again
+      IF lv_on = abap_false.
+        CLEAR lv_event.
+      ENDIF.
+      client->follow_up_action( val   = z2ui5_if_client=>cs_event-keyboard_shortcut
+                                t_arg = VALUE string_table( ( lv_combo ) ( lv_event ) ) ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD pane_set.
+
+    " val may be mv_pane itself, as the switch has set it
+    IF val = `FORM`.
+      mv_pane = `FORM`.
+    ELSE.
+      mv_pane = `ELEMENT`.
+    ENDIF.
+    ms_pane-form = xsdbool( mv_pane = `FORM` ).
+    ms_pane-element = xsdbool( mv_pane = `ELEMENT` ).
+
+  ENDMETHOD.
+
+  METHOD popover_color.
+
+    DATA popover TYPE REF TO z2ui5_cl_ui5_view_builder.
+
+    " the colours a business form is printed in, and the picker for any other
+    popover = z2ui5_cl_ui5_view_builder=>factory(
+        )->ele( n = `FragmentDefinition` ns = `core`
+            )->a( n = `xmlns`      v = `sap.m`
+            )->a( n = `xmlns:core` v = `sap.ui.core`
+
+            )->ele( `Popover`
+                )->a( n = `showHeader` v = `false`
+                )->a( n = `placement`  v = `Auto`
+
+                )->tag( `ColorPalette`
+                    )->a( n = `colors`                 v = `#000000,#444444,#666666,#999999,#CCCCCC,#E8E8E8,#FFFFFF,#C00000,#E46C0A,#FFC000,#00803C,#0070F2,#1F3864,#7030A0,#FDF5D0`
+                    )->a( n = `colorSelect`            v = client->_event(
+                                                             val   = `COLOR_SET`
+                                                             t_arg = VALUE #( ( field ) ( `${$parameters>/value}` ) ) )
+
+                )->ele( `footer`
+                    )->ele( `Toolbar`
+                        )->tag( `ToolbarSpacer`
+                        )->tag( `Button`
+                            )->a( n = `text`    v = `No colour`
+                            )->a( n = `tooltip` v = `What the element has without one: black, or no fill`
+                            )->a( n = `press`   v = client->_event( val = `COLOR_SET`
+                                                                    arg = field ) ).
+
+    client->popover_display( xml   = popover->stringify( )
+                             by_id = |color_{ to_lower( field ) }| ).
 
   ENDMETHOD.
 
@@ -2763,6 +3520,17 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD form_set.
 
+    form_take( val ).
+    mv_selected = 0.
+    IF mt_element IS NOT INITIAL.
+      mv_selected = 1.
+    ENDIF.
+    refresh( ).
+
+  ENDMETHOD.
+
+  METHOD form_take.
+
     ms_head-name = val-name.
     ms_head-title = val-title.
     ms_head-format = val-format.
@@ -2795,12 +3563,6 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     CLEAR ms_form_rest-t_element.
     mt_element = val-t_element.
 
-    mv_selected = 0.
-    IF mt_element IS NOT INITIAL.
-      mv_selected = 1.
-    ENDIF.
-    refresh( ).
-
   ENDMETHOD.
 
   METHOD form_paste.
@@ -2814,6 +3576,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         RETURN.
     ENDTRY.
     client->popup_destroy( ).
+    mv_popup = abap_false.
     form_source( mv_paste ).
     view_display( ).
 
@@ -2838,6 +3601,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       mv_implementation = zabaputil_cl_util_pdf_source=>implementation( val ).
     ENDIF.
     form_set( ls_form ).
+    undo_reset( ).
     result = abap_true.
 
   ENDMETHOD.
@@ -3113,6 +3877,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
   METHOD model_init.
 
     mv_tab = `CLASS`.
+    pane_set( `ELEMENT` ).
     sample_set( z2ui5_cl_pdf_samples=>cs_id-delivery ).
 
   ENDMETHOD.
@@ -3124,6 +3889,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     mv_definition = z2ui5_cl_pdf_samples=>definition( id ).
     CLEAR mv_implementation.
     form_set( z2ui5_cl_pdf_samples=>form( id ) ).
+    undo_reset( ).
 
   ENDMETHOD.
 

@@ -1,7 +1,8 @@
 /*
  * Browser smoke of the static build: the backend boots in the browser, the
  * editor opens on the class of a sample, a roundtrip answers, the preview
- * holds a PDF, an attribute typed into the definition becomes a field, the
+ * holds a PDF, a row is deleted and copied and both are undone, an attribute
+ * typed into the definition becomes a field, the
  * canvas of a drawn sample takes a drag, Export shows the whole class and a
  * call, a pallet label has its barcodes and its logo on the canvas, a file
  * picked for an image goes into the form, an imported class comes back out
@@ -56,6 +57,13 @@ try {
     await page.waitForTimeout(1500);
   };
 
+  // a new element comes out of the menu Add
+  const add = async (name) => {
+    await page.click('button:has-text("Add")');
+    await page.click(`[role="menuitem"]:has-text("${name}")`);
+    await page.waitForTimeout(1500);
+  };
+
   // one roundtrip that has to change the document
   await tab("Elements");
   await page.click("text=Headline");
@@ -66,6 +74,23 @@ try {
     const now = document.querySelector("iframe[title=Preview]")?.src || "";
     return now !== "" && now !== before;
   }, first, {timeout: 30000}).catch(() => problems.push("the preview did not change after an edit"));
+
+  // a row has its bin and its copy, and the history takes both back - by
+  // its button and by Ctrl+Z
+  const rows = () => page.locator(".sapMCLI").count();
+  const count = await rows();
+  await page.locator(".sapMCLI").nth(2).locator('button[title="Delete"]').click();
+  await page.waitForTimeout(1500);
+  if (await rows() !== count - 1) problems.push("the bin of a row did not delete its element");
+  await page.click('button[title="Undo (Ctrl+Z)"]');
+  await page.waitForTimeout(1500);
+  if (await rows() !== count) problems.push("Undo did not bring the deleted element back");
+  await page.locator(".sapMCLI").nth(0).locator('button[title="Duplicate"]').click();
+  await page.waitForTimeout(1500);
+  if (await rows() !== count + 1) problems.push("Duplicate made no copy of the element");
+  await page.keyboard.press("Control+z");
+  await page.waitForTimeout(1500);
+  if (await rows() !== count) problems.push("Ctrl+Z did not take the copy back");
 
   // the model is the source: an attribute typed into the definition is a
   // field of the form
@@ -143,8 +168,7 @@ try {
   await page.click('button:has-text("New")');
   await page.waitForTimeout(1500);
   await tab("Elements");
-  await page.click('button:has-text("Image")');
-  await page.waitForTimeout(1500);
+  await add("Image");
   await page.setInputFiles('input[type="file"]', {
     name: "grey.png",
     mimeType: "image/png",
@@ -174,8 +198,7 @@ try {
   await page.click('.sapMDialog button:has-text("Import")');
   await page.waitForSelector("text=PDF Form Editor: zcl_smoke", {timeout: 30000});
   await tab("Elements");
-  await page.click('button:has-text("Text")');
-  await page.waitForTimeout(1500);
+  await add("Text");
   await page.click('button:has-text("Export")');
   await page.waitForSelector(".sapMDialog .ace_editor", {timeout: 30000});
   await page.waitForTimeout(800);
