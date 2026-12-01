@@ -95,6 +95,10 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         warn      TYPE abap_bool,
         "! the row the properties show
         selected  TYPE abap_bool,
+        "! printed once per row of a block: shown below it, moved in
+        indent    TYPE abap_bool,
+        "! ticked, while several rows are selected at once
+        mark      TYPE abap_bool,
       END OF ty_s_row.
     TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
 
@@ -133,6 +137,10 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         zebra      TYPE string,
         border     TYPE string,
         header_fill TYPE string,
+        "! the font as its parts: Helvetica, Times or Courier - bold, italic
+        family     TYPE string,
+        bold       TYPE abap_bool,
+        italic     TYPE abap_bool,
       END OF ty_s_edit.
 
     " which properties the selected element has
@@ -172,7 +180,21 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         look     TYPE abap_bool,
         place    TYPE abap_bool,
         more     TYPE abap_bool,
+        "! a text the fields of the class can be put into
+        insert   TYPE abap_bool,
+        "! a placeholder the class can be given an attribute for
+        declare  TYPE abap_bool,
       END OF ty_s_show.
+
+    " a form to start from, as the dialog Samples lists it
+    TYPES:
+      BEGIN OF ty_s_gallery,
+        id       TYPE string,
+        title    TYPE string,
+        info     TYPE string,
+        selected TYPE abap_bool,
+      END OF ty_s_gallery.
+    TYPES ty_t_gallery TYPE STANDARD TABLE OF ty_s_gallery WITH DEFAULT KEY.
 
     " which of the two contents of the middle pane is on screen
     TYPES:
@@ -258,6 +280,16 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "! there is a step to take back, and one to do again
     DATA mv_can_undo    TYPE abap_bool.
     DATA mv_can_redo    TYPE abap_bool.
+    "! the fields the menu next to a text offers
+    DATA mt_insert      TYPE ty_t_field.
+    "! several rows of the list are ticked at once
+    DATA mv_multi       TYPE abap_bool.
+    "! there are copied elements, and what the menu Add says of them
+    DATA mv_can_paste   TYPE abap_bool.
+    DATA mv_paste_text  TYPE string.
+    "! the dialog Samples: its forms, and the printout of the selected one
+    DATA mt_gallery     TYPE ty_t_gallery.
+    DATA mv_gallery     TYPE string.
 
     "! The form as the editor holds it now, as ABAP source: the whole class
     "! - the definition as it is on screen, and an implementation with the
@@ -331,6 +363,11 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "! may carry together - the history travels with every roundtrip
     CONSTANTS c_undo_steps TYPE i VALUE 20.
     CONSTANTS c_undo_bytes TYPE i VALUE 2000000.
+    "! the copied elements: they stay when another form is opened
+    DATA mt_clip        TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
+    "! the form the dialog Samples has selected
+    DATA mv_sample      TYPE string.
+    TYPES ty_t_index TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
     "! a dialog is open, and the keys are bound: Ctrl+Z, Ctrl+Y, Ctrl+D
     DATA mv_popup       TYPE abap_bool.
     DATA mv_keys        TYPE abap_bool.
@@ -441,6 +478,42 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
       IMPORTING
         field TYPE string
         val   TYPE string.
+
+    "! The ticked rows of the list, or the selected one when none is
+    METHODS marked
+      RETURNING
+        VALUE(result) TYPE ty_t_index.
+    "! The copied elements behind the selected one
+    METHODS element_paste.
+    "! A font of the standard ones by its parts, and the parts of a font
+    METHODS font_of
+      IMPORTING
+        family        TYPE string
+        bold          TYPE abap_bool
+        italic        TYPE abap_bool
+      RETURNING
+        VALUE(result) TYPE string.
+    METHODS font_parts
+      IMPORTING
+        val    TYPE string
+      EXPORTING
+        family TYPE string
+        bold   TYPE abap_bool
+        italic TYPE abap_bool.
+    "! The fields a text of the selected element can name
+    METHODS insert_list.
+    "! An attribute of the class for every placeholder of the selected
+    "! element it does not declare
+    METHODS declare.
+    "! The names declare( ) would add
+    METHODS declare_names
+      RETURNING
+        VALUE(result) TYPE string_table.
+    "! The dialog Samples, and the printout of one of its forms
+    METHODS popup_samples.
+    METHODS gallery_pick
+      IMPORTING
+        id TYPE string.
 
     "! The history starts here: another form is on screen
     METHODS undo_reset.
@@ -568,8 +641,6 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA lv_canvas TYPE abap_bool.
     DATA page TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA bar TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA menu TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA lv_group TYPE string.
     DATA lv_view_tip TYPE string.
     DATA splitter TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA left TYPE REF TO z2ui5_cl_ui5_view_builder.
@@ -605,23 +676,12 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     bar = page->ele( `subHeader`
         )->ele( `OverflowToolbar` ).
 
-    " the forms to start from, as a menu
-    menu = bar->ele( `MenuButton`
-        )->a( n = `text` v = `Samples`
-        )->a( n = `icon` v = `sap-icon://example`
-        )->ele( `menu`
-            )->ele( `Menu` ).
-    lv_group = ``.
-    DATA(lt_sample) = z2ui5_cl_pdf_samples=>list( ).
-    LOOP AT lt_sample INTO DATA(ls_sample).
-      " a line between the office forms and the documents of a warehouse
-      menu->tag( `MenuItem`
-          )->a( n = `text`          t = ls_sample-title
-          )->a( n = `startsSection` b = xsdbool( lv_group IS NOT INITIAL AND ls_sample-group <> lv_group )
-          )->a( n = `press`         v = client->_event( val = `SAMPLE`
-                                                        arg = ls_sample-id ) ).
-      lv_group = ls_sample-group.
-    ENDLOOP.
+    " the forms to start from: a dialog that shows what each one prints
+    bar->tag( `Button`
+        )->a( n = `text`    v = `Samples`
+        )->a( n = `icon`    v = `sap-icon://example`
+        )->a( n = `tooltip` v = `A form to start from, with its printout`
+        )->a( n = `press`   v = client->_event( `SAMPLES` ) ).
 
     " the switch shows what the right pane has; a form of the flow has no
     " canvas to switch to
@@ -808,6 +868,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA bar TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA menu TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA list TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA item TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA row TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA lv_row TYPE string.
     area = parent->ele( `ScrollContainer`
@@ -866,6 +927,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
               )->a( n = `press` v = client->_event( `ADD_PAGE_BREAK` ) ).
     ENDIF.
 
+    menu->tag( `MenuItem`
+        )->a( n = `text`          v = client->_bind( mv_paste_text )
+        )->a( n = `icon`          v = `sap-icon://paste`
+        )->a( n = `startsSection` v = `true`
+        )->a( n = `visible`       v = client->_bind( mv_can_paste )
+        )->a( n = `press`         v = client->_event( `PASTE_ELEMENTS` ) ).
+
     bar->tag( `ToolbarSpacer`
         )->tag( `Button`
             )->a( n = `icon`    v = `sap-icon://undo`
@@ -877,28 +945,59 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `tooltip` v = `Redo (Ctrl+Y)`
             )->a( n = `enabled` v = client->_bind( mv_can_redo )
             )->a( n = `press`   v = client->_event( `REDO` )
-        )->tag( `ToolbarSeparator`
-        )->tag( `Button`
-            )->a( n = `icon`    v = `sap-icon://navigation-up-arrow`
-            )->a( n = `tooltip` v = `Move the selected element up - or drag its row`
-            )->a( n = `enabled` v = client->_bind( ms_show-element )
-            )->a( n = `press`   v = client->_event( `UP` )
-        )->tag( `Button`
-            )->a( n = `icon`    v = `sap-icon://navigation-down-arrow`
-            )->a( n = `tooltip` v = `Move the selected element down - or drag its row`
-            )->a( n = `enabled` v = client->_bind( ms_show-element )
-            )->a( n = `press`   v = client->_event( `DOWN` ) ).
+        )->tag( `ToolbarSeparator` ).
+
+    IF mv_multi = abap_true.
+      " what is done to all the ticked rows at once
+      bar->tag( `Button`
+          )->a( n = `icon`    v = `sap-icon://copy`
+          )->a( n = `tooltip` v = `Copy the ticked elements - Add pastes them, into another form too`
+          )->a( n = `press`   v = client->_event( `COPY` )
+          )->tag( `Button`
+              )->a( n = `icon`    v = `sap-icon://duplicate`
+              )->a( n = `tooltip` v = `Duplicate the ticked elements`
+              )->a( n = `press`   v = client->_event( `MULTI_DUPLICATE` )
+          )->tag( `Button`
+              )->a( n = `icon`    v = `sap-icon://delete`
+              )->a( n = `tooltip` v = `Delete the ticked elements`
+              )->a( n = `press`   v = client->_event( `MULTI_DELETE` ) ).
+    ELSE.
+      bar->tag( `Button`
+          )->a( n = `icon`    v = `sap-icon://navigation-up-arrow`
+          )->a( n = `tooltip` v = `Move the selected element up - or drag its row`
+          )->a( n = `enabled` v = client->_bind( ms_show-element )
+          )->a( n = `press`   v = client->_event( `UP` )
+          )->tag( `Button`
+              )->a( n = `icon`    v = `sap-icon://navigation-down-arrow`
+              )->a( n = `tooltip` v = `Move the selected element down - or drag its row`
+              )->a( n = `enabled` v = client->_bind( ms_show-element )
+              )->a( n = `press`   v = client->_event( `DOWN` )
+          )->tag( `Button`
+              )->a( n = `icon`    v = `sap-icon://copy`
+              )->a( n = `tooltip` v = `Copy the selected element - Add pastes it, into another form too`
+              )->a( n = `enabled` v = client->_bind( ms_show-element )
+              )->a( n = `press`   v = client->_event( `COPY` ) ).
+    ENDIF.
+    bar->tag( `ToggleButton`
+        )->a( n = `icon`    v = `sap-icon://multi-select`
+        )->a( n = `tooltip` v = `Tick several elements: copy, duplicate or delete them together`
+        )->a( n = `pressed` v = client->_bind( mv_multi )
+        )->a( n = `press`   v = client->_event( `MULTI` ) ).
 
     " the row an event belongs to: its position in the list, counted from 0
     lv_row = `$event.getSource().getBindingContext().getPath().split('/').pop()`.
 
     list = area->ele( `List`
-        )->a( n = `items`           v = client->_bind( mt_list )
-        )->a( n = `mode`            v = `SingleSelectMaster`
-        )->a( n = `noDataText`      v = `The form is empty - Add puts the first element into it`
-        )->a( n = `selectionChange` v = client->_event(
-                                          val = `SELECT`
-                                          arg = `$event.getParameter('listItem').getBindingContext().getPath().split('/').pop()` ) ).
+        )->a( n = `items`      v = client->_bind( mt_list )
+        )->a( n = `noDataText` v = `The form is empty - Add puts the first element into it` ).
+    IF mv_multi = abap_true.
+      list->a( n = `mode` v = `MultiSelect` ).
+    ELSE.
+      list->a( n = `mode` v = `SingleSelectMaster`
+          )->a( n = `selectionChange` v = client->_event(
+                                            val = `SELECT`
+                                            arg = `$event.getParameter('listItem').getBindingContext().getPath().split('/').pop()` ) ).
+    ENDIF.
 
     " a row is dragged to its place
     list->ele( `dragDropConfig`
@@ -913,13 +1012,28 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                                                     ( `$event.getParameter('droppedControl').getBindingContext().getPath().split('/').pop()` )
                                                     ( `$event.getParameter('dropPosition')` ) ) ) ).
 
-    row = list->ele( `items`
+    " ticked rows are the list's selection then, and a click on a row still
+    " shows the properties of its element
+    item = list->ele( `items`
         )->ele( `CustomListItem`
-            )->a( n = `selected`  v = `{SELECTED}`
-            )->a( n = `highlight` v = `{HIGHLIGHT}`
-            )->ele( `HBox`
-                )->a( n = `alignItems` v = `Center`
-                )->a( n = `class`      v = `sapUiTinyMarginBeginEnd` ).
+            )->a( n = `highlight` v = `{HIGHLIGHT}` ).
+    IF mv_multi = abap_true.
+      item->a( n = `selected` v = `{MARK}`
+          )->a( n = `type`  v = `Active`
+          )->a( n = `press` v = client->_event( val = `SELECT`
+                                                arg = lv_row ) ).
+    ELSE.
+      item->a( n = `selected` v = `{SELECTED}` ).
+    ENDIF.
+    row = item->ele( `HBox`
+        )->a( n = `alignItems` v = `Center`
+        )->a( n = `class`      v = `sapUiTinyMarginBeginEnd` ).
+
+    " an element of a block stands below it, moved in
+    row->tag( `Text`
+        )->a( n = `text`    v = ``
+        )->a( n = `width`   v = `1.25rem`
+        )->a( n = `visible` v = `{INDENT}` ).
 
     row->tag( n = `Icon` ns = `core`
         )->a( n = `src`   v = `{ICON}`
@@ -1055,6 +1169,24 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         )->a( n = `showIcon` v = `true`
         )->a( n = `visible`  v = client->_bind( ms_show-empty )
         )->a( n = `class`    v = `sapUiSmallMargin` ).
+    " the three most forms start with, one click each
+    area->ele( `HBox`
+        )->a( n = `visible` v = client->_bind( ms_show-empty )
+        )->a( n = `class`   v = `sapUiSmallMarginBeginEnd`
+        )->tag( `Button`
+            )->a( n = `text`  v = `Text`
+            )->a( n = `icon`  v = `sap-icon://text`
+            )->a( n = `class` v = `sapUiTinyMarginEnd`
+            )->a( n = `press` v = client->_event( `ADD_TEXT` )
+        )->tag( `Button`
+            )->a( n = `text`  v = `Table`
+            )->a( n = `icon`  v = `sap-icon://table-view`
+            )->a( n = `class` v = `sapUiTinyMarginEnd`
+            )->a( n = `press` v = client->_event( `ADD_TABLE` )
+        )->tag( `Button`
+            )->a( n = `text`  v = `Image`
+            )->a( n = `icon`  v = `sap-icon://picture`
+            )->a( n = `press` v = client->_event( `ADD_IMAGE` ) ).
 
     " what the element is
     group = area->ele( `Panel`
@@ -1122,6 +1254,24 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `key`  v = `DATAMATRIX`
             )->a( n = `text` v = `Data Matrix` ).
 
+    " a field of the class goes into the text where it is written - no
+    " other tab to open for it
+    content->tag( `Label`
+        )->a( n = `visible` v = client->_bind( ms_show-insert ) ).
+    content->ele( `MenuButton`
+        )->a( n = `text`    v = `Insert a field`
+        )->a( n = `icon`    v = `sap-icon://tag`
+        )->a( n = `tooltip` v = `A value of the class, at the end of the text`
+        )->a( n = `visible` v = client->_bind( ms_show-insert )
+        )->ele( `menu`
+            )->ele( `Menu`
+                )->a( n = `items` v = client->_bind( mt_insert )
+                )->tag( `MenuItem`
+                    )->a( n = `text`  v = `{PATH}`
+                    )->a( n = `press` v = client->_event(
+                                            val = `FIELD_INSERT`
+                                            arg = `$event.getSource().getBindingContext().getPath().split('/').pop()` ) ).
+
     content->tag( `Label`
         )->a( n = `visible` v = client->_bind( ms_show-unknown )
         )->tag( `MessageStrip`
@@ -1129,6 +1279,14 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `type`     v = `Warning`
             )->a( n = `showIcon` v = `true`
             )->a( n = `visible`  v = client->_bind( ms_show-unknown )
+        )->tag( `Label`
+            )->a( n = `visible` v = client->_bind( ms_show-declare )
+        )->tag( `Button`
+            )->a( n = `text`    v = `Declare in the class`
+            )->a( n = `icon`    v = `sap-icon://add-document`
+            )->a( n = `tooltip` v = `Adds an attribute of type string for every placeholder the class does not have`
+            )->a( n = `visible` v = client->_bind( ms_show-declare )
+            )->a( n = `press`   v = client->_event( `DECLARE` )
         )->tag( `Label`
             )->a( n = `text`    v = `Image`
             )->a( n = `visible` v = client->_bind( ms_show-image )
@@ -1192,8 +1350,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         )->a( n = `text`    v = `Font`
         )->a( n = `visible` v = client->_bind( ms_show-font ) ).
 
+    " the family and, as every editor of a text has them, bold and italic
     content->ele( `Select`
-        )->a( n = `selectedKey` v = client->_bind( ms_edit-font )
+        )->a( n = `selectedKey` v = client->_bind( ms_edit-family )
         )->a( n = `visible`     v = client->_bind( ms_show-font )
         )->a( n = `change`      v = client->_event( `APPLY` )
 
@@ -1201,26 +1360,29 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `key`  v = `Helvetica`
             )->a( n = `text` v = `Helvetica`
         )->tag( n = `Item` ns = `core`
-            )->a( n = `key`  v = `Helvetica-Bold`
-            )->a( n = `text` v = `Helvetica Bold`
-        )->tag( n = `Item` ns = `core`
-            )->a( n = `key`  v = `Helvetica-Oblique`
-            )->a( n = `text` v = `Helvetica Oblique`
-        )->tag( n = `Item` ns = `core`
-            )->a( n = `key`  v = `Times-Roman`
+            )->a( n = `key`  v = `Times`
             )->a( n = `text` v = `Times`
         )->tag( n = `Item` ns = `core`
-            )->a( n = `key`  v = `Times-Bold`
-            )->a( n = `text` v = `Times Bold`
-        )->tag( n = `Item` ns = `core`
-            )->a( n = `key`  v = `Times-Italic`
-            )->a( n = `text` v = `Times Italic`
-        )->tag( n = `Item` ns = `core`
             )->a( n = `key`  v = `Courier`
-            )->a( n = `text` v = `Courier`
-        )->tag( n = `Item` ns = `core`
-            )->a( n = `key`  v = `Courier-Bold`
-            )->a( n = `text` v = `Courier Bold` ).
+            )->a( n = `text` v = `Courier` ).
+    content->ele( `ToggleButton`
+        )->a( n = `icon`    v = `sap-icon://bold-text`
+        )->a( n = `tooltip` v = `Bold`
+        )->a( n = `pressed` v = client->_bind( ms_edit-bold )
+        )->a( n = `visible` v = client->_bind( ms_show-font )
+        )->a( n = `press`   v = client->_event( `APPLY` )
+        )->ele( `layoutData`
+            )->tag( n = `GridData` ns = `l`
+                )->a( n = `span` v = `XL2 L2 M2 S2` ).
+    content->ele( `ToggleButton`
+        )->a( n = `icon`    v = `sap-icon://italic-text`
+        )->a( n = `tooltip` v = `Italic`
+        )->a( n = `pressed` v = client->_bind( ms_edit-italic )
+        )->a( n = `visible` v = client->_bind( ms_show-font )
+        )->a( n = `press`   v = client->_event( `APPLY` )
+        )->ele( `layoutData`
+            )->tag( n = `GridData` ns = `l`
+                )->a( n = `span` v = `XL2 L2 M2 S2` ).
 
     content->tag( `Label`
         )->a( n = `text`    v = `Size (pt)`
@@ -2081,7 +2243,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           OR `ADD_IMAGE` OR `ADD_BARCODE` OR `ADD_REPEAT` OR `IMAGE_UPLOAD` OR `IMAGE_CLEAR`
           OR `FONT_UPLOAD` OR `BACKGROUND_UPLOAD` OR `BACKGROUND_FIRST_UPLOAD` OR `FONT_CLEAR` OR `BACKGROUND_CLEAR`
           OR `DELETE` OR `UP` OR `DOWN` OR `COLUMN_ADD` OR `COLUMN_DELETE` OR `FIELD` OR `APPLY` OR `DESIGN`
-          OR `MODEL` OR `DUPLICATE` OR `DUPLICATE_KEY` OR `MOVE` OR `COLOR_SET`.
+          OR `MODEL` OR `DUPLICATE` OR `DUPLICATE_KEY` OR `MOVE` OR `COLOR_SET` OR `FIELD_INSERT` OR `DECLARE`
+          OR `COPY` OR `PASTE_ELEMENTS` OR `MULTI_DELETE` OR `MULTI_DUPLICATE`.
         on_event_element( ).
         refresh( ).
         " the strip above the code is drawn with the view: a new message
@@ -2101,7 +2264,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " event was the draft itself, or nothing changed
     IF event <> `DRAFT` AND event <> `TAB` AND event <> `VIEW` AND event <> `CODE_COPY` AND event <> `CALL_COPY`
         AND event <> `CALL_COPY_CLASSIC` AND event <> `DOWNLOAD` AND event <> `PASTE` AND event <> `PANE`
-        AND event <> `COLOR_PICK` AND event <> `POPUP_CLOSED`.
+        AND event <> `COLOR_PICK` AND event <> `POPUP_CLOSED` AND event <> `SAMPLES` AND event <> `SAMPLE_PICK`
+        AND event <> `MULTI` AND event <> `COPY`.
       draft_store( ).
     ENDIF.
 
@@ -2111,6 +2275,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     DATA lv_index TYPE i.
     DATA lv_target TYPE i.
+    DATA lt_index TYPE ty_t_index.
     FIELD-SYMBOLS <image> TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
     FIELD-SYMBOLS <element> TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
 
@@ -2169,6 +2334,50 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       WHEN `DUPLICATE` OR `DUPLICATE_KEY`.
         element_copy( element_of( client->get_event_arg( ) ) ).
 
+      WHEN `MULTI_DELETE`.
+        " from the last one on, so that the others keep their places
+        lt_index = marked( ).
+        SORT lt_index DESCENDING.
+        LOOP AT lt_index INTO lv_index.
+          element_delete( lv_index ).
+        ENDLOOP.
+        CLEAR mt_list.
+
+      WHEN `MULTI_DUPLICATE`.
+        lt_index = marked( ).
+        SORT lt_index DESCENDING.
+        LOOP AT lt_index INTO lv_index.
+          element_copy( lv_index ).
+        ENDLOOP.
+        CLEAR mt_list.
+
+      WHEN `COPY`.
+        " the ticked rows or the selected element: they stay until others
+        " are copied, whatever form is opened
+        lt_index = marked( ).
+        IF lt_index IS NOT INITIAL.
+          CLEAR mt_clip.
+          LOOP AT lt_index INTO lv_index.
+            INSERT mt_element[ lv_index ] INTO TABLE mt_clip.
+          ENDLOOP.
+          client->message_toast_display( |Copied: { lines( mt_clip ) } - Add puts them into this form or another one| ).
+        ENDIF.
+
+      WHEN `PASTE_ELEMENTS`.
+        element_paste( ).
+
+      WHEN `FIELD_INSERT`.
+        " a field out of the menu next to the text, behind what is there
+        lv_index = client->get_event_arg( ).
+        lv_index = lv_index + 1.
+        IF mv_selected >= 1 AND mv_selected <= lines( mt_element ) AND lv_index >= 1 AND lv_index <= lines( mt_insert ).
+          READ TABLE mt_element INDEX mv_selected ASSIGNING <element>.
+          <element>-text = |{ <element>-text }\{{ mt_insert[ lv_index ]-path }\}|.
+        ENDIF.
+
+      WHEN `DECLARE`.
+        declare( ).
+
       WHEN `MOVE`.
         " a row dragged onto another one: both counted from 0
         lv_index = client->get_event_arg( ).
@@ -2176,6 +2385,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         element_drop( from     = lv_index + 1
                       to       = lv_target + 1
                       position = client->get_event_arg( 3 ) ).
+        CLEAR mt_list.
 
       WHEN `COLOR_SET`.
         client->popover_destroy( ).
@@ -2188,8 +2398,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
       WHEN `UP`.
         element_move( -1 ).
+        CLEAR mt_list.
       WHEN `DOWN`.
         element_move( 1 ).
+        CLEAR mt_list.
 
       WHEN `COLUMN_ADD`.
         IF mv_selected >= 1 AND mv_selected <= lines( mt_element ).
@@ -2217,6 +2429,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD on_event_form.
     DATA ls_new TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA lv_row TYPE i.
     DATA lv_file TYPE string.
 
     CASE client->get_event( ).
@@ -2234,6 +2447,35 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
       WHEN `TAB`.
         " another content of the left pane; the tab itself is bound
+        view_display( ).
+
+      WHEN `MULTI`.
+        " the list with a box to tick on every row, or without; the switch
+        " is bound, and no row is ticked to begin with
+        CLEAR mt_list.
+        refresh( ).
+        view_display( ).
+
+      WHEN `SAMPLES`.
+        mt_gallery = VALUE #( FOR ls_sample IN z2ui5_cl_pdf_samples=>list( )
+                              ( id = ls_sample-id title = ls_sample-title info = ls_sample-info ) ).
+        IF mt_gallery IS NOT INITIAL.
+          gallery_pick( mt_gallery[ 1 ]-id ).
+        ENDIF.
+        mv_popup = abap_true.
+        popup_samples( ).
+
+      WHEN `SAMPLE_PICK`.
+        lv_row = client->get_event_arg( ).
+        lv_row = lv_row + 1.
+        IF lv_row >= 1 AND lv_row <= lines( mt_gallery ).
+          gallery_pick( mt_gallery[ lv_row ]-id ).
+        ENDIF.
+
+      WHEN `SAMPLE_OPEN`.
+        client->popup_destroy( ).
+        mv_popup = abap_false.
+        sample_set( mv_sample ).
         view_display( ).
 
       WHEN `PANE`.
@@ -2317,6 +2559,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
   METHOD refresh.
 
     DATA ls_row TYPE ty_s_row.
+    DATA lt_old LIKE mt_list.
     DATA lr_data TYPE REF TO data.
     FIELD-SYMBOLS <sample> TYPE data.
     FIELD-SYMBOLS <element> LIKE LINE OF mt_element.
@@ -2361,6 +2604,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                                              data = <sample> ).
     ENDIF.
 
+    " the ticks of the rows stay while the rows are the same ones
+    lt_old = mt_list.
     CLEAR mt_list.
     CLEAR mv_unknown_all.
     LOOP AT mt_element ASSIGNING <element>.
@@ -2437,8 +2682,14 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ls_row-status = concat_lines_of( table = lt_unknown
                                          sep   = `, ` ).
       ENDIF.
+      ls_row-indent = xsdbool( <element>-block IS NOT INITIAL ).
+      IF mv_multi = abap_true AND lines( lt_old ) = lines( mt_element ).
+        ls_row-mark = lt_old[ lv_index ]-mark.
+      ENDIF.
       INSERT ls_row INTO TABLE mt_list.
     ENDLOOP.
+    mv_can_paste = xsdbool( mt_clip IS NOT INITIAL ).
+    mv_paste_text = |Paste the copied elements ({ lines( mt_clip ) })|.
     " what the whole form names, its header and footer too - each once
     LOOP AT mt_unknown INTO ls_unknown.
       IF ls_unknown-name IS INITIAL.
@@ -2645,6 +2896,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ENDIF.
     IF ms_edit-font <> ms_edit_sent-font.
       <element>-font = ms_edit-font.
+    ENDIF.
+    IF ms_edit-family <> ms_edit_sent-family OR ms_edit-bold <> ms_edit_sent-bold OR ms_edit-italic <> ms_edit_sent-italic.
+      <element>-font = font_of( family = ms_edit-family
+                                bold   = ms_edit-bold
+                                italic = ms_edit-italic ).
     ENDIF.
     IF ms_edit-size <> ms_edit_sent-size.
       <element>-size = ms_edit-size.
@@ -2889,6 +3145,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     CLEAR mt_column.
     CLEAR ms_edit_sent.
     CLEAR mt_column_sent.
+    CLEAR mt_insert.
     IF mv_selected < 1 OR mv_selected > lines( mt_element ).
       ms_show-empty = abap_true.
       RETURN.
@@ -2905,6 +3162,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ms_edit-h = <element>-h.
     ms_edit-text = <element>-text.
     ms_edit-font = <element>-font.
+    font_parts( EXPORTING val    = <element>-font
+                IMPORTING family = ms_edit-family
+                          bold   = ms_edit-bold
+                          italic = ms_edit-italic ).
     ms_edit-size = <element>-size.
     ms_edit-color = <element>-color.
     ms_edit-align = <element>-align.
@@ -3038,6 +3299,14 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           OR zabaputil_cl_util_pdf_form=>cs_type-rect.
         ms_show-color = abap_true.
     ENDCASE.
+    " the fields a text can name, and the placeholders the class could be
+    " given an attribute for
+    IF ms_show-text = abap_true OR ms_show-barcode = abap_true.
+      insert_list( ).
+      ms_show-insert = xsdbool( mt_insert IS NOT INITIAL ).
+    ENDIF.
+    ms_show-declare = xsdbool( declare_names( ) IS NOT INITIAL ).
+
     " the groups that have something to show
     ms_show-look = xsdbool( ms_show-color = abap_true OR ms_show-font = abap_true OR ms_show-fill = abap_true
                             OR ms_show-align = abap_true OR ms_show-markup = abap_true OR ms_show-radius = abap_true ).
@@ -3388,6 +3657,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ENDIF.
 
     lv_absolute = ms_head-absolute.
+    CLEAR mt_list.
     form_take( ls_step-form ).
     mv_selected = ls_step-selected.
     IF mv_selected < 0 OR mv_selected > lines( mt_element ).
@@ -3478,6 +3748,281 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     client->popover_display( xml   = popover->stringify( )
                              by_id = |color_{ to_lower( field ) }| ).
+
+  ENDMETHOD.
+
+  METHOD marked.
+
+    FIELD-SYMBOLS <row> LIKE LINE OF mt_list.
+
+    IF mv_multi = abap_true.
+      LOOP AT mt_list ASSIGNING <row> WHERE mark = abap_true.
+        IF sy-tabix <= lines( mt_element ).
+          INSERT sy-tabix INTO TABLE result.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+    IF result IS INITIAL AND mv_selected >= 1 AND mv_selected <= lines( mt_element ).
+      INSERT mv_selected INTO TABLE result.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD element_paste.
+
+    DATA ls_element LIKE LINE OF mt_element.
+    DATA lv_at TYPE i.
+
+    " behind the selected element, or at the end - the last one selected
+    lv_at = lines( mt_element ).
+    IF mv_selected >= 1 AND mv_selected <= lines( mt_element ).
+      lv_at = mv_selected.
+    ENDIF.
+    LOOP AT mt_clip INTO ls_element.
+      lv_at = lv_at + 1.
+      INSERT ls_element INTO mt_element INDEX lv_at.
+      mv_selected = lv_at.
+    ENDLOOP.
+    IF mt_clip IS NOT INITIAL.
+      pane_set( `ELEMENT` ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD font_of.
+
+    IF family = `Times`.
+      IF bold = abap_true AND italic = abap_true.
+        result = `Times-BoldItalic`.
+      ELSEIF bold = abap_true.
+        result = `Times-Bold`.
+      ELSEIF italic = abap_true.
+        result = `Times-Italic`.
+      ELSE.
+        result = `Times-Roman`.
+      ENDIF.
+      RETURN.
+    ENDIF.
+
+    result = `Helvetica`.
+    IF family = `Courier`.
+      result = `Courier`.
+    ENDIF.
+    IF bold = abap_true AND italic = abap_true.
+      result = |{ result }-BoldOblique|.
+    ELSEIF bold = abap_true.
+      result = |{ result }-Bold|.
+    ELSEIF italic = abap_true.
+      result = |{ result }-Oblique|.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD font_parts.
+
+    family = `Helvetica`.
+    IF val CS `Times`.
+      family = `Times`.
+    ELSEIF val CS `Courier`.
+      family = `Courier`.
+    ENDIF.
+    bold = xsdbool( val CS `Bold` ).
+    italic = xsdbool( val CS `Oblique` OR val CS `Italic` ).
+
+  ENDMETHOD.
+
+  METHOD insert_list.
+
+    DATA lv_rows TYPE string.
+    FIELD-SYMBOLS <element> LIKE LINE OF mt_element.
+    FIELD-SYMBOLS <block> LIKE LINE OF mt_element.
+    FIELD-SYMBOLS <field> LIKE LINE OF mt_field.
+
+    " the values of the class - and, for an element of a block, what a row
+    " of its table has
+    READ TABLE mt_element INDEX mv_selected ASSIGNING <element>.
+    IF <element>-block IS NOT INITIAL.
+      LOOP AT mt_element ASSIGNING <block>
+           WHERE type = zabaputil_cl_util_pdf_form=>cs_type-repeat AND name = <element>-block.
+        lv_rows = to_upper( <block>-source ).
+        EXIT.
+      ENDLOOP.
+    ENDIF.
+    LOOP AT mt_field ASSIGNING <field>.
+      IF <field>-kind = zabaputil_cl_util_pdf_form=>cs_field_kind-value
+          OR ( <field>-kind = zabaputil_cl_util_pdf_form=>cs_field_kind-column
+               AND lv_rows IS NOT INITIAL AND to_upper( <field>-parent ) = lv_rows ).
+        INSERT <field> INTO TABLE mt_insert.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD declare_names.
+
+    DATA ls_unknown LIKE LINE OF mt_unknown.
+    DATA lv_name TYPE string.
+
+    " a placeholder of a text that is a plain name: {VBELN}, {NETWR:amount:WAERS}
+    " - not a component of a structure, which needs its type. And only for a
+    " class that has a public section to put it into
+    IF to_upper( mv_definition ) NS `PUBLIC SECTION`.
+      RETURN.
+    ENDIF.
+    LOOP AT mt_unknown INTO ls_unknown
+         WHERE element = mv_selected AND part = zabaputil_cl_util_pdf_form=>cs_part-text.
+      lv_name = to_lower( condense( segment( val   = ls_unknown-name
+                                             index = 1
+                                             sep   = `:` ) ) ).
+      IF lv_name IS INITIAL OR lv_name CN `abcdefghijklmnopqrstuvwxyz0123456789_` OR lv_name(1) CA `0123456789`.
+        CONTINUE.
+      ENDIF.
+      IF NOT line_exists( result[ table_line = lv_name ] ).
+        INSERT lv_name INTO TABLE result.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD declare.
+
+    DATA lt_name TYPE string_table.
+    DATA lv_name TYPE string.
+    DATA lv_upper TYPE string.
+    DATA lt_end TYPE string_table.
+    DATA lv_end TYPE string.
+    DATA lv_found TYPE i.
+    DATA lv_at TYPE i.
+    DATA lv_new TYPE string.
+
+    lt_name = declare_names( ).
+    IF lt_name IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    " where the public section ends: the next section, or the class
+    lv_upper = to_upper( mv_definition ).
+    lv_at = -1.
+    lt_end = VALUE #( ( `PROTECTED SECTION` ) ( `PRIVATE SECTION` ) ( `ENDCLASS` ) ).
+    LOOP AT lt_end INTO lv_end.
+      lv_found = find( val = lv_upper
+                       sub = lv_end ).
+      IF lv_found >= 0 AND ( lv_at < 0 OR lv_found < lv_at ).
+        lv_at = lv_found.
+      ENDIF.
+    ENDLOOP.
+    IF lv_at < 0.
+      client->message_toast_display( `The class has no end to put an attribute before` ).
+      RETURN.
+    ENDIF.
+    " at the start of that line
+    lv_found = find( val = substring( val = mv_definition
+                                      len = lv_at )
+                     sub = |\n|
+                     occ = -1 ).
+    lv_at = lv_found + 1.
+
+    LOOP AT lt_name INTO lv_name.
+      lv_new = |{ lv_new }    DATA { lv_name } TYPE string.\n|.
+    ENDLOOP.
+    mv_definition = substring( val = mv_definition
+                               len = lv_at ) && lv_new && substring( val = mv_definition
+                                                                     off = lv_at ).
+    client->message_toast_display( |Declared in the class as a string: { concat_lines_of( table = lt_name
+                                                                                           sep   = `, ` ) }| ).
+
+  ENDMETHOD.
+
+  METHOD gallery_pick.
+
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA lr_data TYPE REF TO data.
+    DATA lv_file TYPE xstring.
+    DATA lx_render TYPE REF TO zabaputil_cx_util_pdf_error.
+    FIELD-SYMBOLS <row> LIKE LINE OF mt_gallery.
+    FIELD-SYMBOLS <data> TYPE any.
+
+    mv_sample = id.
+    LOOP AT mt_gallery ASSIGNING <row>.
+      <row>-selected = xsdbool( <row>-id = id ).
+    ENDLOOP.
+
+    " the form as it prints with the sample values of its class
+    TRY.
+        ls_form = z2ui5_cl_pdf_samples=>form( id ).
+        lr_data = zabaputil_cl_util_pdf_source=>sample_data( z2ui5_cl_pdf_samples=>definition( id ) ).
+        IF lr_data IS BOUND.
+          ASSIGN lr_data->* TO <data>.
+          lv_file = zabaputil_cl_util_pdf_form=>render( val  = ls_form
+                                                        data = <data> ).
+        ELSE.
+          lv_file = zabaputil_cl_util_pdf_form=>render( ls_form ).
+        ENDIF.
+        mv_gallery = |<iframe title="Sample" style="width:100%;height:36rem;border:none" src="data:application/pdf;base64,| &&
+                     |{ zabaputil_cl_util_pdf_context=>conv_encode_x_base64( lv_file ) }"></iframe>|.
+      CATCH zabaputil_cx_util_pdf_error INTO lx_render.
+        mv_gallery = `<div></div>`.
+        client->message_toast_display( lx_render->get_text( ) ).
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD popup_samples.
+
+    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA box TYPE REF TO z2ui5_cl_ui5_view_builder.
+
+    " the forms on the left, the printout of the selected one next to them:
+    " what a form looks like is seen before it replaces the one on screen
+    popup = z2ui5_cl_ui5_view_builder=>factory(
+        )->ele( n = `FragmentDefinition` ns = `core`
+            )->a( n = `xmlns`      v = `sap.m`
+            )->a( n = `xmlns:core` v = `sap.ui.core`
+
+            )->ele( `Dialog`
+                )->a( n = `afterClose`    v = client->_event( `POPUP_CLOSED` )
+                )->a( n = `title`         v = `Samples: a form to start from`
+                )->a( n = `contentWidth`  v = `72rem`
+                )->a( n = `contentHeight` v = `37rem` ).
+
+    box = popup->ele( `HBox`
+        )->a( n = `renderType` v = `Bare` ).
+
+    box->ele( `ScrollContainer`
+        )->a( n = `width`      v = `24rem`
+        )->a( n = `height`     v = `36rem`
+        )->a( n = `vertical`   v = `true`
+        )->a( n = `horizontal` v = `false`
+        )->ele( `List`
+            )->a( n = `items`           v = client->_bind( mt_gallery )
+            )->a( n = `mode`            v = `SingleSelectMaster`
+            )->a( n = `selectionChange` v = client->_event(
+                                              val = `SAMPLE_PICK`
+                                              arg = `$event.getParameter('listItem').getBindingContext().getPath().split('/').pop()` )
+            )->ele( `items`
+                )->tag( `StandardListItem`
+                    )->a( n = `title`       v = `{TITLE}`
+                    )->a( n = `description` v = `{INFO}`
+                    )->a( n = `selected`    v = `{SELECTED}`
+                    )->a( n = `wrapping`    v = `true` ).
+
+    box->ele( n = `HTML` ns = `core`
+        )->a( n = `content` v = client->_bind( mv_gallery )
+        )->ele( n = `layoutData` ns = `core`
+            )->tag( `FlexItemData`
+                )->a( n = `growFactor` v = `1` ).
+
+    popup->ele( `beginButton`
+        )->tag( `Button`
+            )->a( n = `text`  v = `Open`
+            )->a( n = `type`  v = `Emphasized`
+            )->a( n = `press` v = client->_event( `SAMPLE_OPEN` ) ).
+    popup->ele( `endButton`
+        )->tag( `Button`
+            )->a( n = `text`  v = `Cancel`
+            )->a( n = `press` v = client->follow_up_action( z2ui5_if_client=>cs_event-popup_close ) ).
+
+    client->popup_display( popup->stringify( ) ).
 
   ENDMETHOD.
 

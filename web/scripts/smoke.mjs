@@ -52,8 +52,12 @@ try {
     await page.waitForTimeout(1200);
   };
   const sample = async (title) => {
+    // the dialog lists the forms and prints the selected one; Open takes it
     await page.click('button:has-text("Samples")');
-    await page.click(`[role="menuitem"]:has-text("${title}")`);
+    await page.waitForSelector(".sapMDialog .sapMSLI", {timeout: 30000});
+    await page.locator(".sapMDialog .sapMSLI", {has: page.getByText(title, {exact: true})}).click();
+    await page.waitForTimeout(1500);
+    await page.click('.sapMDialog button:has-text("Open")');
     await page.waitForTimeout(1500);
   };
 
