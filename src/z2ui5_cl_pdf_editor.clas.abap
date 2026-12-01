@@ -99,6 +99,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         indent    TYPE abap_bool,
         "! ticked, while several rows are selected at once
         mark      TYPE abap_bool,
+        "! not printed for now: the eye of the row, and what it says
+        eye       TYPE string,
+        eye_tip   TYPE string,
       END OF ty_s_row.
     TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
 
@@ -184,7 +187,22 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         insert   TYPE abap_bool,
         "! a placeholder the class can be given an attribute for
         declare  TYPE abap_bool,
+        "! an amount or a quantity is inserted: the field of its currency or unit
+        ref      TYPE abap_bool,
       END OF ty_s_show.
+
+    " what Check lists: a text, and the element it is about - 0 for the
+    " class and for the header and the footer of the form
+    TYPES:
+      BEGIN OF ty_s_problem,
+        text    TYPE string,
+        info    TYPE string,
+        icon    TYPE string,
+        element TYPE i,
+        "! CLASS or FORM, where no element is named
+        target  TYPE string,
+      END OF ty_s_problem.
+    TYPES ty_t_problem TYPE STANDARD TABLE OF ty_s_problem WITH DEFAULT KEY.
 
     " a form to start from, as the dialog Samples lists it
     TYPES:
@@ -287,6 +305,23 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "! there are copied elements, and what the menu Add says of them
     DATA mv_can_paste   TYPE abap_bool.
     DATA mv_paste_text  TYPE string.
+    "! what a condition and a block can name: the fields of the class, the
+    "! blocks of the form
+    DATA mt_choice_cond  TYPE ty_t_field.
+    DATA mt_choice_block TYPE ty_t_field.
+    "! the field of the currency or the unit of an inserted amount or quantity
+    DATA mv_field_ref   TYPE string.
+    "! the row of the canvas that is the selected element, counted from 0 -
+    "! -1 when none is selected or the canvas was not given it
+    DATA mv_canvas_row  TYPE i.
+    "! the header and the footer of the form, as the row above the list says them
+    DATA mv_head_info   TYPE string.
+    "! what the form names that the class does not have, and what keeps the
+    "! class from being one: the list of Check, and the text of its button
+    DATA mt_problem     TYPE ty_t_problem.
+    DATA mv_problem_text TYPE string.
+    "! the values the printout is made with, as the dialog Sample values shows them
+    DATA mt_sample      TYPE ty_t_value.
     "! the dialog Samples: its forms, and the printout of the selected one
     DATA mt_gallery     TYPE ty_t_gallery.
     DATA mv_gallery     TYPE string.
@@ -363,6 +398,17 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "! may carry together - the history travels with every roundtrip
     CONSTANTS c_undo_steps TYPE i VALUE 20.
     CONSTANTS c_undo_bytes TYPE i VALUE 2000000.
+    "! the values of the preview the user has set: they replace what the
+    "! class would be filled with, field by field
+    DATA mt_sample_set  TYPE ty_t_value.
+    "! this roundtrip has built the list and the properties anew; the
+    "! printout is made although the form is the one of the last roundtrip;
+    "! the definition the last printout was made for
+    DATA mv_refreshed   TYPE abap_bool.
+    DATA mv_print_force TYPE abap_bool.
+    DATA mv_printed_def TYPE string.
+    "! the column of the selected table the dialog of its barcode is open for
+    DATA mv_column      TYPE i.
     "! the copied elements: they stay when another form is opened
     DATA mt_clip        TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
     "! the form the dialog Samples has selected
@@ -509,6 +555,35 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     METHODS declare_names
       RETURNING
         VALUE(result) TYPE string_table.
+    "! The data of the preview: sample values for what the definition
+    "! declares, and what the user has set of them
+    METHODS sample
+      RETURNING
+        VALUE(result) TYPE REF TO data.
+    METHODS popup_sample.
+    "! The values of the dialog that differ from what they were become the user's
+    METHODS sample_take.
+    "! A field as a text names it, in the format that is chosen
+    "! @parameter plain | without a format - the content of a barcode
+    METHODS placeholder
+      IMPORTING
+        path          TYPE string
+        plain         TYPE abap_bool DEFAULT abap_false
+      RETURNING
+        VALUE(result) TYPE string.
+    "! The list of Check
+    METHODS problems.
+    METHODS popup_check.
+    "! The barcode of a column of the selected table
+    METHODS popup_column
+      IMPORTING
+        index TYPE i.
+    "! A column of the selected table dragged to another place
+    METHODS column_drop
+      IMPORTING
+        from     TYPE i
+        to       TYPE i
+        position TYPE string.
     "! The dialog Samples, and the printout of one of its forms
     METHODS popup_samples.
     METHODS gallery_pick
@@ -705,6 +780,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `icon`    v = `sap-icon://upload`
             )->a( n = `tooltip` v = `Paste the source of a class: its definition and its form`
             )->a( n = `press`   v = client->_event( `PASTE` )
+        )->tag( `Button`
+            )->a( n = `text`    v = client->_bind( mv_problem_text )
+            )->a( n = `icon`    v = `sap-icon://quality-issue`
+            )->a( n = `tooltip` v = `What the form names that the class does not have, and what is hidden`
+            )->a( n = `press`   v = client->_event( `CHECK` )
         )->tag( `ToolbarSpacer` ).
     " canvas or printout: always there, at the same place - only the canvas
     " is off for a form of the flow
@@ -799,6 +879,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                                          elements = client->_bind( mt_design )
                                          values   = client->_bind( mt_value )
                                          change   = client->_event( `DESIGN` )
+                                         selected = client->_bind( mv_canvas_row )
                                          select   = client->_event( val    = `CANVAS_SELECT`
                                                                     arg    = `${$parameters>/index}`
                                                                     s_ctrl = VALUE #( check_no_busy = abap_true ) ) ).
@@ -990,6 +1071,17 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " the row an event belongs to: its position in the list, counted from 0
     lv_row = `$event.getSource().getBindingContext().getPath().split('/').pop()`.
 
+    " the header and the footer are no elements, and still what a form
+    " starts with: a row that leads to where they are set
+    area->ele( `List`
+        )->tag( `StandardListItem`
+            )->a( n = `title`       v = `Header and footer`
+            )->a( n = `description` v = client->_bind( mv_head_info )
+            )->a( n = `icon`        v = `sap-icon://header`
+            )->a( n = `tooltip`     v = `The page, the header and the footer are properties of the form`
+            )->a( n = `type`        v = `Navigation`
+            )->a( n = `press`       v = client->_event( `PANE_FORM` ) ).
+
     list = area->ele( `List`
         )->a( n = `items`      v = client->_bind( mt_list )
         )->a( n = `noDataText` v = `The form is empty - Add puts the first element into it` ).
@@ -1002,12 +1094,12 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                                             arg = `$event.getParameter('listItem').getBindingContext().getPath().split('/').pop()` ) ).
     ENDIF.
 
-    " a row is dragged to its place
+    " a row is dragged to its place - or onto a block, to be one of its elements
     list->ele( `dragDropConfig`
         )->tag( n = `DragDropInfo` ns = `dnd`
             )->a( n = `sourceAggregation` v = `items`
             )->a( n = `targetAggregation` v = `items`
-            )->a( n = `dropPosition`      v = `Between`
+            )->a( n = `dropPosition`      v = `OnOrBetween`
             )->a( n = `drop`              v = client->_event(
                                                 val   = `MOVE`
                                                 t_arg = VALUE #(
@@ -1062,6 +1154,12 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `visible` v = `{WARN}` ).
 
     row->tag( `Button`
+        )->a( n = `icon`    v = `{EYE}`
+        )->a( n = `type`    v = `Transparent`
+        )->a( n = `tooltip` v = `{EYE_TIP}`
+        )->a( n = `press`   v = client->_event( val = `HIDE`
+                                                arg = lv_row ) ).
+    row->tag( `Button`
         )->a( n = `icon`    v = `sap-icon://duplicate`
         )->a( n = `type`    v = `Transparent`
         )->a( n = `tooltip` v = `Duplicate`
@@ -1109,6 +1207,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->tag( n = `Item` ns = `core`
                 )->a( n = `key`  v = `number:2`
                 )->a( n = `text` v = `a number, 2 decimals` ).
+
+    area->ele( `Toolbar`
+        )->tag( `Button`
+            )->a( n = `text`    v = `Sample values`
+            )->a( n = `icon`    v = `sap-icon://edit`
+            )->a( n = `tooltip` v = `What the printout shows for the fields: type a long name, a large amount`
+            )->a( n = `press`   v = client->_event( `SAMPLE_EDIT` ) ).
 
     area->ele( `List`
         )->a( n = `items`      v = client->_bind( mt_field )
@@ -1274,6 +1379,48 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                     )->a( n = `press` v = client->_event(
                                             val = `FIELD_INSERT`
                                             arg = `$event.getSource().getBindingContext().getPath().split('/').pop()` ) ).
+
+    " how the inserted field is printed: as it is, or in the user's format
+    content->tag( `Label`
+        )->a( n = `text`    v = `Inserted as`
+        )->a( n = `visible` v = client->_bind( ms_show-insert ) ).
+    content->ele( `Select`
+        )->a( n = `selectedKey` v = client->_bind( mv_field_format )
+        )->a( n = `visible`     v = client->_bind( ms_show-insert )
+        )->a( n = `change`      v = client->_event( `APPLY` )
+
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = ``
+            )->a( n = `text` v = `the value`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `date`
+            )->a( n = `text` v = `a date`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `time`
+            )->a( n = `text` v = `a time`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `number`
+            )->a( n = `text` v = `a number`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `number:2`
+            )->a( n = `text` v = `a number, 2 decimals`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `amount`
+            )->a( n = `text` v = `an amount, with its currency`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `quantity`
+            )->a( n = `text` v = `a quantity, with its unit` ).
+    content->tag( `Label`
+        )->a( n = `text`    v = `Currency / unit`
+        )->a( n = `visible` v = client->_bind( ms_show-ref ) ).
+    content->ele( `ComboBox`
+        )->a( n = `value`       v = client->_bind( mv_field_ref )
+        )->a( n = `placeholder` v = `the field that holds it: WAERS, MEINS`
+        )->a( n = `visible`     v = client->_bind( ms_show-ref )
+        )->a( n = `items`       v = client->_bind( mt_insert )
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `{PATH}`
+            )->a( n = `text` v = `{PATH}` ).
 
     content->tag( `Label`
         )->a( n = `visible` v = client->_bind( ms_show-unknown )
@@ -1591,23 +1738,33 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     content->tag( `Label`
         )->a( n = `text`    v = `Printed if`
-        )->a( n = `visible` v = client->_bind( ms_show-condition )
-        )->tag( `Input`
-            )->a( n = `value`       v = client->_bind( ms_edit-condition )
-            )->a( n = `placeholder` v = `a field: printed when it is filled, !FIELD when empty`
-            )->a( n = `visible`     v = client->_bind( ms_show-condition )
-            )->a( n = `change`      v = client->_event( `APPLY` )
-        )->tag( `Label`
-            )->a( n = `text`    v = `In block`
-            )->a( n = `visible` v = client->_bind( ms_show-block )
-        )->tag( `Input`
-            )->a( n = `value`       v = client->_bind( ms_edit-block )
-            )->a( n = `placeholder` v = `the name of a Block element: once per row`
-            )->a( n = `visible`     v = client->_bind( ms_show-block )
-            )->a( n = `change`      v = client->_event( `APPLY` )
-        )->tag( `Label`
-            )->a( n = `text`    v = `Bookmark level`
-            )->a( n = `visible` v = client->_bind( ms_show-bookmark )
+        )->a( n = `visible` v = client->_bind( ms_show-condition ) ).
+    " a field of the class, picked or typed - !FIELD is typed
+    content->ele( `ComboBox`
+        )->a( n = `value`       v = client->_bind( ms_edit-condition )
+        )->a( n = `placeholder` v = `a field: printed when it is filled, !FIELD when empty`
+        )->a( n = `visible`     v = client->_bind( ms_show-condition )
+        )->a( n = `change`      v = client->_event( `APPLY` )
+        )->a( n = `items`       v = client->_bind( mt_choice_cond )
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `{PATH}`
+            )->a( n = `text` v = `{PATH}` ).
+    content->tag( `Label`
+        )->a( n = `text`    v = `In block`
+        )->a( n = `visible` v = client->_bind( ms_show-block ) ).
+    " one of the blocks of the form - or drag the row onto the block
+    content->ele( `ComboBox`
+        )->a( n = `value`       v = client->_bind( ms_edit-block )
+        )->a( n = `placeholder` v = `the name of a Block element: once per row`
+        )->a( n = `visible`     v = client->_bind( ms_show-block )
+        )->a( n = `change`      v = client->_event( `APPLY` )
+        )->a( n = `items`       v = client->_bind( mt_choice_block )
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `{PATH}`
+            )->a( n = `text` v = `{PATH}` ).
+    content->tag( `Label`
+        )->a( n = `text`    v = `Bookmark level`
+        )->a( n = `visible` v = client->_bind( ms_show-bookmark )
         )->tag( `StepInput`
             )->a( n = `value`   v = client->_bind( ms_edit-bookmark )
             )->a( n = `min`     v = `0`
@@ -1727,8 +1884,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     DATA table TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA cells TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA lv_row TYPE string.
 
-    " the bar stays where it is: the table below it scrolls to the right
     parent->ele( `OverflowToolbar`
         )->tag( `Title`
             )->a( n = `text` v = `Columns`
@@ -1739,14 +1896,23 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `tooltip` v = `Add a column - or click a field of the table on the tab Fields`
             )->a( n = `press`   v = client->_event( `COLUMN_ADD` ) ).
 
-    " seven columns are wider than the pane: the table has the width it
-    " needs, and the pane scrolls to the right
-    table = parent->ele( `ScrollContainer`
-        )->a( n = `horizontal` v = `true`
-        )->a( n = `vertical`   v = `false`
-        )->ele( `Table`
-            )->a( n = `items` v = client->_bind( mt_column )
-            )->a( n = `width` v = `44rem` ).
+    " what every column has, in the width of the pane; the barcode of a
+    " column, which few have, is a dialog behind its button
+    table = parent->ele( `Table`
+        )->a( n = `items` v = client->_bind( mt_column ) ).
+
+    " a column is dragged to its place
+    table->ele( `dragDropConfig`
+        )->tag( n = `DragDropInfo` ns = `dnd`
+            )->a( n = `sourceAggregation` v = `items`
+            )->a( n = `targetAggregation` v = `items`
+            )->a( n = `dropPosition`      v = `Between`
+            )->a( n = `drop`              v = client->_event(
+                                                val   = `COLUMN_MOVE`
+                                                t_arg = VALUE #(
+                                                    ( `$event.getParameter('draggedControl').getBindingContext().getPath().split('/').pop()` )
+                                                    ( `$event.getParameter('droppedControl').getBindingContext().getPath().split('/').pop()` )
+                                                    ( `$event.getParameter('dropPosition')` ) ) ) ).
 
     table->ele( `columns`
         )->ele( `Column`
@@ -1758,28 +1924,18 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                 )->a( n = `text` v = `Title`
         )->end(
         )->ele( `Column`
-            )->a( n = `width` v = `5rem`
+            )->a( n = `width` v = `3.75rem`
             )->tag( `Text`
-                )->a( n = `text` v = `mm`
+                )->a( n = `text`    v = `mm`
+                )->a( n = `tooltip` v = `The width - 0 shares what the others leave`
         )->end(
         )->ele( `Column`
-            )->a( n = `width` v = `4.5rem`
+            )->a( n = `width` v = `3.75rem`
             )->tag( `Text`
                 )->a( n = `text` v = `Align`
         )->end(
         )->ele( `Column`
-            )->a( n = `width` v = `7.5rem`
-            )->tag( `Text`
-                )->a( n = `text` v = `Barcode`
-        )->end(
-        )->ele( `Column`
-            )->a( n = `width` v = `5rem`
-            )->tag( `Text`
-                )->a( n = `text`    v = `Bar mm`
-                )->a( n = `tooltip` v = `The height of the bars; of a QR or Data Matrix code its side`
-        )->end(
-        )->ele( `Column`
-            )->a( n = `width` v = `3rem` ).
+            )->a( n = `width` v = `5rem` ).
 
     cells = table->ele( `items`
         )->ele( `ColumnListItem`
@@ -1810,39 +1966,21 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `key`  v = `R`
             )->a( n = `text` v = `R` ).
 
-    " a column of barcodes: the value of every row as its symbol
-    cells->ele( `Select`
-        )->a( n = `selectedKey` v = `{SYMBOLOGY}`
-        )->a( n = `change`      v = client->_event( `APPLY` )
-
-        )->tag( n = `Item` ns = `core`
-            )->a( n = `key`  v = ``
-            )->a( n = `text` v = `Text`
-        )->tag( n = `Item` ns = `core`
-            )->a( n = `key`  v = zabaputil_cl_util_pdf_barcode=>cs_type-code128
-            )->a( n = `text` v = `Code 128`
-        )->tag( n = `Item` ns = `core`
-            )->a( n = `key`  v = zabaputil_cl_util_pdf_barcode=>cs_type-ean13
-            )->a( n = `text` v = `EAN-13`
-        )->tag( n = `Item` ns = `core`
-            )->a( n = `key`  v = zabaputil_cl_util_pdf_barcode=>cs_type-qr
-            )->a( n = `text` v = `QR`
-        )->tag( n = `Item` ns = `core`
-            )->a( n = `key`  v = zabaputil_cl_util_pdf_barcode=>cs_type-datamatrix
-            )->a( n = `text` v = `Data Matrix` ).
-
-    cells->tag( `Input`
-        )->a( n = `value`  v = `{HEIGHT}`
-        )->a( n = `type`   v = `Number`
-        )->a( n = `change` v = client->_event( `APPLY` ) ).
-
-    cells->tag( `Button`
-        )->a( n = `icon`    v = `sap-icon://delete`
-        )->a( n = `type`    v = `Transparent`
-        )->a( n = `tooltip` v = `Delete the column`
-        )->a( n = `press`   v = client->_event(
-                                  val = `COLUMN_DELETE`
-                                  arg = `$event.getSource().getBindingContext().getPath().split('/').pop()` ) ).
+    " the values of a column as barcodes, and the column itself
+    lv_row = `$event.getSource().getBindingContext().getPath().split('/').pop()`.
+    cells->ele( `HBox`
+        )->tag( `Button`
+            )->a( n = `icon`    v = `sap-icon://bar-code`
+            )->a( n = `type`    v = `{= ${SYMBOLOGY} ? 'Emphasized' : 'Transparent' }`
+            )->a( n = `tooltip` v = `Print the values of the column as barcodes`
+            )->a( n = `press`   v = client->_event( val = `COLUMN_MORE`
+                                                    arg = lv_row )
+        )->tag( `Button`
+            )->a( n = `icon`    v = `sap-icon://delete`
+            )->a( n = `type`    v = `Transparent`
+            )->a( n = `tooltip` v = `Delete the column`
+            )->a( n = `press`   v = client->_event( val = `COLUMN_DELETE`
+                                                    arg = lv_row ) ).
 
   ENDMETHOD.
 
@@ -2177,6 +2315,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                         )->a( n = `tooltip` v = `For a release before 7.40: no NEW, no VALUE, no inline declarations`
                         )->a( n = `press`   v = client->_event( `CALL_COPY_CLASSIC` )
                     )->tag( `Button`
+                        )->a( n = `text`    v = `Download`
+                        )->a( n = `icon`    v = `sap-icon://download`
+                        )->a( n = `tooltip` v = `The class as a file - Import reads it again`
+                        )->a( n = `press`   v = client->_event( `CODE_DOWNLOAD` )
+                    )->tag( `Button`
                         )->a( n = `text`  v = `Close`
                         )->a( n = `press` v = client->follow_up_action( z2ui5_if_client=>cs_event-popup_close ) ).
 
@@ -2189,8 +2332,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
     popup = z2ui5_cl_ui5_view_builder=>factory(
         )->ele( n = `FragmentDefinition` ns = `core`
-            )->a( n = `xmlns`      v = `sap.m`
-            )->a( n = `xmlns:core` v = `sap.ui.core`
+            )->a( n = `xmlns`       v = `sap.m`
+            )->a( n = `xmlns:core`  v = `sap.ui.core`
+            )->a( n = `xmlns:z2ui5` v = `z2ui5.cc`
 
             )->ele( `Dialog`
                 )->a( n = `afterClose`   v = client->_event( `POPUP_CLOSED` )
@@ -2203,6 +2347,14 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                     )->a( n = `rows`        v = `22`
                     )->a( n = `width`       v = `100%`
                     )->a( n = `wrapping`    v = `Off`
+                )->tag( n = `FileUploader` ns = `z2ui5`
+                    )->a( n = `value`             v = client->_bind( mv_upload )
+                    )->a( n = `path`              v = client->_bind( mv_upload_name )
+                    )->a( n = `buttonText`        v = `Or a file`
+                    )->a( n = `tooltip`           v = `The file Export has downloaded, or any source of a class`
+                    )->a( n = `fileType`          v = `abap,txt`
+                    )->a( n = `checkDirectUpload` v = `true`
+                    )->a( n = `upload`            v = client->_event( `PASTE_FILE` )
 
                 )->ele( `beginButton`
                     )->tag( `Button`
@@ -2227,6 +2379,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " what the user drew and typed is in the bound attributes: take it over
     " first, whatever the event is. The canvas before the properties - it may
     " have removed the element they belong to
+    mv_refreshed = abap_false.
     lv_drawn = design_store( ).
     edit_store( ).
 
@@ -2247,7 +2400,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           OR `FONT_UPLOAD` OR `BACKGROUND_UPLOAD` OR `BACKGROUND_FIRST_UPLOAD` OR `FONT_CLEAR` OR `BACKGROUND_CLEAR`
           OR `DELETE` OR `UP` OR `DOWN` OR `COLUMN_ADD` OR `COLUMN_DELETE` OR `FIELD` OR `APPLY` OR `DESIGN`
           OR `MODEL` OR `DUPLICATE` OR `DUPLICATE_KEY` OR `MOVE` OR `COLOR_SET` OR `FIELD_INSERT` OR `DECLARE`
-          OR `COPY` OR `PASTE_ELEMENTS` OR `MULTI_DELETE` OR `MULTI_DUPLICATE` OR `CANVAS_SELECT`.
+          OR `COPY` OR `PASTE_ELEMENTS` OR `MULTI_DELETE` OR `MULTI_DUPLICATE` OR `CANVAS_SELECT`
+          OR `HIDE` OR `COLUMN_MOVE` OR `COLUMN_OK` OR `SAMPLE_APPLY` OR `SAMPLE_RESET`.
         on_event_element( ).
         refresh( ).
         " the strip above the code is drawn with the view: a new message
@@ -2259,6 +2413,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         on_event_form( ).
     ENDCASE.
 
+    " what was typed and came with an event that draws nothing anew - a
+    " tab, a dialog - is in the form all the same: the list and the printout
+    " follow it
+    IF mv_refreshed = abap_false AND undo_form( ) <> ms_undo_now-form.
+      refresh( ).
+    ENDIF.
+
     " a step of the history, when the form is another one now
     undo_commit( ).
     shortcuts( ).
@@ -2268,7 +2429,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     IF event <> `DRAFT` AND event <> `TAB` AND event <> `VIEW` AND event <> `CODE_COPY` AND event <> `CALL_COPY`
         AND event <> `CALL_COPY_CLASSIC` AND event <> `DOWNLOAD` AND event <> `PASTE` AND event <> `PANE`
         AND event <> `COLOR_PICK` AND event <> `POPUP_CLOSED` AND event <> `SAMPLES` AND event <> `SAMPLE_PICK`
-        AND event <> `MULTI` AND event <> `COPY` AND event <> `CANVAS_SELECT`.
+        AND event <> `MULTI` AND event <> `COPY` AND event <> `CANVAS_SELECT` AND event <> `CHECK`
+        AND event <> `CHECK_GO` AND event <> `SAMPLE_EDIT` AND event <> `COLUMN_MORE` AND event <> `PANE_FORM`
+        AND event <> `CODE_DOWNLOAD` AND event <> `SAMPLE_APPLY` AND event <> `SAMPLE_RESET`.
       draft_store( ).
     ENDIF.
 
@@ -2292,11 +2455,25 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
       WHEN `CANVAS_SELECT`.
         " a click on the canvas: the position of the row, counted from 0.
-        " The rows the canvas had are the elements by now, in their order
+        " The rows the canvas had are the elements by now, in their order -
+        " all but the hidden ones, which it was not given
         lv_index = client->get_event_arg( ).
-        IF lv_index >= 0 AND lv_index < lines( mt_element ).
-          mv_selected = lv_index + 1.
-          pane_set( `ELEMENT` ).
+        lv_target = -1.
+        LOOP AT mt_element ASSIGNING <element> WHERE hidden = abap_false.
+          lv_target = lv_target + 1.
+          IF lv_target = lv_index.
+            mv_selected = sy-tabix.
+            pane_set( `ELEMENT` ).
+            EXIT.
+          ENDIF.
+        ENDLOOP.
+
+      WHEN `HIDE`.
+        " the eye of a row: the element stays in the form and is not printed
+        lv_index = element_of( client->get_event_arg( ) ).
+        IF lv_index >= 1 AND lv_index <= lines( mt_element ).
+          READ TABLE mt_element INDEX lv_index ASSIGNING <element>.
+          <element>-hidden = xsdbool( <element>-hidden = abap_false ).
         ENDIF.
 
       WHEN `ADD_TEXT`.
@@ -2384,11 +2561,37 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         lv_index = lv_index + 1.
         IF mv_selected >= 1 AND mv_selected <= lines( mt_element ) AND lv_index >= 1 AND lv_index <= lines( mt_insert ).
           READ TABLE mt_element INDEX mv_selected ASSIGNING <element>.
-          <element>-text = |{ <element>-text }\{{ mt_insert[ lv_index ]-path }\}|.
+          <element>-text = <element>-text && placeholder(
+                               path  = mt_insert[ lv_index ]-path
+                               plain = xsdbool( <element>-type = zabaputil_cl_util_pdf_form=>cs_type-barcode ) ).
         ENDIF.
 
       WHEN `DECLARE`.
         declare( ).
+
+      WHEN `COLUMN_MOVE`.
+        lv_index = client->get_event_arg( ).
+        lv_target = client->get_event_arg( 2 ).
+        column_drop( from     = lv_index + 1
+                     to       = lv_target + 1
+                     position = client->get_event_arg( 3 ) ).
+
+      WHEN `COLUMN_OK`.
+        " the dialog of a column's barcode: what it holds is taken over already
+        client->popup_destroy( ).
+        mv_popup = abap_false.
+
+      WHEN `SAMPLE_APPLY`.
+        client->popup_destroy( ).
+        mv_popup = abap_false.
+        sample_take( ).
+        mv_print_force = abap_true.
+
+      WHEN `SAMPLE_RESET`.
+        client->popup_destroy( ).
+        mv_popup = abap_false.
+        CLEAR mt_sample_set.
+        mv_print_force = abap_true.
 
       WHEN `MOVE`.
         " a row dragged onto another one: both counted from 0
@@ -2442,6 +2645,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
   METHOD on_event_form.
     DATA ls_new TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA lv_row TYPE i.
+    DATA ls_problem TYPE ty_s_problem.
     DATA lv_file TYPE string.
 
     CASE client->get_event( ).
@@ -2489,6 +2693,68 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         mv_popup = abap_false.
         sample_set( mv_sample ).
         view_display( ).
+
+      WHEN `PANE_FORM`.
+        " the row above the list: the header and the footer are the form's
+        pane_set( `FORM` ).
+
+      WHEN `CHECK`.
+        mv_popup = abap_true.
+        popup_check( ).
+
+      WHEN `CHECK_GO`.
+        " a row of the list: to the element it is about, or to where the
+        " class or the form is changed
+        client->popup_destroy( ).
+        mv_popup = abap_false.
+        lv_row = client->get_event_arg( ).
+        lv_row = lv_row + 1.
+        IF lv_row >= 1 AND lv_row <= lines( mt_problem ).
+          READ TABLE mt_problem INDEX lv_row INTO ls_problem.
+          IF ls_problem-element >= 1 AND ls_problem-element <= lines( mt_element ).
+            mv_selected = ls_problem-element.
+            mv_tab = `ELEMENTS`.
+            pane_set( `ELEMENT` ).
+          ELSEIF ls_problem-target = `CLASS`.
+            mv_tab = `CLASS`.
+          ELSE.
+            pane_set( `FORM` ).
+          ENDIF.
+        ENDIF.
+        refresh( ).
+        view_display( ).
+
+      WHEN `SAMPLE_EDIT`.
+        mt_sample = mt_value.
+        mv_popup = abap_true.
+        popup_sample( ).
+
+      WHEN `COLUMN_MORE`.
+        lv_row = client->get_event_arg( ).
+        popup_column( lv_row + 1 ).
+
+      WHEN `CODE_DOWNLOAD`.
+        " the class as a file, to keep and to import again
+        lv_file = to_lower( zabaputil_cl_util_pdf_source=>class_name( mv_code ) ).
+        IF lv_file IS INITIAL.
+          lv_file = `form`.
+        ENDIF.
+        client->follow_up_action(
+            val   = z2ui5_if_client=>cs_event-download_b64_file
+            t_arg = VALUE string_table(
+                ( `data:text/plain;base64,` && zabaputil_cl_util_pdf_context=>conv_encode_x_base64(
+                                                   zabaputil_cl_util_pdf_context=>conv_get_xstring_by_string( mv_code ) ) )
+                ( |{ lv_file }.clas.abap| ) ) ).
+
+      WHEN `PASTE_FILE`.
+        " a file picked in the Import dialog: its text is what was pasted
+        IF mv_upload IS NOT INITIAL.
+          mv_paste = zabaputil_cl_util_pdf_context=>conv_get_string_by_xstring(
+                         zabaputil_cl_util_pdf_context=>conv_decode_x_base64( substring_after( val = mv_upload
+                                                                                               sub = `base64,` ) ) ).
+          CLEAR mv_upload.
+          form_paste( ).
+        ENDIF.
 
       WHEN `PANE`.
         " the other content of the middle pane; both are in the view
@@ -2550,7 +2816,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         " a form that has never printed has no file yet: print it now, and
         " hand over nothing when it still does not
         IF mv_pdf IS INITIAL.
-          preview( zabaputil_cl_util_pdf_source=>sample_data( mv_definition ) ).
+          preview( sample( ) ).
         ENDIF.
         IF mv_pdf IS INITIAL.
           client->message_box_display( text = `The form does not print, so there is no PDF to download yet.`
@@ -2572,6 +2838,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     DATA ls_row TYPE ty_s_row.
     DATA lt_old LIKE mt_list.
+    DATA lv_footer TYPE string.
     DATA lr_data TYPE REF TO data.
     FIELD-SYMBOLS <sample> TYPE data.
     FIELD-SYMBOLS <element> LIKE LINE OF mt_element.
@@ -2605,7 +2872,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                                 |the first page: a PDF of { xstrlen( ms_form_rest-background_first ) } bytes|.
     ENDIF.
 
-    lr_data = zabaputil_cl_util_pdf_source=>sample_data( mv_definition ).
+    mv_refreshed = abap_true.
+    lr_data = sample( ).
     field_list( lr_data ).
 
     " without a class nothing is declared, and there is nothing to say
@@ -2695,6 +2963,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                                          sep   = `, ` ).
       ENDIF.
       ls_row-indent = xsdbool( <element>-block IS NOT INITIAL ).
+      ls_row-eye = `sap-icon://show`.
+      ls_row-eye_tip = `Hide: keep the element, but do not print it`.
+      IF <element>-hidden = abap_true.
+        ls_row-eye = `sap-icon://hide`.
+        ls_row-eye_tip = `Hidden: not printed - click to show it again`.
+        ls_row-info = |{ ls_row-info } (hidden)|.
+      ENDIF.
       IF mv_multi = abap_true AND lines( lt_old ) = lines( mt_element ).
         ls_row-mark = lt_old[ lv_index ]-mark.
       ENDIF.
@@ -2722,7 +2997,27 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     edit_load( ).
     design_load( ).
-    preview( lr_data ).
+    problems( ).
+
+    " the header and the footer, as the row above the list says them
+    mv_head_info = |{ ms_head-header }{ ms_head-header_left }{ ms_head-header_center }{ ms_head-header_right }|.
+    IF mv_head_info IS INITIAL.
+      mv_head_info = `no header`.
+    ENDIF.
+    lv_footer = |{ ms_head-footer }{ ms_head-footer_left }{ ms_head-footer_center }{ ms_head-footer_right }|.
+    IF lv_footer IS INITIAL.
+      lv_footer = `no footer`.
+    ENDIF.
+    mv_head_info = |{ mv_head_info } / { lv_footer }|.
+
+    " a printout is work: it is made when there is another form to print,
+    " another class or other values - not for a selection or a tab
+    IF mv_print_force = abap_true OR mv_pdf IS INITIAL OR mv_definition <> mv_printed_def
+        OR undo_form( ) <> ms_undo_now-form.
+      preview( lr_data ).
+      mv_printed_def = mv_definition.
+      mv_print_force = abap_false.
+    ENDIF.
 
   ENDMETHOD.
 
@@ -2826,11 +3121,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           RETURN.
         ENDIF.
         " with the format it is printed in, for the user who prints
-        IF mv_field_format IS INITIAL OR lv_type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
-          <element>-text = |{ <element>-text }\{{ ls_field-path }\}|.
-        ELSE.
-          <element>-text = |{ <element>-text }\{{ ls_field-path }:{ mv_field_format }\}|.
-        ENDIF.
+        <element>-text = <element>-text && placeholder(
+                             path  = ls_field-path
+                             plain = xsdbool( lv_type = zabaputil_cl_util_pdf_form=>cs_type-barcode ) ).
 
       WHEN zabaputil_cl_util_pdf_form=>cs_field_kind-table.
         " the rows of a selected REPEAT element
@@ -2991,8 +3284,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA lv_mime TYPE string.
 
     CLEAR mt_design.
+    mv_canvas_row = -1.
     IF ms_head-absolute = abap_true.
-      LOOP AT mt_element ASSIGNING <element>.
+      " what is hidden is not on the canvas: it is not given it, and
+      " design_store keeps it
+      LOOP AT mt_element ASSIGNING <element> WHERE hidden = abap_false.
         CLEAR ls_row.
         " the row of the element: how it is found again when it comes back
         ls_row-id = |{ sy-tabix }|.
@@ -3034,6 +3330,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           ls_row-image = |data:{ lv_mime };base64,{ zabaputil_cl_util_pdf_context=>conv_encode_x_base64( <element>-image ) }|.
         ENDIF.
         INSERT ls_row INTO TABLE mt_design.
+        " the canvas shows the selected element as the list does
+        IF ls_row-id = |{ mv_selected }|.
+          mv_canvas_row = lines( mt_design ) - 1.
+        ENDIF.
       ENDLOOP.
     ENDIF.
     mt_design_sent = mt_design.
@@ -3046,6 +3346,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA ls_element  TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
     DATA lv_index    TYPE i.
     DATA lv_selected TYPE i.
+    DATA lt_from     TYPE ty_t_index.
+    DATA lv_from     TYPE i.
+    DATA lv_at       TYPE i.
+    DATA lv_id       TYPE string.
     FIELD-SYMBOLS <row> LIKE LINE OF mt_design.
 
     " the rows are the canvas's while it is on screen, and they are news
@@ -3067,6 +3371,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         IF lv_index = mv_selected.
           lv_selected = lines( lt_element ) + 1.
         ENDIF.
+      ELSE.
+        lv_index = 0.
       ENDIF.
       ls_element-type = <row>-type.
       ls_element-name = <row>-name.
@@ -3096,6 +3402,31 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                                                 sub = `;base64,` ) ).
       ENDIF.
       INSERT ls_element INTO TABLE lt_element.
+      INSERT lv_index INTO TABLE lt_from.
+    ENDLOOP.
+
+    " a hidden element was not on the canvas, so no row of it is missing:
+    " it stays, before the first element that stood behind it
+    LOOP AT mt_element INTO ls_element WHERE hidden = abap_true.
+      lv_index = sy-tabix.
+      lv_id = |{ lv_index }|.
+      IF line_exists( mt_design_sent[ id = lv_id ] ).
+        CONTINUE.
+      ENDIF.
+      lv_at = lines( lt_element ) + 1.
+      LOOP AT lt_from INTO lv_from.
+        IF lv_from > lv_index.
+          lv_at = sy-tabix.
+          EXIT.
+        ENDIF.
+      ENDLOOP.
+      INSERT ls_element INTO lt_element INDEX lv_at.
+      INSERT lv_index INTO lt_from INDEX lv_at.
+      IF lv_index = mv_selected.
+        lv_selected = lv_at.
+      ELSEIF lv_selected >= lv_at.
+        lv_selected = lv_selected + 1.
+      ENDIF.
     ENDLOOP.
 
     " the properties on screen stay as they are: what was typed into them
@@ -3143,6 +3474,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD edit_load.
+    FIELD-SYMBOLS <field> LIKE LINE OF mt_field.
+    FIELD-SYMBOLS <block> LIKE LINE OF mt_element.
     FIELD-SYMBOLS <element> TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
     DATA lo_image TYPE REF TO zabaputil_cl_util_pdf_image.
     DATA lx_image TYPE REF TO zabaputil_cx_util_pdf_error.
@@ -3158,6 +3491,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     CLEAR ms_edit_sent.
     CLEAR mt_column_sent.
     CLEAR mt_insert.
+    CLEAR mt_choice_cond.
+    CLEAR mt_choice_block.
     IF mv_selected < 1 OR mv_selected > lines( mt_element ).
       ms_show-empty = abap_true.
       RETURN.
@@ -3318,6 +3653,18 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       ms_show-insert = xsdbool( mt_insert IS NOT INITIAL ).
     ENDIF.
     ms_show-declare = xsdbool( declare_names( ) IS NOT INITIAL ).
+    ms_show-ref = xsdbool( ms_show-text = abap_true AND ms_show-insert = abap_true
+                           AND ( mv_field_format = `amount` OR mv_field_format = `quantity` ) ).
+
+    " what a condition can name - a value that is filled, a table that has
+    " rows - and the blocks an element can be one of
+    LOOP AT mt_field ASSIGNING <field>
+         WHERE kind = zabaputil_cl_util_pdf_form=>cs_field_kind-value OR kind = zabaputil_cl_util_pdf_form=>cs_field_kind-table.
+      INSERT <field> INTO TABLE mt_choice_cond.
+    ENDLOOP.
+    LOOP AT mt_element ASSIGNING <block> WHERE type = zabaputil_cl_util_pdf_form=>cs_type-repeat AND name IS NOT INITIAL.
+      INSERT VALUE #( path = <block>-name ) INTO TABLE mt_choice_block.
+    ENDLOOP.
 
     " the groups that have something to show
     ms_show-look = xsdbool( ms_show-color = abap_true OR ms_show-font = abap_true OR ms_show-fill = abap_true
@@ -3490,13 +3837,26 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     DATA lv_target TYPE i.
     DATA ls_element LIKE LINE OF mt_element.
+    DATA ls_block LIKE LINE OF mt_element.
+    FIELD-SYMBOLS <element> LIKE LINE OF mt_element.
 
     IF from < 1 OR from > lines( mt_element ) OR to < 1 OR to > lines( mt_element ) OR from = to.
       RETURN.
     ENDIF.
 
-    " where it stands once it is taken out of the list
+    " dropped onto a block: one of its elements from now on, right behind it
     lv_target = to.
+    IF position = `On`.
+      READ TABLE mt_element INDEX to INTO ls_block.
+      READ TABLE mt_element INDEX from ASSIGNING <element>.
+      IF ls_block-type = zabaputil_cl_util_pdf_form=>cs_type-repeat AND ls_block-name IS NOT INITIAL
+          AND <element>-type <> zabaputil_cl_util_pdf_form=>cs_type-repeat
+          AND <element>-type <> zabaputil_cl_util_pdf_form=>cs_type-page_break.
+        <element>-block = ls_block-name.
+      ENDIF.
+      lv_target = to + 1.
+    ENDIF.
+    " where it stands once it is taken out of the list
     IF position = `After`.
       lv_target = to + 1.
     ENDIF.
@@ -3670,6 +4030,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     lv_absolute = ms_head-absolute.
     CLEAR mt_list.
+    mv_print_force = abap_true.
     form_take( ls_step-form ).
     mv_selected = ls_step-selected.
     IF mv_selected < 0 OR mv_selected > lines( mt_element ).
@@ -4038,6 +4399,347 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD sample.
+
+    DATA ls_set LIKE LINE OF mt_sample_set.
+    DATA lt_part TYPE string_table.
+    DATA lv_part TYPE string.
+    DATA lv_found TYPE abap_bool.
+    DATA lr_at TYPE REF TO data.
+    FIELD-SYMBOLS <at> TYPE any.
+    FIELD-SYMBOLS <next> TYPE any.
+
+    result = zabaputil_cl_util_pdf_source=>sample_data( mv_definition ).
+    IF result IS NOT BOUND.
+      RETURN.
+    ENDIF.
+
+    " what the user has set, field by field: ADDRESS-CITY is the component
+    " CITY of the component ADDRESS. A value the field does not take, and a
+    " field the class no longer has, are left out
+    LOOP AT mt_sample_set INTO ls_set.
+      SPLIT ls_set-path AT `-` INTO TABLE lt_part.
+      lr_at = result.
+      lv_found = abap_true.
+      LOOP AT lt_part INTO lv_part.
+        ASSIGN lr_at->* TO <at>.
+        ASSIGN COMPONENT lv_part OF STRUCTURE <at> TO <next>.
+        IF sy-subrc <> 0.
+          lv_found = abap_false.
+          EXIT.
+        ENDIF.
+        GET REFERENCE OF <next> INTO lr_at.
+      ENDLOOP.
+      IF lv_found = abap_true.
+        ASSIGN lr_at->* TO <at>.
+        TRY.
+            <at> = ls_set-value.
+          CATCH cx_sy_conversion_error.
+            CONTINUE.
+        ENDTRY.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD sample_take.
+
+    DATA ls_sample LIKE LINE OF mt_sample.
+    DATA ls_value LIKE LINE OF mt_value.
+    FIELD-SYMBOLS <set> LIKE LINE OF mt_sample_set.
+
+    " only what was typed: a value that is what the printout had stays the
+    " class's own, and follows it when the class changes
+    LOOP AT mt_sample INTO ls_sample.
+      READ TABLE mt_value INTO ls_value WITH KEY path = ls_sample-path.
+      IF sy-subrc <> 0 OR ls_value-value = ls_sample-value.
+        CONTINUE.
+      ENDIF.
+      READ TABLE mt_sample_set ASSIGNING <set> WITH KEY path = ls_sample-path.
+      IF sy-subrc = 0.
+        <set>-value = ls_sample-value.
+      ELSE.
+        INSERT ls_sample INTO TABLE mt_sample_set.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD placeholder.
+
+    result = |\{{ path }\}|.
+    IF plain = abap_true OR mv_field_format IS INITIAL.
+      RETURN.
+    ENDIF.
+    result = |\{{ path }:{ mv_field_format }\}|.
+    " an amount with the field of its currency, a quantity with that of its
+    " unit - without one it is a number in the user's format
+    IF mv_field_format = `amount` OR mv_field_format = `quantity`.
+      IF mv_field_ref IS INITIAL.
+        result = |\{{ path }:number:2\}|.
+        client->message_toast_display( `No field for the currency or the unit is chosen: inserted as a number` ).
+      ELSE.
+        result = |\{{ path }:{ mv_field_format }:{ mv_field_ref }\}|.
+      ENDIF.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD problems.
+
+    DATA ls_check LIKE LINE OF mt_check.
+    DATA ls_unknown LIKE LINE OF mt_unknown.
+    DATA ls_problem TYPE ty_s_problem.
+    FIELD-SYMBOLS <element> LIKE LINE OF mt_element.
+
+    " what keeps the definition from being the class of a form
+    CLEAR mt_problem.
+    LOOP AT mt_check INTO ls_check WHERE type <> `Information`.
+      CLEAR ls_problem.
+      ls_problem-text = ls_check-text.
+      ls_problem-info = `The class`.
+      ls_problem-icon = `sap-icon://source-code`.
+      ls_problem-target = `CLASS`.
+      INSERT ls_problem INTO TABLE mt_problem.
+    ENDLOOP.
+
+    " what the form names and the class does not declare
+    LOOP AT mt_unknown INTO ls_unknown.
+      CLEAR ls_problem.
+      ls_problem-element = ls_unknown-element.
+      ls_problem-target = `FORM`.
+      ls_problem-icon = `sap-icon://tag`.
+      CASE ls_unknown-part.
+        WHEN zabaputil_cl_util_pdf_form=>cs_part-source.
+          ls_problem-text = COND #( WHEN ls_unknown-name IS INITIAL
+                                    THEN `No table to take the rows from`
+                                    ELSE |{ to_upper( ls_unknown-name ) } is no table of the class| ).
+        WHEN zabaputil_cl_util_pdf_form=>cs_part-column.
+          ls_problem-text = |{ to_upper( ls_unknown-name ) } is no component of the rows|.
+        WHEN zabaputil_cl_util_pdf_form=>cs_part-condition.
+          ls_problem-text = |The condition { to_upper( ls_unknown-name ) } names no field of the class|.
+        WHEN zabaputil_cl_util_pdf_form=>cs_part-block.
+          ls_problem-text = |There is no block { ls_unknown-name }|.
+        WHEN OTHERS.
+          ls_problem-text = |\{{ to_upper( ls_unknown-name ) }\} is no field of the class|.
+      ENDCASE.
+      ls_problem-info = ls_unknown-label.
+      IF ls_unknown-element = 0.
+        ls_problem-info = `Header or footer`.
+      ELSEIF ls_problem-info IS INITIAL.
+        ls_problem-info = |Element { ls_unknown-element }|.
+      ENDIF.
+      INSERT ls_problem INTO TABLE mt_problem.
+    ENDLOOP.
+
+    " what is not printed for now is easily forgotten
+    LOOP AT mt_element ASSIGNING <element> WHERE hidden = abap_true.
+      CLEAR ls_problem.
+      ls_problem-element = sy-tabix.
+      ls_problem-text = `Hidden: the form has it, the printout does not`.
+      ls_problem-info = <element>-name.
+      ls_problem-icon = `sap-icon://hide`.
+      INSERT ls_problem INTO TABLE mt_problem.
+    ENDLOOP.
+
+    mv_problem_text = `Check`.
+    IF mt_problem IS NOT INITIAL.
+      mv_problem_text = |Check ({ lines( mt_problem ) })|.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD popup_check.
+
+    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA dialog TYPE REF TO z2ui5_cl_ui5_view_builder.
+
+    popup = z2ui5_cl_ui5_view_builder=>factory( ).
+    dialog = popup->ele( n = `FragmentDefinition` ns = `core`
+        )->a( n = `xmlns`      v = `sap.m`
+        )->a( n = `xmlns:core` v = `sap.ui.core`
+        )->ele( `Dialog`
+            )->a( n = `afterClose`   v = client->_event( `POPUP_CLOSED` )
+            )->a( n = `title`        v = `Check: what to look at before the form is exported`
+            )->a( n = `contentWidth` v = `40rem` ).
+
+    " a click on a row goes to the element, the class or the form
+    dialog->ele( `List`
+        )->a( n = `items`      v = client->_bind( mt_problem )
+        )->a( n = `noDataText` v = `Nothing to report: the form names only what its class declares`
+        )->ele( `items`
+            )->tag( `StandardListItem`
+                )->a( n = `title`       v = `{TEXT}`
+                )->a( n = `description` v = `{INFO}`
+                )->a( n = `icon`        v = `{ICON}`
+                )->a( n = `wrapping`    v = `true`
+                )->a( n = `type`        v = `Navigation`
+                )->a( n = `press`       v = client->_event(
+                                              val = `CHECK_GO`
+                                              arg = `$event.getSource().getBindingContext().getPath().split('/').pop()` ) ).
+
+    dialog->ele( `endButton`
+        )->tag( `Button`
+            )->a( n = `text`  v = `Close`
+            )->a( n = `press` v = client->follow_up_action( z2ui5_if_client=>cs_event-popup_close ) ).
+
+    client->popup_display( popup->stringify( ) ).
+
+  ENDMETHOD.
+
+  METHOD popup_sample.
+
+    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA dialog TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA table TYPE REF TO z2ui5_cl_ui5_view_builder.
+
+    popup = z2ui5_cl_ui5_view_builder=>factory( ).
+    dialog = popup->ele( n = `FragmentDefinition` ns = `core`
+        )->a( n = `xmlns`      v = `sap.m`
+        )->a( n = `xmlns:core` v = `sap.ui.core`
+        )->ele( `Dialog`
+            )->a( n = `afterClose`    v = client->_event( `POPUP_CLOSED` )
+            )->a( n = `title`         v = `Sample values: what the printout is made with`
+            )->a( n = `contentWidth`  v = `40rem`
+            )->a( n = `contentHeight` v = `30rem` ).
+
+    dialog->tag( `MessageStrip`
+        )->a( n = `text`     v = `A long name, a large amount: type what the form has to cope with. The values are the editor's - a program prints the form with its own. The rows of a table stay as they are.`
+        )->a( n = `type`     v = `Information`
+        )->a( n = `showIcon` v = `true`
+        )->a( n = `class`    v = `sapUiTinyMargin` ).
+
+    table = dialog->ele( `Table`
+        )->a( n = `items`      v = client->_bind( mt_sample )
+        )->a( n = `noDataText` v = `The class declares no value` ).
+    table->ele( `columns`
+        )->ele( `Column`
+            )->tag( `Text`
+                )->a( n = `text` v = `Field`
+        )->end(
+        )->ele( `Column`
+            )->tag( `Text`
+                )->a( n = `text` v = `Value` ).
+    table->ele( `items`
+        )->ele( `ColumnListItem`
+            )->ele( `cells`
+                )->tag( `Text`
+                    )->a( n = `text` v = `{PATH}`
+                )->tag( `Input`
+                    )->a( n = `value` v = `{VALUE}` ).
+
+    dialog->ele( `buttons`
+        )->tag( `Button`
+            )->a( n = `text`  v = `Apply`
+            )->a( n = `type`  v = `Emphasized`
+            )->a( n = `press` v = client->_event( `SAMPLE_APPLY` )
+        )->tag( `Button`
+            )->a( n = `text`    v = `Reset`
+            )->a( n = `tooltip` v = `Back to the values the editor makes for the class`
+            )->a( n = `press`   v = client->_event( `SAMPLE_RESET` )
+        )->tag( `Button`
+            )->a( n = `text`  v = `Cancel`
+            )->a( n = `press` v = client->follow_up_action( z2ui5_if_client=>cs_event-popup_close ) ).
+
+    client->popup_display( popup->stringify( ) ).
+
+  ENDMETHOD.
+
+  METHOD popup_column.
+
+    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA dialog TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA form TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA lv_row TYPE string.
+
+    IF index < 1 OR index > lines( mt_column ).
+      RETURN.
+    ENDIF.
+    mv_column = index.
+    mv_popup = abap_true.
+    " the row of the bound columns the dialog works on
+    lv_row = replace( val  = client->_bind( mt_column )
+                      sub  = `}`
+                      with = |/{ index - 1 }/| ).
+
+    popup = z2ui5_cl_ui5_view_builder=>factory( ).
+    dialog = popup->ele( n = `FragmentDefinition` ns = `core`
+        )->a( n = `xmlns`      v = `sap.m`
+        )->a( n = `xmlns:core` v = `sap.ui.core`
+        )->a( n = `xmlns:f`    v = `sap.ui.layout.form`
+        )->ele( `Dialog`
+            )->a( n = `afterClose`   v = client->_event( `POPUP_CLOSED` )
+            )->a( n = `title`        t = |Column { mt_column[ index ]-name }: its values as barcodes|
+            )->a( n = `contentWidth` v = `26rem` ).
+    form = dialog->ele( n = `SimpleForm` ns = `f`
+        )->a( n = `editable` v = `true`
+        )->a( n = `layout`   v = `ResponsiveGridLayout`
+        )->ele( n = `content` ns = `f` ).
+
+    form->tag( `Label`
+        )->a( n = `text` v = `Printed as` ).
+    form->ele( `Select`
+        )->a( n = `selectedKey` v = |{ lv_row }SYMBOLOGY\}|
+
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = ``
+            )->a( n = `text` v = `Text`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = zabaputil_cl_util_pdf_barcode=>cs_type-code128
+            )->a( n = `text` v = `Code 128`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = zabaputil_cl_util_pdf_barcode=>cs_type-ean13
+            )->a( n = `text` v = `EAN-13`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = zabaputil_cl_util_pdf_barcode=>cs_type-qr
+            )->a( n = `text` v = `QR code`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = zabaputil_cl_util_pdf_barcode=>cs_type-datamatrix
+            )->a( n = `text` v = `Data Matrix` ).
+    form->tag( `Label`
+        )->a( n = `text` v = `Height (mm)`
+        )->tag( `Input`
+            )->a( n = `value`   v = |{ lv_row }HEIGHT\}|
+            )->a( n = `type`    v = `Number`
+            )->a( n = `tooltip` v = `The height of the bars; of a QR or Data Matrix code its side` ).
+
+    dialog->ele( `beginButton`
+        )->tag( `Button`
+            )->a( n = `text`  v = `OK`
+            )->a( n = `type`  v = `Emphasized`
+            )->a( n = `press` v = client->_event( `COLUMN_OK` ) ).
+
+    client->popup_display( popup->stringify( ) ).
+
+  ENDMETHOD.
+
+  METHOD column_drop.
+
+    DATA lv_target TYPE i.
+    FIELD-SYMBOLS <element> TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
+    DATA ls_column TYPE zabaputil_cl_util_pdf_form=>ty_s_column.
+
+    IF mv_selected < 1 OR mv_selected > lines( mt_element ).
+      RETURN.
+    ENDIF.
+    READ TABLE mt_element INDEX mv_selected ASSIGNING <element>.
+    IF from < 1 OR from > lines( <element>-t_column ) OR to < 1 OR to > lines( <element>-t_column ) OR from = to.
+      RETURN.
+    ENDIF.
+
+    lv_target = to.
+    IF position = `After`.
+      lv_target = to + 1.
+    ENDIF.
+    IF from < lv_target.
+      lv_target = lv_target - 1.
+    ENDIF.
+    ls_column = <element>-t_column[ from ].
+    DELETE <element>-t_column INDEX from.
+    INSERT ls_column INTO <element>-t_column INDEX lv_target.
+
+  ENDMETHOD.
+
   METHOD form.
 
     " what is not on screen first, then what is
@@ -4204,7 +4906,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       " out with the sample values, as the preview printed it
       ls_flow = form( ).
       ls_flow-absolute = abap_false.
-      lr_data = zabaputil_cl_util_pdf_source=>sample_data( mv_definition ).
+      lr_data = sample( ).
       TRY.
           IF lr_data IS BOUND.
             ASSIGN lr_data->* TO <data>.

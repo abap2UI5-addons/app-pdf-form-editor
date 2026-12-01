@@ -97,6 +97,10 @@ are the control's type (`ty_s_design` is `z2ui5_cl_cci_pdf_designer=>ty_s_elemen
   `CANVAS_SELECT` with the position of the row, counted from 0): the rows are taken over
   first, as before every event, and they are the elements in their order by then - so the
   position is the element. No draft and no step of the history, and no busy indicator.
+- **The canvas shows the selected element as the list does** (the control's property
+  `selected`, bound to `mv_canvas_row`): the position of its row, which `design_load` knows
+  when it builds the rows, -1 for a hidden one. The control does not select a second time
+  what the user has just clicked there.
 - **The abap2UI5 linter does not see the canvas**: `render( )` is a call into another class,
   which it does not follow. The canvas is checked by the browser smoke of `web/`.
 
@@ -212,6 +216,39 @@ browser and routes the page's requests into it.
   `sap.m.ColorPalette` (`popover_color`, anchored to the id `color_<field>`), and `COLOR_SET`
   writes what `color_hex( )` reads of it - `#RRGGBB`, `#RGB` or `rgb(r, g, b)` - into the
   element.
+- **The eye of a row hides an element** (`HIDE`): `hidden` is an attribute of the form's
+  element, abap-pdf's - not printed, and still in the form and in what `Export` shows. The
+  canvas is not given a hidden element (`design_load`), and `design_store`, which takes a
+  missing row for a removed element, keeps the hidden ones the canvas never had, before the
+  element that stood behind them. A row of the canvas is therefore not the element of the
+  same position: `CANVAS_SELECT` counts the elements that are not hidden.
+- **A printout is made when there is something new to print**: `refresh` prints when the
+  form differs from that of the last roundtrip (`ms_undo_now`), when the definition is
+  another one, when nothing was printed yet or when `mv_print_force` says so (a step of the
+  history, other sample values) - not for a selection, a tab or a dialog. The iframe of the
+  preview then stays the node it is, and the viewer keeps its page and its zoom. What was
+  typed and comes with an event that draws nothing anew is in the form all the same:
+  `on_event` calls `refresh` for it before it ends (`mv_refreshed`).
+- **The data of the preview is `sample( )`**, never `sample_data` directly: the values the
+  editor makes for the definition, and over them what the user set in the dialog
+  `Sample values` (`mt_sample_set`, by path; of the session, no part of the form or the
+  draft). The rows of a table are not offered.
+- **A field is inserted in a format** (`placeholder( )`, for the menu next to a text and for
+  the tab Fields): `mv_field_format`, and for an amount or a quantity the field of its
+  currency or unit (`mv_field_ref`).
+- **A condition and a block are picked** (`mt_choice_cond`, `mt_choice_block`, built in
+  `edit_load`) - a `ComboBox`, because `!FIELD` is typed. A row dropped onto a block
+  (`MOVE` with `On`) becomes one of its elements.
+- **The columns of a table fit the pane**: field, title, width and alignment in the row, the
+  barcode of a column in a dialog bound to that row of `mt_column` (`popup_column`), and a
+  column is dragged to its place (`COLUMN_MOVE`).
+- **`Check` lists what to look at** (`problems( )`, `mt_problem`): what keeps the definition
+  from being a class of a form, what the form names that the class does not declare, and
+  what is hidden. A row leads to the element, the class or the form (`CHECK_GO`).
+- **The class is a file too**: `Export` downloads it (`CODE_DOWNLOAD`, `<class>.clas.abap`)
+  and `Import` reads a file as it reads what is pasted (`PASTE_FILE`).
+- **The header and the footer have a row above the list** (`mv_head_info`, `PANE_FORM`): they
+  are properties of the form, and that is where the row leads.
 - **Several rows at once** (`mv_multi`): the list is a `MultiSelect` then, the ticks are the
   rows' `MARK` - bound, so they are in `mt_list` when an event comes and `marked( )` reads
   them before `refresh` builds the list again (it keeps them while the rows are the same
