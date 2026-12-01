@@ -47,7 +47,8 @@ complete one, and the sample of the editor is its form.
    delete them together. A click on the canvas selects the element in the list. Undo and redo
    keep the last twenty steps (Ctrl+Z, Ctrl+Y; Ctrl+D duplicates).
    `Check` lists what the form names that the class does not have, and `Sample values` on
-   the tab `Fields` sets what the printout is made with - a long name, a large amount.
+   the tab `Fields` sets what the printout is made with - a long name, a large amount, sixty
+   rows of a table to see a page break.
 4. **`Export`** shows three sources, each with a copy button - and downloads the class as a
    file, which `Import` reads again: the class to create or replace,
    how a program prints it, and the same for a release before 7.40 (`CREATE OBJECT`, a work

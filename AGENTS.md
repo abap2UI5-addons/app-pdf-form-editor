@@ -229,10 +229,15 @@ browser and routes the page's requests into it.
   preview then stays the node it is, and the viewer keeps its page and its zoom. What was
   typed and comes with an event that draws nothing anew is in the form all the same:
   `on_event` calls `refresh` for it before it ends (`mv_refreshed`).
+  **While the canvas is on screen nothing is printed at all**: a drag needs no file. The
+  printout is then older than the form (`mv_stale`) and is made when the switch goes to
+  `Printout` or the file is downloaded - a form that does not print says so only then.
 - **The data of the preview is `sample( )`**, never `sample_data` directly: the values the
   editor makes for the definition, and over them what the user set in the dialog
   `Sample values` (`mt_sample_set`, by path; of the session, no part of the form or the
-  draft). The rows of a table are not offered.
+  draft). Of a table the value is the number of its rows: the rows the class is filled
+  with, again and again, up to `c_sample_rows` - what shows a page break. The dialog
+  compares with what it was opened with (`mt_sample_base`).
 - **A field is inserted in a format** (`placeholder( )`, for the menu next to a text and for
   the tab Fields): `mv_field_format`, and for an amount or a quantity the field of its
   currency or unit (`mv_field_ref`).
@@ -245,6 +250,15 @@ browser and routes the page's requests into it.
 - **`Check` lists what to look at** (`problems( )`, `mt_problem`): what keeps the definition
   from being a class of a form, what the form names that the class does not declare, and
   what is hidden. A row leads to the element, the class or the form (`CHECK_GO`).
+  It also lists what stands outside the page - of the elements that have a place.
+- **A form with changes is asked for before it is replaced** (`popup_confirm`, `CONFIRM_OK`):
+  by `New`, which Undo takes back, and by a sample, which it does not. Changes are steps of
+  the history; a form nobody touched is replaced without a word.
+- **The look of one element for many** (`MULTI_LOOK`, `look_copy`): font, size, colour and -
+  between texts - alignment of the selected element for every ticked one that has them.
+- **A group of the properties is `view_group( )`**: a panel with its title and a button
+  that says what the group is for (`popover_help`, anchored to `help_<group>`).
+- **The palette offers the colours of the form first** (`colors_used`), once there are two.
 - **The class is a file too**: `Export` downloads it (`CODE_DOWNLOAD`, `<class>.clas.abap`)
   and `Import` reads a file as it reads what is pasted (`PASTE_FILE`).
 - **The header and the footer have a row above the list** (`mv_head_info`, `PANE_FORM`): they

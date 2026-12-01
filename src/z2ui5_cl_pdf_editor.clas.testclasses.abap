@@ -102,6 +102,11 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS columns_in_the_pane       FOR TESTING RAISING cx_static_check.
     METHODS check_lists_what_is_wrong FOR TESTING RAISING cx_static_check.
     METHODS class_as_a_file           FOR TESTING RAISING cx_static_check.
+    METHODS rows_of_a_sample_table    FOR TESTING RAISING cx_static_check.
+    METHODS changed_form_is_asked_for FOR TESTING RAISING cx_static_check.
+    METHODS look_for_the_ticked       FOR TESTING RAISING cx_static_check.
+    METHODS outside_the_page          FOR TESTING RAISING cx_static_check.
+    METHODS help_and_used_colours     FOR TESTING RAISING cx_static_check.
 
     "! The position of a field in the list of the data fields, 0 for none
     METHODS field_index
@@ -987,6 +992,162 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MV_TITLE` ) CS `zcl_not_here` ) ).
   ENDMETHOD.
 
+  METHOD rows_of_a_sample_table.
+    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lv_before TYPE string.
+    DATA lv_row TYPE i.
+    lv_before = mo_test->model( `/MV_PREVIEW` ).
+    " the dialog lists the table of the class with the rows it has
+    mo_test->event( `SAMPLE_EDIT` ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    lv_row = line_index( lo_app->mt_sample[ path = `T_ITEMS` ] ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_row > 0 ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `3` act = lo_app->mt_sample[ lv_row ]-value ).
+
+    " sixty rows are more than a page: the printout is a longer one
+    mo_test->set_model( path = |/MT_SAMPLE/{ lv_row - 1 }/VALUE|
+                        val  = `60` ).
+    mo_test->event( `SAMPLE_APPLY` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( strlen( mo_test->model( `/MV_PREVIEW` ) ) > strlen( lv_before ) + 2000 ) ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+    mo_test->event( `SAMPLE_EDIT` ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `60` act = lo_app->mt_sample[ lv_row ]-value ).
+    " and none at all is a table without rows
+    mo_test->set_model( path = |/MT_SAMPLE/{ lv_row - 1 }/VALUE|
+                        val  = `0` ).
+    mo_test->event( `SAMPLE_APPLY` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( strlen( mo_test->model( `/MV_PREVIEW` ) ) < strlen( lv_before ) ) ).
+    mo_test->event( `SAMPLE_EDIT` ).
+    mo_test->event( `SAMPLE_RESET` ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_before act = mo_test->model( `/MV_PREVIEW` ) ).
+  ENDMETHOD.
+
+  METHOD changed_form_is_asked_for.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    " a form with changes is not replaced without a word
+    mo_test->event( `ADD_TEXT` ).
+    ls_form = form( ).
+    mo_test->event( `NEW` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `CONFIRM_OK` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_form-t_element act = form( )-t_element ).
+    mo_test->event( `CONFIRM_OK` ).
+    cl_abap_unit_assert=>assert_initial( form( )-t_element ).
+
+    " nor by a sample - and a form without changes is
+    mo_test->event( `UNDO` ).
+    mo_test->event( `SAMPLES` ).
+    mo_test->event( val   = `SAMPLE_PICK`
+                    t_arg = VALUE string_table( ( `2` ) ) ).
+    mo_test->event( `SAMPLE_OPEN` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `CONFIRM_OK` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_form-t_element act = form( )-t_element ).
+    mo_test->event( `CONFIRM_OK` ).
+    cl_abap_unit_assert=>assert_false( xsdbool( ls_form-t_element = form( )-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_UNDO` ) ).
+    ls_form = form( ).
+    mo_test->event( `NEW` ).
+    cl_abap_unit_assert=>assert_initial( form( )-t_element ).
+  ENDMETHOD.
+
+  METHOD look_for_the_ticked.
+    DATA lv_first TYPE i.
+    DATA lv_other TYPE i.
+    DATA lv_table TYPE i.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    FIELD-SYMBOLS <element> LIKE LINE OF ls_form-t_element.
+    " two texts and the table
+    ls_form = form( ).
+    LOOP AT ls_form-t_element ASSIGNING <element> WHERE type = zabaputil_cl_util_pdf_form=>cs_type-text.
+      IF lv_first = 0.
+        lv_first = sy-tabix.
+      ELSEIF lv_other = 0.
+        lv_other = sy-tabix.
+      ENDIF.
+    ENDLOOP.
+    lv_table = first_of( zabaputil_cl_util_pdf_form=>cs_type-table ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( |{ lv_first - 1 }| ) ) ).
+    mo_test->set_model( path = `/MS_EDIT/COLOR`
+                        val  = `CC0000` ).
+    mo_test->set_model( path = `/MS_EDIT/SIZE`
+                        val  = 14 ).
+    mo_test->set_model( path = `/MS_EDIT/ALIGN`
+                        val  = `R` ).
+    mo_test->set_model( path = `/MS_EDIT/BOLD`
+                        val  = abap_true ).
+    mo_test->event( `APPLY` ).
+
+    " the look of the selected element for the ticked ones
+    mo_test->set_model( path = `/MV_MULTI`
+                        val  = abap_true ).
+    mo_test->event( `MULTI` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `MULTI_LOOK` ) ).
+    mo_test->set_model( path = |/MT_LIST/{ lv_other - 1 }/MARK|
+                        val  = abap_true ).
+    mo_test->set_model( path = |/MT_LIST/{ lv_table - 1 }/MARK|
+                        val  = abap_true ).
+    mo_test->event( `MULTI_LOOK` ).
+    cl_abap_unit_assert=>assert_equals( exp = `CC0000` act = element( lv_other )-color ).
+    cl_abap_unit_assert=>assert_equals( exp = element( lv_first )-font act = element( lv_other )-font ).
+    cl_abap_unit_assert=>assert_equals( exp = 14 act = element( lv_other )-size ).
+    cl_abap_unit_assert=>assert_equals( exp = `R` act = element( lv_other )-align ).
+    " a table takes the font and the colour, not the alignment of a text
+    cl_abap_unit_assert=>assert_equals( exp = `CC0000` act = element( lv_table )-color ).
+    cl_abap_unit_assert=>assert_equals( exp = 14 act = element( lv_table )-size ).
+    cl_abap_unit_assert=>assert_differs( exp = `R` act = element( lv_table )-align ).
+    " what it says stays its own
+    cl_abap_unit_assert=>assert_equals( exp = ls_form-t_element[ lv_other ]-text act = element( lv_other )-text ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+  ENDMETHOD.
+
+  METHOD outside_the_page.
+    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    " a box is always at its place: beyond the right edge of an A4 page
+    mo_test->event( `ADD_RECT` ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_initial( lo_app->mt_problem ).
+    mo_test->set_model( path = `/MS_EDIT/X`
+                        val  = 180 ).
+    mo_test->event( `APPLY` ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( lo_app->mt_problem ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_app->mt_problem[ 1 ]-text CS `outside the page` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Check (1)` act = mo_test->model( `/MV_PROBLEM_TEXT` ) ).
+    " on a page that is wide enough it is no finding
+    mo_test->set_model( path = `/MS_HEAD/ORIENTATION`
+                        val  = `L` ).
+    mo_test->event( `APPLY` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Check` act = mo_test->model( `/MV_PROBLEM_TEXT` ) ).
+  ENDMETHOD.
+
+  METHOD help_and_used_colours.
+    DATA lv_text TYPE i.
+    " every group of the properties says what it is for
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `id="help_place"` ) ).
+    mo_test->event( val   = `HELP`
+                    t_arg = VALUE string_table( ( `PLACE` ) ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popover_xml( ) CS `millimetres` ) ).
+
+    " the palette offers the colours the form has, once there are two
+    lv_text = first_of( zabaputil_cl_util_pdf_form=>cs_type-text ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( |{ lv_text - 1 }| ) ) ).
+    mo_test->event( val   = `COLOR_SET`
+                    t_arg = VALUE string_table( ( `COLOR` ) ( `#123456` ) ) ).
+    mo_test->event( val   = `COLOR_PICK`
+                    t_arg = VALUE string_table( ( `COLOR` ) ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popover_xml( ) CS `In this form` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popover_xml( ) CS `#123456` ) ).
+    " a new form has none to offer
+    mo_test->event( `NEW` ).
+    mo_test->event( `CONFIRM_OK` ).
+    mo_test->event( `ADD_TEXT` ).
+    mo_test->event( val   = `COLOR_PICK`
+                    t_arg = VALUE string_table( ( `COLOR` ) ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( mo_test->popover_xml( ) CS `In this form` ) ).
+  ENDMETHOD.
+
   METHOD nothing_selected.
     " a form without an element says what to do, and has nothing to move
     mo_test->event( `NEW` ).
@@ -1560,7 +1721,24 @@ CLASS ltcl_editor IMPLEMENTATION.
     " everything the canvas does not draw is still there
     cl_abap_unit_assert=>assert_equals( exp = `Helvetica` act = ls_form-t_element[ 8 ]-font ).
     cl_abap_unit_assert=>assert_equals( exp = 5 act = lines( ls_form-t_element[ 6 ]-t_column ) ).
-    " and the printout is another one
+    " a drag needs no file: the printout is made when somebody looks at it
+    cl_abap_unit_assert=>assert_equals( exp = lv_before
+                                        act = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_preview ).
+    mo_test->set_model( path = `/MV_VIEW`
+                        val  = `PDF` ).
+    mo_test->event( `VIEW` ).
+    cl_abap_unit_assert=>assert_differs( exp = lv_before
+                                         act = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_preview ).
+    " or downloads it: the file is the form as it is drawn now
+    mo_test->set_model( path = `/MV_VIEW`
+                        val  = `CANVAS` ).
+    mo_test->event( `VIEW` ).
+    lv_before = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_preview.
+    mo_test->set_model( path = `/MT_DESIGN/7/X`
+                        val  = 50 ).
+    mo_test->event( `DESIGN` ).
+    mo_test->event( `DOWNLOAD` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->response( ) CS `DOWNLOAD_B64_FILE` ) ).
     cl_abap_unit_assert=>assert_differs( exp = lv_before
                                          act = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_preview ).
   ENDMETHOD.
