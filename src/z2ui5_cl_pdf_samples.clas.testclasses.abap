@@ -11,6 +11,7 @@ CLASS ltcl_samples DEFINITION FINAL
     METHODS every_sample_is_a_class FOR TESTING.
     METHODS every_form_fits_its_class FOR TESTING.
     METHODS every_sample_prints     FOR TESTING.
+    METHODS every_page_keeps_clear  FOR TESTING.
     METHODS unknown_is_the_first    FOR TESTING.
 
 ENDCLASS.
@@ -290,6 +291,36 @@ CLASS ltcl_samples IMPLEMENTATION.
           act = zabaputil_cl_util_pdf_form=>parse( zabaputil_cl_util_pdf_form=>stringify( ls_form ) )
           msg = ls_sample-id ).
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD every_page_keeps_clear.
+    " what stands on every page stands in a margin: on the second page the
+    " flow, or a table that goes on, begins at the top margin - a sender
+    " printed there would lie on its first row
+    DATA ls_sample TYPE z2ui5_cl_pdf_samples=>ty_s_sample.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA lv_bottom TYPE p LENGTH 8 DECIMALS 2.
+    DATA lv_found TYPE string.
+    FIELD-SYMBOLS <element> LIKE LINE OF ls_form-t_element.
+    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO ls_sample.
+      ls_form = z2ui5_cl_pdf_samples=>form( ls_sample-id ).
+      " the samples are A4 or smaller: what is below this is in the bottom margin
+      lv_bottom = 297 - ls_form-margin_bottom.
+      IF ls_form-format = `A5`.
+        lv_bottom = 210 - ls_form-margin_bottom.
+      ENDIF.
+      IF ls_form-orientation = `L`.
+        CONTINUE.
+      ENDIF.
+      LOOP AT ls_form-t_element ASSIGNING <element> WHERE every_page = abap_true.
+        IF ( <element>-y + <element>-h > ls_form-margin_top OR <element>-y >= ls_form-margin_top ) AND <element>-y < lv_bottom
+            AND <element>-type <> zabaputil_cl_util_pdf_form=>cs_type-rect.
+          lv_found = |{ lv_found } { ls_sample-id }/{ <element>-name }|.
+        ENDIF.
+      ENDLOOP.
+    ENDLOOP.
+    cl_abap_unit_assert=>assert_initial( act = lv_found
+                                         msg = lv_found ).
   ENDMETHOD.
 
   METHOD what_a_form_can_do.

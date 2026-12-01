@@ -759,6 +759,9 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   METHOD form_delivery.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
+    " the logo and the sender of every page stand in the top margin: on a
+    " second page the flow, or a table that goes on, begins below them
+    result-margin_top = 32.
     result-title = `Delivery note`.
     result-header = `Delivery note {VBELN}`.
     result-footer = `Page {page} of {pages}`.
@@ -796,7 +799,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
           text = `ACME Corporation` )
         ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer
           name = `Below the address`
-          h = 75 )
+          h = 63 )
         ( type = zabaputil_cl_util_pdf_form=>cs_type-text
           name = `Headline`
           font = `Helvetica-Bold`
@@ -930,6 +933,9 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     result-title = `Invoice`.
     result-footer = `Invoice {INVOICE_NO} - page {page} of {pages}`.
     result-absolute = abap_true.
+    " the logo and the sender of every page stand in the top margin: on a
+    " second page the flow, or a table that goes on, begins below them
+    result-margin_top = 32.
 
     " the totals and the payment line stand below the table and follow it
     result-t_element = VALUE #(
@@ -1257,6 +1263,9 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   METHOD form_quotation.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
+    " the logo and the sender of every page stand in the top margin: on a
+    " second page the flow, or a table that goes on, begins below them
+    result-margin_top = 32.
     result-title = `Quotation`.
     result-footer = `Quotation {VBELN} - page {page} of {pages}`.
 
@@ -1305,7 +1314,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
           text = |Quotation \{VBELN\}\nCustomer \{KUNNR\}\nDate \{ANGDT\}\nValid until \{BNDDT\}\nContact \{CONTACT\}| )
         ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer
           name = `Below the address`
-          h = 75 )
+          h = 63 )
         ( type = zabaputil_cl_util_pdf_form=>cs_type-text
           name = `Headline`
           font = `Helvetica-Bold`
@@ -1364,6 +1373,9 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     result-title = `Order confirmation`.
     result-footer = `Order {VBELN} - page {page} of {pages}`.
     result-absolute = abap_true.
+    " the logo and the sender of every page stand in the top margin: on a
+    " second page the flow, or a table that goes on, begins below them
+    result-margin_top = 32.
 
     " sold-to and ship-to side by side, the barcode of the order for the
     " goods receipt of the customer; the totals follow the table
@@ -1513,6 +1525,9 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   METHOD form_dunning.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
+    " the logo and the sender of every page stand in the top margin: on a
+    " second page the flow, or a table that goes on, begins below them
+    result-margin_top = 32.
     result-title = `Payment reminder`.
     result-footer = `Customer {KUNNR} - page {page} of {pages}`.
 
@@ -1559,7 +1574,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
           text = |Customer \{KUNNR\}\nDate \{LAUFD\}\nDunning level \{MAHNS\}| )
         ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer
           name = `Below the address`
-          h = 75 )
+          h = 63 )
         ( type = zabaputil_cl_util_pdf_form=>cs_type-text
           name = `Headline`
           font = `Helvetica-Bold`
@@ -1621,6 +1636,9 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     result-title = `Statement of account`.
     result-footer = `Account {KUNNR} - page {page} of {pages}`.
     result-absolute = abap_true.
+    " the logo and the sender of every page stand in the top margin: on a
+    " second page the flow, or a table that goes on, begins below them
+    result-margin_top = 32.
 
     " the opening balance above the postings, the closing one follows them
     result-t_element = VALUE #(
@@ -1739,6 +1757,9 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
   METHOD form_payment_advice.
 
     result = zabaputil_cl_util_pdf_form=>new_form( ).
+    " the logo and the sender of every page stand in the top margin: on a
+    " second page the flow, or a table that goes on, begins below them
+    result-margin_top = 32.
     result-title = `Payment advice`.
     result-footer = `Payment {VBLNR} - page {page} of {pages}`.
 
@@ -1785,7 +1806,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
           text = |Payment \{VBLNR\}\nPayment date \{LAUFD\}\nYour vendor number \{LIFNR\}| )
         ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer
           name = `Below the address`
-          h = 75 )
+          h = 63 )
         ( type = zabaputil_cl_util_pdf_form=>cs_type-text
           name = `Headline`
           font = `Helvetica-Bold`
@@ -1834,6 +1855,9 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
     result-title = `Pick list`.
     result-footer = `Pick list {PICK_LIST} - page {page} of {pages}`.
     result-absolute = abap_true.
+    " the logo and the sender of every page stand in the top margin: on a
+    " second page the flow, or a table that goes on, begins below them
+    result-margin_top = 32.
 
     " the barcode of the list starts the picking on the scanner, the one of
     " the delivery closes it at the gate; the bins come first in the table,
