@@ -63,13 +63,6 @@ npm run test:unit    # the ABAP Unit tests in the transpiled backend of abap2UI5
 npm run fix          # the linter's mechanical corrections (the layout of a view chain)
 ```
 
-The browser smoke of the static site, as `pages.yaml` runs it - **`runtime.mjs` first**:
-without it the build takes the released runtime, which does not serve the canvas, and the
-smoke fails with a 404 for `z2ui5_cci/cc/PdfDesigner.js`.
-
-```bash
-cd web && npm ci && node scripts/runtime.mjs && npm run build && npm test
-```
 
 All of it runs without an SAP system. **The editor runs on abap2UI5 `main`**: its canvas is
 `PdfDesigner` of abap2UI5-addons/custom-controls, which the framework serves as
@@ -122,6 +115,11 @@ pin and installs it over the release `package.json` names (`--no-save`);
 framework; webpack bundles the result with `app/web.mjs`, which boots the backend in the
 browser and routes the page's requests into it.
 
+- **`npm run build` installs that runtime first** (`build:runtime`, a no-op once it is
+  there), and `transpile.mjs` refuses a runtime of another commit than the pin. With the
+  release of `package.json` alone - what `npm ci` leaves - the backend does not serve
+  `?z2ui5-bundle=cci`, and the frontend asks for the canvas by its resource path
+  (`/sap/bc/ui5_ui5/sap/z2ui5_cci/cc/PdfDesigner.js`, a 404): a site that boots without a canvas.
 - The runtime, the transpiler and Playwright are pinned exactly in `web/package.json`; the
   runtime names the transpiler version it needs, and `transpile.mjs` refuses another one.
 - `app/zlib-shim.mjs` answers the `zlib` calls of open-abap's `cl_abap_gzip` (the PDF writer

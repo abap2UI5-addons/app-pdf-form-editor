@@ -142,8 +142,7 @@ of a form: write its class on the left, build the form, copy the class out.
 ```bash
 cd web
 npm ci
-node scripts/runtime.mjs   # abap2UI5 main at its pin, as node-runtime
-npm run build        # transpile + bundle into web/build
+npm run build        # abap2UI5 main at its pin as node-runtime, transpile + bundle into web/build
 npm run serve        # http://localhost:8081/app-pdf-forms/
 npm test             # the browser smoke
 ```
