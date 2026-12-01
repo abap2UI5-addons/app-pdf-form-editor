@@ -322,6 +322,8 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     DATA mv_problem_text TYPE string.
     "! the values the printout is made with, as the dialog Sample values shows them
     DATA mt_sample      TYPE ty_t_value.
+    "! the data of a real document as JSON, as the dialog has it
+    DATA mv_sample_json TYPE string.
     "! the dialog Samples: its forms, and the printout of the selected one
     DATA mt_gallery     TYPE ty_t_gallery.
     DATA mv_gallery     TYPE string.
@@ -412,6 +414,8 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "! the printout is older than the form: it was not made while the
     "! canvas was on screen
     DATA mv_stale       TYPE abap_bool.
+    "! the data of a real document the preview is filled with, as JSON
+    DATA mv_json        TYPE string.
     "! the values the dialog Sample values was opened with: what differs was typed
     DATA mt_sample_base TYPE ty_t_value.
     "! what waits for the user's yes: NEW or SAMPLE_OPEN
@@ -582,6 +586,34 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         VALUE(result) TYPE string.
     "! The list of Check
     METHODS problems.
+    "! One value of a JSON text into a field, a structure or a table: an
+    "! object by the names of its members, an array row by row. What the
+    "! target has no place for is read past
+    "! @parameter json   | the text
+    "! @parameter target | where the value goes; unbound to read past it
+    "! @parameter pos    | where the value begins, and after the call where it ended
+    "! @parameter ok     | false once the text is no JSON
+    METHODS json_value
+      IMPORTING
+        json   TYPE string
+        target TYPE REF TO data
+      CHANGING
+        pos    TYPE i
+        ok     TYPE abap_bool.
+    METHODS json_blank
+      IMPORTING
+        json TYPE string
+      CHANGING
+        pos  TYPE i.
+    "! A string of a JSON text, from its quotation mark on
+    METHODS json_string
+      IMPORTING
+        json   TYPE string
+      EXPORTING
+        result TYPE string
+      CHANGING
+        pos    TYPE i
+        ok     TYPE abap_bool.
     "! The values and the tables of the class, as the dialog lists them
     METHODS sample_list.
     "! Asks before a form with changes is replaced
@@ -2480,6 +2512,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA lv_index TYPE i.
     DATA lv_target TYPE i.
     DATA lt_index TYPE ty_t_index.
+    DATA lv_ok TYPE abap_bool.
+    DATA lr_none TYPE REF TO data.
     FIELD-SYMBOLS <image> TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
     FIELD-SYMBOLS <element> TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
 
@@ -2623,8 +2657,27 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         mv_popup = abap_false.
 
       WHEN `SAMPLE_APPLY`.
+        " a text that is no JSON stays in the dialog, and says so
+        IF mv_sample_json IS NOT INITIAL.
+          lv_index = 0.
+          lv_ok = abap_true.
+          json_value( EXPORTING json   = mv_sample_json
+                                target = lr_none
+                      CHANGING  pos    = lv_index
+                                ok     = lv_ok ).
+          json_blank( EXPORTING json = mv_sample_json
+                      CHANGING  pos  = lv_index ).
+          IF lv_ok = abap_false OR lv_index < strlen( mv_sample_json ) OR condense( mv_sample_json ) NP `{*`.
+            client->message_box_display(
+                text = `The data is no JSON object. It is written like { "VBELN": "80004711", "T_ITEMS": [ { "POSNR": 10 } ] } - ` &&
+                       `the names are the attributes of the class.`
+                type = `error` ).
+            RETURN.
+          ENDIF.
+        ENDIF.
         client->popup_destroy( ).
         mv_popup = abap_false.
+        mv_json = mv_sample_json.
         sample_take( ).
         mv_print_force = abap_true.
 
@@ -2632,6 +2685,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         client->popup_destroy( ).
         mv_popup = abap_false.
         CLEAR mt_sample_set.
+        CLEAR mv_json.
         mv_print_force = abap_true.
 
       WHEN `MOVE`.
@@ -2784,6 +2838,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         view_display( ).
 
       WHEN `SAMPLE_EDIT`.
+        mv_sample_json = mv_json.
         sample_list( ).
         mv_popup = abap_true.
         popup_sample( ).
@@ -4505,6 +4560,17 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    " the data of a real document, where the user has given some: its
+    " values and the rows of its tables in the place of the sample ones
+    IF mv_json IS NOT INITIAL.
+      lv_done = 0.
+      lv_found = abap_true.
+      json_value( EXPORTING json   = mv_json
+                            target = result
+                  CHANGING  pos    = lv_done
+                            ok     = lv_found ).
+    ENDIF.
+
     " what the user has set, field by field: ADDRESS-CITY is the component
     " CITY of the component ADDRESS. A value the field does not take, and a
     " field the class no longer has, are left out
@@ -4561,6 +4627,233 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           CONTINUE.
       ENDTRY.
     ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD json_blank.
+
+    DATA lv_length TYPE i.
+
+    lv_length = strlen( json ).
+    WHILE pos < lv_length.
+      IF json+pos(1) <> ` ` AND json+pos(1) <> cl_abap_char_utilities=>newline
+          AND json+pos(1) <> cl_abap_char_utilities=>cr_lf(1) AND json+pos(1) <> cl_abap_char_utilities=>horizontal_tab.
+        RETURN.
+      ENDIF.
+      pos = pos + 1.
+    ENDWHILE.
+
+  ENDMETHOD.
+
+  METHOD json_string.
+
+    DATA lv_length TYPE i.
+    DATA lv_char TYPE string.
+
+    CLEAR result.
+    lv_length = strlen( json ).
+    " behind the quotation mark it begins with
+    pos = pos + 1.
+    WHILE pos < lv_length.
+      lv_char = json+pos(1).
+      pos = pos + 1.
+      IF lv_char = `"`.
+        RETURN.
+      ENDIF.
+      IF lv_char <> `\`.
+        result = result && lv_char.
+        CONTINUE.
+      ENDIF.
+      " an escaped character
+      IF pos >= lv_length.
+        EXIT.
+      ENDIF.
+      lv_char = json+pos(1).
+      pos = pos + 1.
+      CASE lv_char.
+        WHEN `n`.
+          result = result && cl_abap_char_utilities=>newline.
+        WHEN `t`.
+          result = result && cl_abap_char_utilities=>horizontal_tab.
+        WHEN `r` OR `b` OR `f`.
+          " nothing a form prints
+          CONTINUE.
+        WHEN `u`.
+          " four hex digits: left as a blank, a form of this editor prints
+          " what the text itself holds
+          pos = pos + 4.
+          result = result && ` `.
+        WHEN OTHERS.
+          result = result && lv_char.
+      ENDCASE.
+    ENDWHILE.
+    " the text ended inside the string
+    ok = abap_false.
+
+  ENDMETHOD.
+
+  METHOD json_value.
+
+    DATA lv_length TYPE i.
+    DATA lv_kind TYPE string.
+    DATA lv_name TYPE string.
+    DATA lv_text TYPE string.
+    DATA lv_start TYPE i.
+    DATA lr_child TYPE REF TO data.
+    DATA lr_row TYPE REF TO data.
+    FIELD-SYMBOLS <target> TYPE any.
+    FIELD-SYMBOLS <child> TYPE any.
+    FIELD-SYMBOLS <table> TYPE ANY TABLE.
+    FIELD-SYMBOLS <row> TYPE any.
+
+    lv_length = strlen( json ).
+    json_blank( EXPORTING json = json
+                CHANGING  pos  = pos ).
+    IF pos >= lv_length OR ok = abap_false.
+      ok = abap_false.
+      RETURN.
+    ENDIF.
+    IF target IS BOUND.
+      ASSIGN target->* TO <target>.
+      lv_kind = zabaputil_cl_util_pdf_context=>rtti_get_type_kind( <target> ).
+    ENDIF.
+
+    CASE json+pos(1).
+
+      WHEN `{`.
+        " an object: its members into the components of the same name
+        pos = pos + 1.
+        DO.
+          json_blank( EXPORTING json = json
+                      CHANGING  pos  = pos ).
+          IF pos >= lv_length.
+            ok = abap_false.
+            RETURN.
+          ENDIF.
+          IF json+pos(1) = `}`.
+            pos = pos + 1.
+            RETURN.
+          ENDIF.
+          IF json+pos(1) = `,`.
+            pos = pos + 1.
+            CONTINUE.
+          ENDIF.
+          IF json+pos(1) <> `"`.
+            ok = abap_false.
+            RETURN.
+          ENDIF.
+          json_string( EXPORTING json   = json
+                       IMPORTING result = lv_name
+                       CHANGING  pos    = pos
+                                 ok     = ok ).
+          json_blank( EXPORTING json = json
+                      CHANGING  pos  = pos ).
+          IF ok = abap_false OR pos >= lv_length OR json+pos(1) <> `:`.
+            ok = abap_false.
+            RETURN.
+          ENDIF.
+          pos = pos + 1.
+          CLEAR lr_child.
+          IF lv_kind = `u` OR lv_kind = `v`.
+            lv_name = to_upper( lv_name ).
+            ASSIGN COMPONENT lv_name OF STRUCTURE <target> TO <child>.
+            IF sy-subrc = 0.
+              GET REFERENCE OF <child> INTO lr_child.
+            ENDIF.
+          ENDIF.
+          json_value( EXPORTING json   = json
+                                target = lr_child
+                      CHANGING  pos    = pos
+                                ok     = ok ).
+          IF ok = abap_false.
+            RETURN.
+          ENDIF.
+        ENDDO.
+
+      WHEN `[`.
+        " an array: the rows of a table, in the place of those it had
+        pos = pos + 1.
+        IF lv_kind = `h`.
+          ASSIGN target->* TO <table>.
+          CLEAR <table>.
+        ENDIF.
+        DO.
+          json_blank( EXPORTING json = json
+                      CHANGING  pos  = pos ).
+          IF pos >= lv_length.
+            ok = abap_false.
+            RETURN.
+          ENDIF.
+          IF json+pos(1) = `]`.
+            pos = pos + 1.
+            RETURN.
+          ENDIF.
+          IF json+pos(1) = `,`.
+            pos = pos + 1.
+            CONTINUE.
+          ENDIF.
+          CLEAR lr_row.
+          IF lv_kind = `h`.
+            CREATE DATA lr_row LIKE LINE OF <table>.
+          ENDIF.
+          json_value( EXPORTING json   = json
+                                target = lr_row
+                      CHANGING  pos    = pos
+                                ok     = ok ).
+          IF ok = abap_false.
+            RETURN.
+          ENDIF.
+          IF lr_row IS BOUND.
+            ASSIGN lr_row->* TO <row>.
+            INSERT <row> INTO TABLE <table>.
+          ENDIF.
+        ENDDO.
+
+      WHEN `"`.
+        json_string( EXPORTING json   = json
+                     IMPORTING result = lv_text
+                     CHANGING  pos    = pos
+                               ok     = ok ).
+
+      WHEN OTHERS.
+        " a number, true, false or null: up to what ends a value
+        lv_start = pos.
+        WHILE pos < lv_length.
+          IF json+pos(1) CA `,}] ` OR json+pos(1) = cl_abap_char_utilities=>newline
+              OR json+pos(1) = cl_abap_char_utilities=>cr_lf(1) OR json+pos(1) = cl_abap_char_utilities=>horizontal_tab.
+            EXIT.
+          ENDIF.
+          pos = pos + 1.
+        ENDWHILE.
+        lv_length = pos - lv_start.
+        IF lv_length = 0.
+          ok = abap_false.
+          RETURN.
+        ENDIF.
+        lv_text = json+lv_start(lv_length).
+        CASE lv_text.
+          WHEN `true`.
+            lv_text = abap_true.
+          WHEN `false` OR `null`.
+            CLEAR lv_text.
+          WHEN OTHERS.
+            IF lv_text CN `0123456789+-.eE`.
+              ok = abap_false.
+              RETURN.
+            ENDIF.
+        ENDCASE.
+
+    ENDCASE.
+
+    " a value into a field - not into a structure or a table, which have
+    " no place for it
+    IF ok = abap_true AND target IS BOUND AND lv_kind <> `u` AND lv_kind <> `v` AND lv_kind <> `h`.
+      TRY.
+          <target> = lv_text.
+        CATCH cx_sy_conversion_error.
+          CLEAR <target>.
+      ENDTRY.
+    ENDIF.
 
   ENDMETHOD.
 
@@ -5017,6 +5310,22 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                     )->a( n = `text` v = `{PATH}`
                 )->tag( `Input`
                     )->a( n = `value` v = `{VALUE}` ).
+
+    " the data of a real document: what a program has, as JSON
+    dialog->ele( `Panel`
+        )->a( n = `headerText` v = `The data of a real document, as JSON`
+        )->a( n = `expandable` v = `true`
+        )->a( n = `expanded`   b = xsdbool( mv_sample_json IS NOT INITIAL )
+        )->tag( `Text`
+            )->a( n = `text` t = `An object with the attributes of the class as its names: values, structures as objects, tables as arrays of ` &&
+                                  `objects. It replaces the sample values and the rows of the tables; what is typed above goes on top. ` &&
+                                  `The editor reads the text and nothing else - no class is created, nothing is read from a system.`
+        )->tag( `TextArea`
+            )->a( n = `value`       v = client->_bind( mv_sample_json )
+            )->a( n = `placeholder` v = `\{ "VBELN": "80004711", "T_ITEMS": [ \{ "POSNR": 10, "ARKTX": "Hexagon nut M8" \} ] \}`
+            )->a( n = `rows`        v = `8`
+            )->a( n = `width`       v = `100%`
+            )->a( n = `wrapping`    v = `Off` ).
 
     dialog->ele( `buttons`
         )->tag( `Button`
