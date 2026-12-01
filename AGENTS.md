@@ -63,6 +63,7 @@ npm run test:unit    # the ABAP Unit tests in the transpiled backend of abap2UI5
 npm run fix          # the linter's mechanical corrections (the layout of a view chain)
 ```
 
+
 All of it runs without an SAP system. **The editor runs on abap2UI5 `main`**: its canvas is
 `PdfDesigner` of abap2UI5-addons/custom-controls, which the framework serves as
 `?z2ui5-bundle=cci` - in no release yet. abaplint clones the `main` of both and of abap-pdf (the
@@ -92,6 +93,10 @@ are the control's type (`ty_s_design` is `z2ui5_cl_cci_pdf_designer=>ty_s_elemen
   barcode of a column (`symbology`, `height`). `design_columns` keeps those of the column at
   the same place with the same name, so a drag on the canvas does not turn a barcode column
   back into text.
+- **A click on the canvas selects the element** (the control's event `select`, here
+  `CANVAS_SELECT` with the position of the row, counted from 0): the rows are taken over
+  first, as before every event, and they are the elements in their order by then - so the
+  position is the element. No draft and no step of the history, and no busy indicator.
 - **The abap2UI5 linter does not see the canvas**: `render( )` is a call into another class,
   which it does not follow. The canvas is checked by the browser smoke of `web/`.
 
@@ -207,6 +212,22 @@ browser and routes the page's requests into it.
   `sap.m.ColorPalette` (`popover_color`, anchored to the id `color_<field>`), and `COLOR_SET`
   writes what `color_hex( )` reads of it - `#RRGGBB`, `#RGB` or `rgb(r, g, b)` - into the
   element.
+- **Several rows at once** (`mv_multi`): the list is a `MultiSelect` then, the ticks are the
+  rows' `MARK` - bound, so they are in `mt_list` when an event comes and `marked( )` reads
+  them before `refresh` builds the list again (it keeps them while the rows are the same
+  ones; what moves or removes rows clears `mt_list` first). `COPY` keeps the ticked or the
+  selected elements in `mt_clip` - of the session, not of the form, so `Add` pastes them into
+  another form too.
+- **The font is its parts on screen** (`ms_edit-family`, `-bold`, `-italic`; `font_of`,
+  `font_parts`): the form still names one of the standard fonts, `Times-BoldItalic`.
+- **A field goes into a text where the text is**: the menu next to it lists `mt_insert`, the
+  values of the class and - for an element of a block - the components of a row
+  (`insert_list`). `Declare in the class` (`declare`) writes an attribute of type string into
+  the public section for every plain placeholder the class does not have; the definition is
+  source, and that is the one place the editor writes into it.
+- **Samples is a dialog** (`popup_samples`, `mt_gallery`): it prints the selected form
+  (`gallery_pick`, `mv_gallery`) before `SAMPLE_OPEN` replaces the one on screen. The event
+  `SAMPLE` with an id still opens one directly.
 - **A sample is a source, not a class** (`z2ui5_cl_pdf_samples`): the definition as text and
   the form as data. Its tests hold a form to its class - every placeholder a declared field,
   every table a declared table - so a sample cannot drift from its model.
