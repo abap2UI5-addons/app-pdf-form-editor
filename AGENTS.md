@@ -174,6 +174,34 @@ browser and routes the page's requests into it.
   `view_display` - not an `IconTabBar`, whose header laid itself over the other panes of the
   splitter. A list that is not on screen is not in the model: a test that reads `/MT_LIST` or
   `/MT_FIELD` switches the tab first (`setup` starts on `ELEMENTS`).
+- **What belongs to one element is on its row**: the list is a `CustomListItem` per element
+  with its copy and its bin, and `DELETE` and `DUPLICATE` take the position of the row as
+  their argument (counted from 0) - without one they mean the selected element. A row is
+  dragged to its place (`dragDropConfig`, event `MOVE`: the dragged row, the row it was dropped
+  on, `Before` or `After`); `Add` is one menu, not a button per type.
+- **The middle pane is one of two** (`mv_pane`: `ELEMENT`, `FORM`), and unlike the left pane
+  both are in the view, bound to the flags of `ms_pane`: the switch needs no new view, and a
+  test sets `/MS_HEAD/...` whatever is on screen. The properties of an element are groups
+  (`Panel`s bound to `ms_show-look`, `-place`, `-table`, `-more`) - which group has something
+  to show is decided in `edit_load`, like every other `visible`.
+- **The history is the form of the last roundtrip** (`ms_undo_now`) and the steps before it
+  (`mt_undo`, `mt_redo`): `undo_commit( )` at the end of every event compares and adds a step,
+  so no event has to say that it changed something. What was typed or drawn and not sent yet
+  is a step too. A sample, an import and the draft start it again (`undo_reset`); `New` and
+  the other layout are steps. It keeps `c_undo_steps` steps and `c_undo_bytes` of images and
+  files - it travels with every roundtrip.
+- **The keys are bound by the framework** (`cs_event-keyboard_shortcut`: Ctrl+Z, Ctrl+Y,
+  Ctrl+D and their Mac spellings, as the events `UNDO_KEY`, `REDO_KEY`, `DUPLICATE_KEY`) - and
+  only while the elements are on screen (`shortcuts( )`): on the tab `Class` and while a dialog
+  is open they are freed, because the code editor and a text area have a Ctrl+Z of their own.
+  A dialog says when it closes (`afterClose`, event `POPUP_CLOSED`). **Delete is not bound**:
+  a key bound for the page is taken from every input field. A key pressed on the canvas
+  reaches pdfme first - `UNDO_KEY` with news from the canvas takes them over and undoes
+  nothing again.
+- **A colour is typed or picked**: the button next to the field opens a popover with a
+  `sap.m.ColorPalette` (`popover_color`, anchored to the id `color_<field>`), and `COLOR_SET`
+  writes what `color_hex( )` reads of it - `#RRGGBB`, `#RGB` or `rgb(r, g, b)` - into the
+  element.
 - **A sample is a source, not a class** (`z2ui5_cl_pdf_samples`): the definition as text and
   the form as data. Its tests hold a form to its class - every placeholder a declared field,
   every table a declared table - so a sample cannot drift from its model.
