@@ -212,7 +212,13 @@ What the editor is built on, what it is checked with, and the specifications it 
 | [custom-controls](https://github.com/abap2UI5-addons/custom-controls) | MIT | `PdfDesigner`, the canvas of an absolute form |
 | [pdfme](https://pdfme.com) ([GitHub](https://github.com/pdfme/pdfme)) | MIT | the Designer the canvas is - with React, Ant Design, pdf-lib, fontkit, bwip-js and the other packages it brings along; their licences are listed in custom-controls (`LICENSES-THIRD-PARTY.txt`) |
 | [OpenUI5](https://github.com/SAP/openui5) / SAPUI5 | Apache 2.0 | the controls of the editor, `sap.ui.codeeditor` (with [Ace](https://ace.c9.io), BSD) for the source |
-| the logo of abap2UI5 | - | printed by the samples, from the site of abap2UI5-addons |
+| the logo of abap2UI5 | the project's own - no licence is stated for it | printed by the samples, from the site of abap2UI5-addons. It is the mark of the project, not a part of what the MIT licence of this repository gives away: a form of your own carries your logo |
+
+The samples are this repository's own and under its licence. Their companies, addresses and
+bank details are made up - `ACME Corporation`, `www.example.com`, an IBAN of zeros - and a form
+that goes to a customer carries yours. QR Code is a registered trademark of DENSO WAVE
+INCORPORATED, GS1 a registered trademark of GS1 AISBL; a label that is used in trade needs a
+GS1 Company Prefix of the company that prints it.
 
 **The editor without a system** (`web/`)
 

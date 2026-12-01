@@ -2495,7 +2495,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
                                   center = `Invoice {VBELN}`
                                   right  = `{FKDAT:date}` ).
     result-footer_area = VALUE #( left   = |ACME Trading GmbH\nWalldorf|
-                                  center = |IBAN DE02 1203 0000 0000 2020 51\nBIC MARKDEF1120|
+                                  center = |IBAN DE00 0000 0000 0000 0000 00\nBIC XXXXDEXXXXX|
                                   right  = `Page {page} of {pages}` ).
     result-first_page = abap_true.
     result-header_first = VALUE #( image       = logo( )
@@ -2929,7 +2929,7 @@ CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
           font = `Helvetica`
           size = 7
           color = `666666`
-          text = `Managing director: A. Example - Register court Mannheim HRB 000000 - IBAN DE02 1203 0000 0000 2020 51` ) ).
+          text = `Managing director: A. Example - Register court Mannheim HRB 000000 - IBAN DE00 0000 0000 0000 0000 00` ) ).
     result = zabaputil_cl_util_pdf_form=>render( ls_paper ).
 
   ENDMETHOD.

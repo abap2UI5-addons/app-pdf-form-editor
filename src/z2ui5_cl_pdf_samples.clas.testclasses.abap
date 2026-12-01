@@ -12,6 +12,7 @@ CLASS ltcl_samples DEFINITION FINAL
     METHODS every_form_fits_its_class FOR TESTING.
     METHODS every_sample_prints     FOR TESTING.
     METHODS every_page_keeps_clear  FOR TESTING.
+    METHODS bank_details_are_made_up FOR TESTING.
     METHODS unknown_is_the_first    FOR TESTING.
 
 ENDCLASS.
@@ -318,6 +319,39 @@ CLASS ltcl_samples IMPLEMENTATION.
           lv_found = |{ lv_found } { ls_sample-id }/{ <element>-name }|.
         ENDIF.
       ENDLOOP.
+    ENDLOOP.
+    cl_abap_unit_assert=>assert_initial( act = lv_found
+                                         msg = lv_found ).
+  ENDMETHOD.
+
+  METHOD bank_details_are_made_up.
+    " a sample is read by everybody: the account it names is nobody's. An
+    " IBAN in a form is one of zeros, so that no real one is printed by
+    " accident - and no text of a sample holds two letters and twenty digits
+    " of another kind
+    DATA ls_sample TYPE z2ui5_cl_pdf_samples=>ty_s_sample.
+    DATA lv_text TYPE string.
+    DATA lv_digits TYPE string.
+    DATA lv_found TYPE string.
+    DATA lv_at TYPE i.
+    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO ls_sample.
+      lv_text = zabaputil_cl_util_pdf_form=>stringify( z2ui5_cl_pdf_samples=>form( ls_sample-id ) ).
+      lv_at = find( val = lv_text
+                    sub = `IBAN DE` ).
+      WHILE lv_at >= 0.
+        lv_digits = condense( val  = substring( val = lv_text
+                                                off = lv_at + 7
+                                                len = nmin( val1 = 26
+                                                            val2 = strlen( lv_text ) - lv_at - 7 ) )
+                              from = ` `
+                              to   = `` ).
+        IF strlen( lv_digits ) >= 20 AND lv_digits(20) CN `0`.
+          lv_found = |{ lv_found } { ls_sample-id }|.
+        ENDIF.
+        lv_at = find( val = lv_text
+                      sub = `IBAN DE`
+                      off = lv_at + 7 ).
+      ENDWHILE.
     ENDLOOP.
     cl_abap_unit_assert=>assert_initial( act = lv_found
                                          msg = lv_found ).
