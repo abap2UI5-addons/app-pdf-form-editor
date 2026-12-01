@@ -51,6 +51,14 @@ try {
     await page.click(`.sapMSegBBtn:has-text("${name}")`);
     await page.waitForTimeout(1200);
   };
+  // a form with changes is asked for before it is replaced
+  const replace = async () => {
+    const yes = page.locator('.sapMDialog button:has-text("Replace")');
+    if (await yes.count()) {
+      await yes.click();
+      await page.waitForTimeout(1500);
+    }
+  };
   const sample = async (title) => {
     // the dialog lists the forms and prints the selected one; Open takes it
     await page.click('button:has-text("Samples")');
@@ -59,6 +67,7 @@ try {
     await page.waitForTimeout(1500);
     await page.click('.sapMDialog button:has-text("Open")');
     await page.waitForTimeout(1500);
+    await replace();
   };
 
   // a new element comes out of the menu Add
@@ -208,6 +217,7 @@ try {
   // an image of the user's: picked as a file, carried by the form
   await page.click('button:has-text("New")');
   await page.waitForTimeout(1500);
+  await replace();
   await tab("Elements");
   await add("Image");
   await page.setInputFiles('input[type="file"]', {
