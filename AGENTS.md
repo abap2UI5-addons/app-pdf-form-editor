@@ -208,8 +208,12 @@ browser and routes the page's requests into it.
   Ctrl+D and their Mac spellings, as the events `UNDO_KEY`, `REDO_KEY`, `DUPLICATE_KEY`) - and
   only while the elements are on screen (`shortcuts( )`): on the tab `Class` and while a dialog
   is open they are freed, because the code editor and a text area have a Ctrl+Z of their own.
-  A dialog says when it closes (`afterClose`, event `POPUP_CLOSED`). **Delete is not bound**:
-  a key bound for the page is taken from every input field. A key pressed on the canvas
+  A dialog says when it closes (`afterClose`, event `POPUP_CLOSED`). **Delete is not bound
+  for the page**: a key bound there is taken from every input field. It is the list's -
+  `KeyPress` of custom-controls listens for it while the focus is in the list (`elements`)
+  and raises `DELETE_KEY`: the ticked rows, or the selected element. That control is in
+  every view, so the namespace of custom-controls is declared in every view too; the
+  framework that serves it is the one the bound keys need anyway. A key pressed on the canvas
   reaches pdfme first - `UNDO_KEY` with news from the canvas takes them over and undoes
   nothing again.
 - **A colour is typed or picked**: the button next to the field opens a popover with a

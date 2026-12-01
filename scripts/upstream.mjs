@@ -27,7 +27,7 @@ export const DEPS = path.join(ROOT, ".deps");
 export const PINS = JSON.parse(fs.readFileSync(path.join(ROOT, ".github", "upstream.json"), "utf8"));
 
 // the classes of custom-controls the editor names
-export const CONTROL_CLASSES = ["z2ui5_cl_cci", "z2ui5_cl_cci_pdf_designer"];
+export const CONTROL_CLASSES = ["z2ui5_cl_cci", "z2ui5_cl_cci_pdf_designer", "z2ui5_cl_cci_key_press"];
 
 const run = (cmd, args, cwd, env = {}) =>
   execFileSync(cmd, args, { cwd, stdio: "inherit", env: { ...process.env, ...env } });

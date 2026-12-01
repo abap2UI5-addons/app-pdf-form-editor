@@ -805,12 +805,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     " the canvas of an absolute form, unless its printout is asked for
     lv_canvas = xsdbool( ms_head-absolute = abap_true AND mv_show_pdf = abap_false ).
-    IF lv_canvas = abap_true.
-      " the namespace of the controls of custom-controls - only on a view
-      " that has the canvas, so that a system without them still shows every
-      " other form
-      z2ui5_cl_cci=>xmlns( view ).
-    ENDIF.
+    " the namespace of the controls of custom-controls: the canvas, and the
+    " Delete key of the list. The framework that serves them is the one the
+    " editor needs anyway - the keys it binds are of the same release
+    z2ui5_cl_cci=>xmlns( view ).
 
     page = view->ele( `Page`
         )->a( n = `title`           v = client->_bind( mv_title )
@@ -1157,7 +1155,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `type`        v = `Navigation`
             )->a( n = `press`       v = client->_event( `PANE_FORM` ) ).
 
+    " Delete while the focus is in the list - not bound for the page, where
+    " it would be taken from every input field
+    z2ui5_cl_cci_key_press=>render( view   = area
+                                    keys   = `Delete`
+                                    within = `elements`
+                                    press  = client->_event( `DELETE_KEY` ) ).
+
     list = area->ele( `List`
+        )->a( n = `id`         v = `elements`
         )->a( n = `items`      v = client->_bind( mt_list )
         )->a( n = `noDataText` v = `The form is empty - Add puts the first element into it` ).
     IF mv_multi = abap_true.
@@ -2471,7 +2477,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           OR `DELETE` OR `UP` OR `DOWN` OR `COLUMN_ADD` OR `COLUMN_DELETE` OR `FIELD` OR `APPLY` OR `DESIGN`
           OR `MODEL` OR `DUPLICATE` OR `DUPLICATE_KEY` OR `MOVE` OR `COLOR_SET` OR `FIELD_INSERT` OR `DECLARE`
           OR `COPY` OR `PASTE_ELEMENTS` OR `MULTI_DELETE` OR `MULTI_DUPLICATE` OR `CANVAS_SELECT`
-          OR `HIDE` OR `COLUMN_MOVE` OR `COLUMN_OK` OR `SAMPLE_APPLY` OR `SAMPLE_RESET` OR `MULTI_LOOK`.
+          OR `HIDE` OR `DELETE_KEY` OR `COLUMN_MOVE` OR `COLUMN_OK` OR `SAMPLE_APPLY` OR `SAMPLE_RESET` OR `MULTI_LOOK`.
         on_event_element( ).
         refresh( ).
         " the strip above the code is drawn with the view: a new message
@@ -2595,7 +2601,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       WHEN `DUPLICATE` OR `DUPLICATE_KEY`.
         element_copy( element_of( client->get_event_arg( ) ) ).
 
-      WHEN `MULTI_DELETE`.
+      WHEN `MULTI_DELETE` OR `DELETE_KEY`.
+        " the bin of the bar, or the Delete key in the list: the ticked
+        " rows, or the selected element when none is ticked
         " from the last one on, so that the others keep their places
         lt_index = marked( ).
         SORT lt_index DESCENDING.

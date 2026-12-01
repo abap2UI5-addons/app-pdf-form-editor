@@ -108,6 +108,7 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS outside_the_page          FOR TESTING RAISING cx_static_check.
     METHODS help_and_used_colours     FOR TESTING RAISING cx_static_check.
     METHODS data_of_a_real_document   FOR TESTING RAISING cx_static_check.
+    METHODS delete_key_in_the_list    FOR TESTING RAISING cx_static_check.
 
     "! The position of a field in the list of the data fields, 0 for none
     METHODS field_index
@@ -1208,6 +1209,38 @@ CLASS ltcl_editor IMPLEMENTATION.
     lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
     cl_abap_unit_assert=>assert_differs( exp = `90000001` act = lo_app->mt_value[ path = `VBELN` ]-value ).
     cl_abap_unit_assert=>assert_differs( exp = `London` act = lo_app->mt_value[ path = `ADDRESS-CITY` ]-value ).
+  ENDMETHOD.
+
+  METHOD delete_key_in_the_list.
+    DATA ls_before TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA lv_view TYPE string.
+    " the key is the list's: a control listens for it there, and only there
+    lv_view = mo_test->view_xml( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `KeyPress` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `within="elements"` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `id="elements"` ) ).
+
+    " it deletes the selected element
+    ls_before = form( ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( `2` ) ) ).
+    mo_test->event( `DELETE_KEY` ).
+    cl_abap_unit_assert=>assert_equals( exp = lines( ls_before-t_element ) - 1 act = lines( form( )-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element[ 4 ] act = element( 3 ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_LIST/2/SELECTED` ) ).
+    mo_test->event( `UNDO` ).
+
+    " and with several rows ticked, those
+    mo_test->set_model( path = `/MV_MULTI`
+                        val  = abap_true ).
+    mo_test->event( `MULTI` ).
+    mo_test->set_model( path = `/MT_LIST/0/MARK`
+                        val  = abap_true ).
+    mo_test->set_model( path = `/MT_LIST/1/MARK`
+                        val  = abap_true ).
+    mo_test->event( `DELETE_KEY` ).
+    cl_abap_unit_assert=>assert_equals( exp = lines( ls_before-t_element ) - 2 act = lines( form( )-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element[ 3 ] act = element( 1 ) ).
   ENDMETHOD.
 
   METHOD nothing_selected.
