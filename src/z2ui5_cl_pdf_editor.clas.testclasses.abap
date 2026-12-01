@@ -107,6 +107,8 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS look_for_the_ticked       FOR TESTING RAISING cx_static_check.
     METHODS outside_the_page          FOR TESTING RAISING cx_static_check.
     METHODS help_and_used_colours     FOR TESTING RAISING cx_static_check.
+    METHODS data_of_a_real_document   FOR TESTING RAISING cx_static_check.
+    METHODS delete_key_in_the_list    FOR TESTING RAISING cx_static_check.
 
     "! The position of a field in the list of the data fields, 0 for none
     METHODS field_index
@@ -1146,6 +1148,99 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->event( val   = `COLOR_PICK`
                     t_arg = VALUE string_table( ( `COLOR` ) ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( mo_test->popover_xml( ) CS `In this form` ) ).
+  ENDMETHOD.
+
+  METHOD data_of_a_real_document.
+    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lv_before TYPE string.
+    DATA lv_json TYPE string.
+    DATA lv_row TYPE i.
+    lv_before = mo_test->model( `/MV_PREVIEW` ).
+    mo_test->event( `SAMPLE_EDIT` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `as JSON` ) ).
+
+    " the data of a document: values, a structure, the rows of a table -
+    " names in any case, a member the class does not have, an escaped quote
+    lv_json = `{ "vbeln": "80004711", "NAME" : "Ada \"the first\" Lovelace",` && cl_abap_char_utilities=>newline &&
+              `  "ADDRESS": { "CITY": "London", "unknown": [ 1, { "a": null } ] },` &&
+              `  "T_ITEMS": [ { "POSNR": 10, "ARKTX": "Hexagon nut M8", "LFIMG": 12.5 },` &&
+              `               { "POSNR": 20, "ARKTX": "Washer", "LFIMG": 100 } ], "extra": true }`.
+    mo_test->set_model( path = `/MV_SAMPLE_JSON`
+                        val  = lv_json ).
+    mo_test->event( `SAMPLE_APPLY` ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+    cl_abap_unit_assert=>assert_differs( exp = lv_before act = mo_test->model( `/MV_PREVIEW` ) ).
+
+    " the values of the printout are the document's
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `80004711` act = lo_app->mt_value[ path = `VBELN` ]-value ).
+    cl_abap_unit_assert=>assert_equals( exp = `Ada "the first" Lovelace` act = lo_app->mt_value[ path = `NAME` ]-value ).
+    cl_abap_unit_assert=>assert_equals( exp = `London` act = lo_app->mt_value[ path = `ADDRESS-CITY` ]-value ).
+    " and its table has the rows of the document
+    mo_test->event( `SAMPLE_EDIT` ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    lv_row = line_index( lo_app->mt_sample[ path = `T_ITEMS` ] ).
+    cl_abap_unit_assert=>assert_equals( exp = `2` act = lo_app->mt_sample[ lv_row ]-value ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_json act = mo_test->model( `/MV_SAMPLE_JSON` ) ).
+
+    " a value typed in the dialog goes on top of it
+    mo_test->set_model( path = `/MT_SAMPLE/0/VALUE`
+                        val  = `90000001` ).
+    mo_test->event( `SAMPLE_APPLY` ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `90000001` act = lo_app->mt_value[ path = `VBELN` ]-value ).
+    cl_abap_unit_assert=>assert_equals( exp = `London` act = lo_app->mt_value[ path = `ADDRESS-CITY` ]-value ).
+
+    " what is no JSON stays in the dialog, and the printout as it is
+    lv_before = mo_test->model( `/MV_PREVIEW` ).
+    mo_test->event( `SAMPLE_EDIT` ).
+    mo_test->set_model( path = `/MV_SAMPLE_JSON`
+                        val  = `{ "VBELN": "1", "T_ITEMS": [ { "POSNR": 10 ` ).
+    mo_test->event( `SAMPLE_APPLY` ).
+    cl_abap_unit_assert=>assert_not_initial( mo_test->messages( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_before act = mo_test->model( `/MV_PREVIEW` ) ).
+    mo_test->set_model( path = `/MV_SAMPLE_JSON`
+                        val  = `VBELN = 1` ).
+    mo_test->event( `SAMPLE_APPLY` ).
+    cl_abap_unit_assert=>assert_not_initial( mo_test->messages( ) ).
+
+    " Reset takes all of it back
+    mo_test->event( `SAMPLE_RESET` ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_differs( exp = `90000001` act = lo_app->mt_value[ path = `VBELN` ]-value ).
+    cl_abap_unit_assert=>assert_differs( exp = `London` act = lo_app->mt_value[ path = `ADDRESS-CITY` ]-value ).
+  ENDMETHOD.
+
+  METHOD delete_key_in_the_list.
+    DATA ls_before TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA lv_view TYPE string.
+    " the key is the list's: a control listens for it there, and only there
+    lv_view = mo_test->view_xml( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `KeyPress` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `within="elements"` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `id="elements"` ) ).
+
+    " it deletes the selected element
+    ls_before = form( ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( `2` ) ) ).
+    mo_test->event( `DELETE_KEY` ).
+    cl_abap_unit_assert=>assert_equals( exp = lines( ls_before-t_element ) - 1 act = lines( form( )-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element[ 4 ] act = element( 3 ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_LIST/2/SELECTED` ) ).
+    mo_test->event( `UNDO` ).
+
+    " and with several rows ticked, those
+    mo_test->set_model( path = `/MV_MULTI`
+                        val  = abap_true ).
+    mo_test->event( `MULTI` ).
+    mo_test->set_model( path = `/MT_LIST/0/MARK`
+                        val  = abap_true ).
+    mo_test->set_model( path = `/MT_LIST/1/MARK`
+                        val  = abap_true ).
+    mo_test->event( `DELETE_KEY` ).
+    cl_abap_unit_assert=>assert_equals( exp = lines( ls_before-t_element ) - 2 act = lines( form( )-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_element[ 3 ] act = element( 1 ) ).
   ENDMETHOD.
 
   METHOD nothing_selected.

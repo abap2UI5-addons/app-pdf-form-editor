@@ -105,6 +105,26 @@ try {
   await page.waitForTimeout(1500);
   if (await rows() !== count) problems.push("Ctrl+Z did not take the copy back");
 
+  // the Delete key belongs to the list: with the focus on a row it deletes
+  // the selected element, in an input field it deletes a character
+  await page.locator(".sapMCLI").nth(3).click();
+  await page.waitForTimeout(1500);
+  await page.keyboard.press("Delete");
+  await page.waitForTimeout(1500);
+  if (await rows() !== count - 1) problems.push("the Delete key in the list did not delete the selected element");
+  await page.click('button[title="Undo (Ctrl+Z)"]');
+  await page.waitForTimeout(1500);
+  const name = page.locator('.sapMPanel:has-text("Content") input').first();
+  await name.click();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Delete");
+  await page.waitForTimeout(1500);
+  if (await rows() !== count) problems.push("the Delete key in an input field deleted an element");
+  await page.keyboard.press("Tab");
+  await page.waitForTimeout(1500);
+  await page.click('button[title="Undo (Ctrl+Z)"]');
+  await page.waitForTimeout(1500);
+
   // the eye of a row: the element stays in the list and leaves the printout
   const shown = await pdf();
   await page.locator(".sapMCLI").nth(1).locator('button[title^="Hide"]').click();

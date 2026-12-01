@@ -208,8 +208,12 @@ browser and routes the page's requests into it.
   Ctrl+D and their Mac spellings, as the events `UNDO_KEY`, `REDO_KEY`, `DUPLICATE_KEY`) - and
   only while the elements are on screen (`shortcuts( )`): on the tab `Class` and while a dialog
   is open they are freed, because the code editor and a text area have a Ctrl+Z of their own.
-  A dialog says when it closes (`afterClose`, event `POPUP_CLOSED`). **Delete is not bound**:
-  a key bound for the page is taken from every input field. A key pressed on the canvas
+  A dialog says when it closes (`afterClose`, event `POPUP_CLOSED`). **Delete is not bound
+  for the page**: a key bound there is taken from every input field. It is the list's -
+  `KeyPress` of custom-controls listens for it while the focus is in the list (`elements`)
+  and raises `DELETE_KEY`: the ticked rows, or the selected element. That control is in
+  every view, so the namespace of custom-controls is declared in every view too; the
+  framework that serves it is the one the bound keys need anyway. A key pressed on the canvas
   reaches pdfme first - `UNDO_KEY` with news from the canvas takes them over and undoes
   nothing again.
 - **A colour is typed or picked**: the button next to the field opens a popover with a
@@ -238,6 +242,12 @@ browser and routes the page's requests into it.
   draft). Of a table the value is the number of its rows: the rows the class is filled
   with, again and again, up to `c_sample_rows` - what shows a page break. The dialog
   compares with what it was opened with (`mt_sample_base`).
+  **The data of a real document comes in as JSON** (`mv_json`, the text area of the same
+  dialog): an object with the attributes of the class as its names, read by `json_value( )`
+  into the structure `sample_data` made - values, structures, the rows of tables; what the
+  class has no place for is read past, and what is no JSON is refused in the dialog. That is
+  how the preview shows a document of a system **without the editor creating a class or
+  reading anything**: the rule further down stands.
 - **A field is inserted in a format** (`placeholder( )`, for the menu next to a text and for
   the tab Fields): `mv_field_format`, and for an amount or a quantity the field of its
   currency or unit (`mv_field_ref`).
