@@ -94,6 +94,14 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS canvas_click_selects      FOR TESTING RAISING cx_static_check.
     METHODS hidden_for_a_while        FOR TESTING RAISING cx_static_check.
     METHODS hidden_on_the_canvas      FOR TESTING RAISING cx_static_check.
+    METHODS printed_when_it_changed   FOR TESTING RAISING cx_static_check.
+    METHODS sample_values_of_the_user FOR TESTING RAISING cx_static_check.
+    METHODS field_as_an_amount        FOR TESTING RAISING cx_static_check.
+    METHODS choices_of_a_condition    FOR TESTING RAISING cx_static_check.
+    METHODS dropped_onto_a_block      FOR TESTING RAISING cx_static_check.
+    METHODS columns_in_the_pane       FOR TESTING RAISING cx_static_check.
+    METHODS check_lists_what_is_wrong FOR TESTING RAISING cx_static_check.
+    METHODS class_as_a_file           FOR TESTING RAISING cx_static_check.
 
     "! The position of a field in the list of the data fields, 0 for none
     METHODS field_index
@@ -732,6 +740,236 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_false( ls_form-t_element[ 1 ]-hidden ).
     cl_abap_unit_assert=>assert_true( ls_form-t_element[ 2 ]-hidden ).
     cl_abap_unit_assert=>assert_true( ls_form-t_element[ 3 ]-hidden ).
+  ENDMETHOD.
+
+  METHOD printed_when_it_changed.
+    DATA lv_before TYPE string.
+    lv_before = mo_test->model( `/MV_PREVIEW` ).
+    " a form that does not print says so when it is printed - and a
+    " selection prints nothing anew: it says nothing
+    mo_test->set_model( path = `/MS_EDIT/COLOR`
+                        val  = `no colour` ).
+    mo_test->event( `APPLY` ).
+    cl_abap_unit_assert=>assert_not_initial( mo_test->messages( ) ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( `3` ) ) ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_before act = mo_test->model( `/MV_PREVIEW` ) ).
+    mo_test->event( `UNDO` ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( `3` ) ) ).
+
+    " what was typed and comes with a tab is in the form, and so in the
+    " printout and in the list
+    mo_test->set_model( path = `/MS_EDIT/NAME`
+                        val  = `Typed, then the tab` ).
+    mo_test->set_model( path = `/MS_HEAD/TITLE`
+                        val  = `Another title` ).
+    mo_test->set_model( path = `/MV_PANE`
+                        val  = `FORM` ).
+    mo_test->event( `PANE` ).
+    cl_abap_unit_assert=>assert_differs( exp = lv_before act = mo_test->model( `/MV_PREVIEW` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Typed, then the tab` act = mo_test->model( `/MT_LIST/3/TITLE` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MV_CAN_UNDO` ) ).
+
+    " the header and the footer are a row above the list
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MV_HEAD_INFO` ) CS `Page {page} of {pages}` ) ).
+    mo_test->set_model( path = `/MV_PANE`
+                        val  = `ELEMENT` ).
+    mo_test->event( `PANE` ).
+    mo_test->event( `PANE_FORM` ).
+    cl_abap_unit_assert=>assert_equals( exp = `FORM` act = mo_test->model( `/MV_PANE` ) ).
+  ENDMETHOD.
+
+  METHOD sample_values_of_the_user.
+    DATA lv_before TYPE string.
+    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    lv_before = mo_test->model( `/MV_PREVIEW` ).
+    mo_test->event( `SAMPLE_EDIT` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `SAMPLE_APPLY` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `VBELN` act = mo_test->model( `/MT_SAMPLE/0/PATH` ) ).
+
+    " a value of the user's is what the printout and the canvas show
+    mo_test->set_model( path = `/MT_SAMPLE/0/VALUE`
+                        val  = `A very long delivery number` ).
+    mo_test->event( `SAMPLE_APPLY` ).
+    cl_abap_unit_assert=>assert_differs( exp = lv_before act = mo_test->model( `/MV_PREVIEW` ) ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `A very long delivery number` act = lo_app->mt_value[ 1 ]-value ).
+    " it is no part of the form: no step of the history
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_UNDO` ) ).
+    " and it stays over other events
+    mo_test->event( `ADD_LINE` ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `A very long delivery number` act = lo_app->mt_value[ 1 ]-value ).
+    mo_test->event( `UNDO` ).
+
+    mo_test->event( `SAMPLE_EDIT` ).
+    mo_test->event( `SAMPLE_RESET` ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_before act = mo_test->model( `/MV_PREVIEW` ) ).
+  ENDMETHOD.
+
+  METHOD field_as_an_amount.
+    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lv_text TYPE i.
+    DATA lv_path TYPE string.
+    lv_text = first_of( zabaputil_cl_util_pdf_form=>cs_type-text ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( |{ lv_text - 1 }| ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/REF` ) ).
+    " an amount asks for the field of its currency
+    mo_test->set_model( path = `/MV_FIELD_FORMAT`
+                        val  = `amount` ).
+    mo_test->event( `APPLY` ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/REF` ) ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    lv_path = lo_app->mt_insert[ 1 ]-path.
+
+    mo_test->set_model( path = `/MV_FIELD_REF`
+                        val  = `WAERS` ).
+    mo_test->event( val   = `FIELD_INSERT`
+                    t_arg = VALUE string_table( ( `0` ) ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( element( lv_text )-text CS |\{{ lv_path }:amount:WAERS\}| ) ).
+    " without one it is a number
+    mo_test->set_model( path = `/MV_FIELD_REF`
+                        val  = `` ).
+    mo_test->event( val   = `FIELD_INSERT`
+                    t_arg = VALUE string_table( ( `0` ) ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( element( lv_text )-text CS |\{{ lv_path }:number:2\}| ) ).
+    " a date is a date
+    mo_test->set_model( path = `/MV_FIELD_FORMAT`
+                        val  = `date` ).
+    mo_test->event( val   = `FIELD_INSERT`
+                    t_arg = VALUE string_table( ( `0` ) ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( element( lv_text )-text CS |\{{ lv_path }:date\}| ) ).
+  ENDMETHOD.
+
+  METHOD choices_of_a_condition.
+    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lv_block TYPE i.
+    " a condition names a value or a table of the class
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lo_app->mt_choice_cond[ path = `VBELN` ] ) ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lo_app->mt_choice_cond[ path = `T_ITEMS` ] ) ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lo_app->mt_choice_cond[ path = `MATNR` ] ) ) ).
+    cl_abap_unit_assert=>assert_initial( lo_app->mt_choice_block ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<ComboBox` ) ).
+    " and an element is in one of the blocks the form has
+    mo_test->event( `ADD_REPEAT` ).
+    lv_block = first_of( zabaputil_cl_util_pdf_form=>cs_type-repeat ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = element( lv_block )-name act = lo_app->mt_choice_block[ 1 ]-path ).
+  ENDMETHOD.
+
+  METHOD dropped_onto_a_block.
+    DATA lv_block TYPE i.
+    DATA lv_name TYPE string.
+    DATA lv_moved TYPE string.
+    mo_test->event( `ADD_REPEAT` ).
+    lv_block = first_of( zabaputil_cl_util_pdf_form=>cs_type-repeat ).
+    lv_name = element( lv_block )-name.
+    " a row dropped onto the block is one of its elements, right behind it
+    lv_moved = element( lv_block + 3 )-text.
+    mo_test->event( val   = `MOVE`
+                    t_arg = VALUE string_table( ( |{ lv_block + 2 }| ) ( |{ lv_block - 1 }| ) ( `On` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_name act = element( lv_block + 1 )-block ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_moved act = element( lv_block + 1 )-text ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( |/MT_LIST/{ lv_block }/INDENT| ) ).
+    " onto anything else it lands behind it, and is in no block
+    lv_moved = element( 1 )-name.
+    mo_test->event( val   = `MOVE`
+                    t_arg = VALUE string_table( ( `0` ) ( |{ lv_block + 2 }| ) ( `On` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_moved act = element( lv_block + 3 )-name ).
+    cl_abap_unit_assert=>assert_initial( element( lv_block + 3 )-block ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `OnOrBetween` ) ).
+  ENDMETHOD.
+
+  METHOD columns_in_the_pane.
+    DATA lv_table TYPE i.
+    DATA ls_before TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
+    DATA ls_after TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
+    lv_table = first_of( zabaputil_cl_util_pdf_form=>cs_type-table ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( |{ lv_table - 1 }| ) ) ).
+    ls_before = element( lv_table ).
+    " a column is dragged to its place
+    mo_test->event( val   = `COLUMN_MOVE`
+                    t_arg = VALUE string_table( ( `0` ) ( `2` ) ( `After` ) ) ).
+    ls_after = element( lv_table ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_column[ 2 ] act = ls_after-t_column[ 1 ] ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before-t_column[ 1 ] act = ls_after-t_column[ 3 ] ).
+    cl_abap_unit_assert=>assert_equals( exp = lines( ls_before-t_column ) act = lines( ls_after-t_column ) ).
+
+    " its barcode is a dialog on that row of the columns
+    mo_test->event( val   = `COLUMN_MORE`
+                    t_arg = VALUE string_table( ( `1` ) ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `/MT_COLUMN/1/SYMBOLOGY` ) ).
+    mo_test->set_model( path = `/MT_COLUMN/1/SYMBOLOGY`
+                        val  = zabaputil_cl_util_pdf_barcode=>cs_type-qr ).
+    mo_test->set_model( path = `/MT_COLUMN/1/HEIGHT`
+                        val  = `12` ).
+    mo_test->event( `COLUMN_OK` ).
+    ls_after = element( lv_table ).
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_pdf_barcode=>cs_type-qr act = ls_after-t_column[ 2 ]-symbology ).
+    cl_abap_unit_assert=>assert_equals( exp = 12 act = ls_after-t_column[ 2 ]-height ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+  ENDMETHOD.
+
+  METHOD check_lists_what_is_wrong.
+    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lv_text TYPE i.
+    " the sample names only what its class has
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_initial( lo_app->mt_problem ).
+    cl_abap_unit_assert=>assert_equals( exp = `Check` act = mo_test->model( `/MV_PROBLEM_TEXT` ) ).
+
+    " a placeholder the class does not have, and an element that is hidden
+    lv_text = first_of( zabaputil_cl_util_pdf_form=>cs_type-text ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( |{ lv_text - 1 }| ) ) ).
+    mo_test->set_model( path = `/MS_EDIT/TEXT`
+                        val  = `Route {ROUTE}` ).
+    mo_test->event( `APPLY` ).
+    mo_test->event( val   = `HIDE`
+                    t_arg = VALUE string_table( ( `0` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Check (2)` act = mo_test->model( `/MV_PROBLEM_TEXT` ) ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_app->mt_problem[ 1 ]-text CS `ROUTE` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_text act = lo_app->mt_problem[ 1 ]-element ).
+
+    " the list, and from a row of it to the element
+    mo_test->event( `CHECK` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `CHECK_GO` ) ).
+    mo_test->event( val   = `CHECK_GO`
+                    t_arg = VALUE string_table( ( `1` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_LIST/0/SELECTED` ) ).
+    mo_test->event( val   = `CHECK_GO`
+                    t_arg = VALUE string_table( ( `0` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( |/MT_LIST/{ lv_text - 1 }/SELECTED| ) ).
+  ENDMETHOD.
+
+  METHOD class_as_a_file.
+    DATA lv_response TYPE string.
+    DATA lv_file TYPE string.
+    " Export hands the class over as a file
+    mo_test->event( `CODE` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `CODE_DOWNLOAD` ) ).
+    mo_test->event( `CODE_DOWNLOAD` ).
+    lv_response = mo_test->response( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `DOWNLOAD_B64_FILE` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `zcl_delivery_note.clas.abap` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `data:text/plain;base64,` ) ).
+
+    " and Import reads a file as it reads what is pasted
+    mo_test->event( `PASTE` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `PASTE_FILE` ) ).
+    lv_file = `data:text/plain;base64,` && zabaputil_cl_util_pdf_context=>conv_encode_x_base64(
+                                               zabaputil_cl_util_pdf_context=>conv_get_xstring_by_string( a_class( ) ) ).
+    mo_test->set_model( path = `/MV_UPLOAD`
+                        val  = lv_file ).
+    mo_test->event( `PASTE_FILE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `A5` act = form( )-format ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MV_TITLE` ) CS `zcl_not_here` ) ).
   ENDMETHOD.
 
   METHOD nothing_selected.
