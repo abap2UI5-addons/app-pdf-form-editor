@@ -3,7 +3,7 @@
 A form editor for PDF documents, as an [abap2UI5](https://github.com/abap2UI5/abap2UI5) app - and
 the engine that prints the forms, written in plain ABAP.
 
-![The editor: the class of the form as source, the properties of an element, the printout](docs/editor.png)
+![The editor: the elements of the form, the properties of the selected one, the printout](docs/editor.png)
 
 ![The designer: a pallet label with its barcodes and a logo, drawn on a canvas](docs/designer.png)
 
@@ -42,7 +42,10 @@ complete one, and the sample of the editor is its form.
    dictionary of the system - a data element, a structure, a table type, with their fields; in
    the editor without a system, and for a type of another class, it is a single value.
 3. **Build** the form: its elements in the list or on the canvas, the fields of the class a
-   click away.
+   click away. `Add` puts a new element behind the selected one; every row has its copy and
+   its bin, rows are dragged to their place, and several are ticked to copy, duplicate or
+   delete them together. A click on the canvas selects the element in the list. Undo and redo
+   keep the last twenty steps (Ctrl+Z, Ctrl+Y; Ctrl+D duplicates).
 4. **`Export`** shows three sources, each with a copy button: the class to create or replace,
    how a program prints it, and the same for a release before 7.40 (`CREATE OBJECT`, a work
    area per table, no inline declarations).
