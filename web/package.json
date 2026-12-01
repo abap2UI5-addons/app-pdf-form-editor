@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "description": "The PDF form editor running fully in the browser - abap2UI5 and the addon transpiled to JavaScript and bundled for GitHub Pages.",
   "scripts": {
-    "build": "npm run build:transpile && npm run build:web",
+    "build": "npm run build:runtime && npm run build:transpile && npm run build:web",
+    "build:runtime": "node scripts/runtime.mjs",
     "build:transpile": "node scripts/transpile.mjs",
     "build:web": "webpack --mode production",
     "serve": "node scripts/serve.mjs",
