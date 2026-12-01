@@ -118,6 +118,16 @@ const {transpile, transpileConfig, ensureCheckout, OPEN_ABAP_CORE_URL, EXPRESS_I
   await import(`${RUNTIME}/setup/transpile.mjs`);
 console.log(`transpile: ${RUNTIME} ${manifest.version} (abap2UI5 @ ${built.commit}, transpiler ${built.transpiler})`);
 
+// The framework has to be the one .github/upstream.json pins, not the
+// release package.json names: a release does not serve the controls of
+// custom-controls (?z2ui5-bundle=cci), and its frontend then asks for the
+// canvas by a resource path nothing answers - a site that builds, boots and
+// has no canvas. `npm run build` installs it first (scripts/runtime.mjs).
+if (built.commit !== PINS.abap2UI5.commit) {
+  fail(`${RUNTIME} ${manifest.version} is abap2UI5 @ ${built.commit || "a release"}, .github/upstream.json pins ` +
+    `${PINS.abap2UI5.commit} - run \`node scripts/runtime.mjs\` (or \`npm run build\`, which does)`);
+}
+
 // The transpiled output runs on @abaplint/runtime, and the package pins the
 // one its transpiler belongs to. output/init.mjs imports it from this
 // project's node_modules - another copy there would be the one the bundle
