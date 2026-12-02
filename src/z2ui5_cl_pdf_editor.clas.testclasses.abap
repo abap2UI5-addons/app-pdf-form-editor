@@ -73,6 +73,10 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS background_and_font       FOR TESTING RAISING cx_static_check.
     METHODS archive_and_e_invoice     FOR TESTING RAISING cx_static_check.
     METHODS canvas_symbology_and_block FOR TESTING RAISING cx_static_check.
+    METHODS html_element              FOR TESTING RAISING cx_static_check.
+    METHODS html_takes_a_field        FOR TESTING RAISING cx_static_check.
+    METHODS html_on_the_canvas        FOR TESTING RAISING cx_static_check.
+    METHODS right_to_left             FOR TESTING RAISING cx_static_check.
     METHODS column_barcode            FOR TESTING RAISING cx_static_check.
     METHODS delete_of_a_row           FOR TESTING RAISING cx_static_check.
     METHODS duplicate_an_element      FOR TESTING RAISING cx_static_check.
@@ -2835,6 +2839,152 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `QR` act = ls_barcode-symbology ).
     cl_abap_unit_assert=>assert_equals( exp = `ROW` act = ls_barcode-block ).
     cl_abap_unit_assert=>assert_equals( exp = 30 act = ls_barcode-angle ).
+  ENDMETHOD.
+
+  METHOD html_element.
+    " a text that is HTML: its source in the properties, what it says on
+    " its row of the list
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    mo_test->event( `NEW` ).
+    mo_test->event( `ADD_HTML` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( ls_form-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_pdf_form=>cs_type-html act = ls_form-t_element[ 1 ]-type ).
+    cl_abap_unit_assert=>assert_true( xsdbool( ls_form-t_element[ 1 ]-text CS `<h2>Heading</h2>` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `sap-icon://source-code` act = mo_test->model( `/MT_LIST/0/ICON` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Heading` act = mo_test->model( `/MT_LIST/0/INFO` ) ).
+    " its properties: the source, a font, an alignment, a direction - no
+    " markup of the layout, no bookmark
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/HTML` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/TEXT` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/FONT` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/ALIGN` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/RTL` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/COLOR` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/MARKUP` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/POSITION` ) ).
+    " and the form prints
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MV_PREVIEW` ) CS `data:application/pdf;base64,` ) ).
+
+    " what is typed is the element
+    mo_test->set_model( path = `/MS_EDIT/TEXT`
+                        val  = `<p>Hello <b>world</b></p><p>second</p>` ).
+    mo_test->set_model( path = `/MS_EDIT/RTL`
+                        val  = abap_true ).
+    mo_test->event( `APPLY` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `<p>Hello <b>world</b></p><p>second</p>` act = ls_form-t_element[ 1 ]-text ).
+    cl_abap_unit_assert=>assert_true( ls_form-t_element[ 1 ]-options-rtl ).
+    cl_abap_unit_assert=>assert_equals( exp = `Hello world` act = mo_test->model( `/MT_LIST/0/INFO` ) ).
+    " an element without a text says so
+    mo_test->set_model( path = `/MS_EDIT/TEXT`
+                        val  = `<p></p>` ).
+    mo_test->event( `APPLY` ).
+    cl_abap_unit_assert=>assert_equals( exp = `HTML - empty` act = mo_test->model( `/MT_LIST/0/INFO` ) ).
+  ENDMETHOD.
+
+  METHOD html_takes_a_field.
+    " a field of the class goes into the HTML as into a text, and one the
+    " class does not have is reported for it
+    DATA lv_field TYPE i.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    mo_test->event( `ADD_HTML` ).
+    mo_test->set_model( path = `/MS_EDIT/TEXT`
+                        val  = `<p>To: ` ).
+    mo_test->set_model( path = `/MV_TAB`
+                        val  = `FIELDS` ).
+    mo_test->event( `TAB` ).
+    lv_field = field_index( path = `ADDRESS-CITY`
+                            kind = `VALUE` ).
+    mo_test->event( val   = `FIELD`
+                    t_arg = VALUE string_table( ( |{ lv_field - 1 }| ) ) ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `<p>To: {ADDRESS-CITY}`
+                                        act = ls_form-t_element[ first_of( zabaputil_cl_util_pdf_form=>cs_type-html ) ]-text ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/UNKNOWN` ) ).
+    mo_test->set_model( path = `/MS_EDIT/TEXT`
+                        val  = `<p>{NOT_THERE}</p>` ).
+    mo_test->event( `APPLY` ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/UNKNOWN` ) ).
+  ENDMETHOD.
+
+  METHOD html_on_the_canvas.
+    " the canvas has no HTML: it is given a text that says what the HTML
+    " says, in the box of the element - and what comes back of it is the
+    " place and the size, never the text
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA lv_html TYPE string.
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE string_table( ( `DELIVERY_CANVAS` ) ) ).
+    mo_test->event( `NEW` ).
+    mo_test->event( `ADD_HTML` ).
+    ls_form = form( ).
+    lv_html = ls_form-t_element[ 1 ]-text.
+    cl_abap_unit_assert=>assert_equals( exp = 120 act = ls_form-t_element[ 1 ]-w ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/POSITION` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/WIDTH` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `TEXT` act = mo_test->model( `/MT_DESIGN/0/TYPE` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = |Heading\nA paragraph with a bold and an italic word.\none\ntwo|
+                                        act = mo_test->model( `/MT_DESIGN/0/TEXT` ) ).
+
+    " dragged and sized on the canvas
+    mo_test->set_model( path = `/MT_DESIGN/0/X`
+                        val  = 35 ).
+    mo_test->set_model( path = `/MT_DESIGN/0/W`
+                        val  = 90 ).
+    mo_test->set_model( path = `/MT_DESIGN/0/TEXT`
+                        val  = `typed on the canvas` ).
+    mo_test->event( `DESIGN` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_pdf_form=>cs_type-html act = ls_form-t_element[ 1 ]-type ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_html act = ls_form-t_element[ 1 ]-text ).
+    cl_abap_unit_assert=>assert_equals( exp = 35 act = ls_form-t_element[ 1 ]-x ).
+    cl_abap_unit_assert=>assert_equals( exp = 90 act = ls_form-t_element[ 1 ]-w ).
+    " a text next to it is still a text the canvas can change
+    mo_test->event( `ADD_TEXT` ).
+    mo_test->set_model( path = `/MT_DESIGN/1/TEXT`
+                        val  = `typed on the canvas` ).
+    mo_test->event( `DESIGN` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `typed on the canvas` act = ls_form-t_element[ 2 ]-text ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_html act = ls_form-t_element[ 1 ]-text ).
+  ENDMETHOD.
+
+  METHOD right_to_left.
+    " a form from right to left, and a table of its own direction
+    DATA lv_before TYPE string.
+    DATA lv_table TYPE i.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    lv_before = mo_test->model( `/MV_PREVIEW` ).
+    mo_test->set_model( path = `/MS_HEAD/RTL`
+                        val  = abap_true ).
+    mo_test->event( `APPLY` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_true( ls_form-rtl ).
+    cl_abap_unit_assert=>assert_differs( exp = lv_before act = mo_test->model( `/MV_PREVIEW` ) ).
+    " it is part of what Export shows
+    cl_abap_unit_assert=>assert_true( xsdbool( zabaputil_cl_util_pdf_form=>stringify( ls_form ) CS `<RTL>X</RTL>` ) ).
+    mo_test->set_model( path = `/MS_HEAD/RTL`
+                        val  = abap_false ).
+    mo_test->event( `APPLY` ).
+    cl_abap_unit_assert=>assert_false( form( )-rtl ).
+
+    " one table alone
+    lv_table = first_of( zabaputil_cl_util_pdf_form=>cs_type-table ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( |{ lv_table - 1 }| ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/RTL` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_EDIT/RTL` ) ).
+    mo_test->set_model( path = `/MS_EDIT/RTL`
+                        val  = abap_true ).
+    mo_test->event( `APPLY` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_true( ls_form-t_element[ lv_table ]-options-rtl ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_EDIT/RTL` ) ).
+    " a text has no direction of its own
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( |{ first_of( zabaputil_cl_util_pdf_form=>cs_type-text ) - 1 }| ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/RTL` ) ).
   ENDMETHOD.
 
 ENDCLASS.
