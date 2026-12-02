@@ -27,6 +27,7 @@
       // abap-util/abap-pdf: the PDF classes (zabaputil_cl_util_pdf*) and their
       // copies of the context class and the exception
       "url": "https://github.com/abap-util/abap-pdf",
+      "branch": "main",
       "folder": "/abap-pdf",
       "files": "/src/**/*.*"
     },
@@ -35,6 +36,7 @@
       // PdfDesigner, the canvas of an absolute form - the classes of the
       // controls, not the generated ones of src/01
       "url": "https://github.com/abap2UI5-addons/custom-controls",
+      "branch": "main",
       "folder": "/custom-controls",
       "files": "/src/z2ui5_cl_cci*.clas.abap"
     }
