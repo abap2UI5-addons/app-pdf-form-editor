@@ -118,6 +118,9 @@ never by the browser.
   `z2ui5_cl_cci_pdf_designer=>ty_t_element`). The control writes the rows the user changed
   into the bound table before it raises `DESIGN`. What the canvas cannot draw - a line that is
   not horizontal, an element of every page it only shows - comes back as it went.
+- A text that is HTML (`Add > HTML`: headings, paragraphs, lists, tables - what
+  `zabaputil_cl_util_pdf_html` reads) is a text on the canvas that says what the HTML says: it
+  is moved and sized there, and written in the properties.
 - An image is drawn from the bytes the form carries, or as a grey square when it takes them
   from the data; a picture put on it on the canvas goes into the form. A barcode is drawn in
   its symbology with the sample values in it - GS1 data of Code 128 as its digits; the
@@ -266,8 +269,10 @@ GS1 Company Prefix of the company that prints it.
 - **The draft is the browser's**: it is kept in the storage of the browser the editor runs in
   - not on the system, not for another browser, and not when the storage is cleared.
 - **The canvas is not the printout**: it draws every text in one font (the printout has the
-  font of the element) and without its markup, a table with three rows of placeholders and
-  without its sums, a block once, a barcode in GS1 data as the plain Code 128 of its
+  font of the element) and without its markup, an HTML text as its plain text (as long as it
+  is in the printout, not as high as its box), a table with three rows of placeholders and
+  without its sums, a form from right to left with its tables as they are (the printout
+  mirrors them), a block once, a barcode in GS1 data as the plain Code 128 of its
   digits, and a barcode column as text. Header and footer areas and the background are not on it. A flow form switched to
   the canvas has the elements of later pages on the first one - an absolute form has one page
   to draw on.

@@ -75,6 +75,8 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         space_after   TYPE p LENGTH 8 DECIMALS 2,
         keep_lines    TYPE i,
         pdfa          TYPE abap_bool,
+        "! from right to left: the tables mirrored, the texts at the right
+        rtl           TYPE abap_bool,
         "! what the form carries besides its elements, as the editor says it
         font_info       TYPE string,
         background_info TYPE string,
@@ -140,6 +142,8 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         zebra      TYPE string,
         border     TYPE string,
         header_fill TYPE string,
+        "! of a table and of HTML: from right to left
+        rtl        TYPE abap_bool,
         "! the font as its parts: Helvetica, Times or Courier - bold, italic
         family     TYPE string,
         bold       TYPE abap_bool,
@@ -172,6 +176,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         block    TYPE abap_bool,
         markup   TYPE abap_bool,
         bookmark TYPE abap_bool,
+        "! a text that is HTML; what can run from right to left
+        html     TYPE abap_bool,
+        rtl      TYPE abap_bool,
         "! turned and transparent, at a fixed position
         rotate   TYPE abap_bool,
         radius   TYPE abap_bool,
@@ -693,6 +700,13 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     METHODS form_upload
       IMPORTING
         kind TYPE string.
+    "! What the row of an HTML element says of it: the first line of its
+    "! text, without the tags
+    METHODS html_info
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
     "! A list of names - T_SUM of a table - as one text and back
     METHODS names_text
       IMPORTING
@@ -1054,6 +1068,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `icon`  v = `sap-icon://bar-code`
             )->a( n = `press` v = client->_event( `ADD_BARCODE` )
         )->tag( `MenuItem`
+            )->a( n = `text`  v = `HTML`
+            )->a( n = `icon`  v = `sap-icon://source-code`
+            )->a( n = `press` v = client->_event( `ADD_HTML` )
+        )->tag( `MenuItem`
             )->a( n = `text`          v = `Line`
             )->a( n = `icon`          v = `sap-icon://less`
             )->a( n = `startsSection` v = `true`
@@ -1412,6 +1430,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `visible` v = client->_bind( ms_show-text )
             )->a( n = `change`  v = client->_event( `APPLY` )
         )->tag( `Label`
+            )->a( n = `text`    v = `HTML`
+            )->a( n = `visible` v = client->_bind( ms_show-html )
+        )->tag( `TextArea`
+            )->a( n = `value`   v = client->_bind( ms_edit-text )
+            )->a( n = `rows`    v = `12`
+            )->a( n = `tooltip` v = `Headings, paragraphs, lists, tables, bold and italic - no style sheets. A field in braces is its value`
+            )->a( n = `visible` v = client->_bind( ms_show-html )
+            )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Label`
             )->a( n = `text`    v = `Data`
             )->a( n = `visible` v = client->_bind( ms_show-barcode )
         )->tag( `Input`
@@ -1697,6 +1724,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `text`     v = `<b>, <i>, <u>, <color=RRGGBB> in the text`
             )->a( n = `selected` v = client->_bind( ms_edit-markup )
             )->a( n = `visible`  v = client->_bind( ms_show-markup )
+            )->a( n = `select`   v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Direction`
+            )->a( n = `visible` v = client->_bind( ms_show-rtl )
+        )->tag( `CheckBox`
+            )->a( n = `text`     v = `Right to left`
+            )->a( n = `tooltip`  v = `A table has its first column at the right, an HTML text starts at the right`
+            )->a( n = `selected` v = client->_bind( ms_edit-rtl )
+            )->a( n = `visible`  v = client->_bind( ms_show-rtl )
             )->a( n = `select`   v = client->_event( `APPLY` )
         )->tag( `Label`
             )->a( n = `text`    v = `Corner radius (mm)`
@@ -2290,6 +2326,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         )->tag( `CheckBox`
             )->a( n = `text`     v = `PDF/A-3b - needs the font above`
             )->a( n = `selected` v = client->_bind( ms_head-pdfa )
+            )->a( n = `select`   v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text` v = `Direction`
+        )->tag( `CheckBox`
+            )->a( n = `text`     v = `Right to left - tables mirrored, texts at the right`
+            )->a( n = `tooltip`  v = `For Arabic and Hebrew - they need the font above`
+            )->a( n = `selected` v = client->_bind( ms_head-rtl )
             )->a( n = `select`   v = client->_event( `APPLY` ) ).
 
   ENDMETHOD.
@@ -2472,7 +2515,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           undo_step( xsdbool( event = `REDO` OR event = `REDO_KEY` ) ).
         ENDIF.
       WHEN `SELECT` OR `ADD_TEXT` OR `ADD_TABLE` OR `ADD_LINE` OR `ADD_RECT` OR `ADD_SPACE` OR `ADD_PAGE_BREAK`
-          OR `ADD_IMAGE` OR `ADD_BARCODE` OR `ADD_REPEAT` OR `IMAGE_UPLOAD` OR `IMAGE_CLEAR`
+          OR `ADD_IMAGE` OR `ADD_BARCODE` OR `ADD_REPEAT` OR `ADD_HTML` OR `IMAGE_UPLOAD` OR `IMAGE_CLEAR`
           OR `FONT_UPLOAD` OR `BACKGROUND_UPLOAD` OR `BACKGROUND_FIRST_UPLOAD` OR `FONT_CLEAR` OR `BACKGROUND_CLEAR`
           OR `DELETE` OR `UP` OR `DOWN` OR `COLUMN_ADD` OR `COLUMN_DELETE` OR `FIELD` OR `APPLY` OR `DESIGN`
           OR `MODEL` OR `DUPLICATE` OR `DUPLICATE_KEY` OR `MOVE` OR `COLOR_SET` OR `FIELD_INSERT` OR `DECLARE`
@@ -2572,6 +2615,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         element_add( zabaputil_cl_util_pdf_form=>cs_type-barcode ).
       WHEN `ADD_REPEAT`.
         element_add( zabaputil_cl_util_pdf_form=>cs_type-repeat ).
+      WHEN `ADD_HTML`.
+        element_add( zabaputil_cl_util_pdf_form=>cs_type-html ).
 
       WHEN `IMAGE_UPLOAD`.
         image_upload( ).
@@ -3059,6 +3104,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         WHEN zabaputil_cl_util_pdf_form=>cs_type-page_break.
           ls_row-icon = `sap-icon://paging`.
           ls_row-info = `Page break`.
+        WHEN zabaputil_cl_util_pdf_form=>cs_type-html.
+          " what it says, without its tags
+          ls_row-icon = `sap-icon://source-code`.
+          ls_row-info = html_info( <element>-text ).
         WHEN OTHERS.
           ls_row-icon = `sap-icon://question-mark`.
           ls_row-info = <element>-type.
@@ -3247,7 +3296,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     CASE ls_field-kind.
 
       WHEN zabaputil_cl_util_pdf_form=>cs_field_kind-value.
-        IF lv_type <> zabaputil_cl_util_pdf_form=>cs_type-text AND lv_type <> zabaputil_cl_util_pdf_form=>cs_type-barcode.
+        IF lv_type <> zabaputil_cl_util_pdf_form=>cs_type-text AND lv_type <> zabaputil_cl_util_pdf_form=>cs_type-barcode
+            AND lv_type <> zabaputil_cl_util_pdf_form=>cs_type-html.
           client->message_toast_display( `Select a text to put the field into` ).
           RETURN.
         ENDIF.
@@ -3390,6 +3440,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     IF ms_edit-carry <> ms_edit_sent-carry.
       <element>-options-carry = ms_edit-carry.
     ENDIF.
+    IF ms_edit-rtl <> ms_edit_sent-rtl.
+      <element>-options-rtl = ms_edit-rtl.
+    ENDIF.
     IF ms_edit-zebra <> ms_edit_sent-zebra.
       <element>-options-zebra = ms_edit-zebra.
     ENDIF.
@@ -3425,12 +3478,21 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ls_row-id = |{ sy-tabix }|.
         ls_row-type = <element>-type.
         ls_row-name = <element>-name.
+        " the canvas has no HTML: it shows what the text says in the box of
+        " the element, to be moved and sized there - design_store keeps the HTML
+        DATA(lv_html) = xsdbool( <element>-type = zabaputil_cl_util_pdf_form=>cs_type-html ).
+        IF lv_html = abap_true.
+          ls_row-type = zabaputil_cl_util_pdf_form=>cs_type-text.
+        ENDIF.
         ls_row-every_page = <element>-every_page.
         ls_row-x = <element>-x.
         ls_row-y = <element>-y.
         ls_row-w = <element>-w.
         ls_row-h = <element>-h.
         ls_row-text = <element>-text.
+        IF lv_html = abap_true.
+          ls_row-text = zabaputil_cl_util_pdf_html=>plain_text( <element>-text ).
+        ENDIF.
         ls_row-font = <element>-font.
         ls_row-size = <element>-size.
         ls_row-color = <element>-color.
@@ -3505,14 +3567,20 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       ELSE.
         lv_index = 0.
       ENDIF.
-      ls_element-type = <row>-type.
+      " an HTML text was a text on the canvas: its place and its size are
+      " news, what it says there is not - the HTML stays
+      DATA(lv_html) = xsdbool( lv_index > 0 AND ls_element-type = zabaputil_cl_util_pdf_form=>cs_type-html
+                               AND <row>-type = zabaputil_cl_util_pdf_form=>cs_type-text ).
+      IF lv_html = abap_false.
+        ls_element-type = <row>-type.
+        ls_element-text = <row>-text.
+      ENDIF.
       ls_element-name = <row>-name.
       ls_element-every_page = <row>-every_page.
       ls_element-x = <row>-x.
       ls_element-y = <row>-y.
       ls_element-w = <row>-w.
       ls_element-h = <row>-h.
-      ls_element-text = <row>-text.
       ls_element-font = <row>-font.
       ls_element-size = <row>-size.
       ls_element-color = <row>-color.
@@ -3668,6 +3736,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ms_edit-total_text = <element>-options-total_text.
     ms_edit-group = <element>-options-group.
     ms_edit-carry = <element>-options-carry.
+    ms_edit-rtl = <element>-options-rtl.
     ms_edit-zebra = <element>-options-zebra.
     ms_edit-border = <element>-options-border.
     IF ms_edit-border IS INITIAL.
@@ -3746,6 +3815,16 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ms_show-font = abap_true.
         ms_show-table = abap_true.
         ms_show-rows = abap_true.
+        ms_show-rtl = abap_true.
+        ms_show-position = lv_absolute.
+        ms_show-width = lv_absolute.
+      WHEN zabaputil_cl_util_pdf_form=>cs_type-html.
+        " in the flow, or on a canvas from its place on between its edges -
+        " as long as it is, like a table
+        ms_show-html = abap_true.
+        ms_show-font = abap_true.
+        ms_show-align = abap_true.
+        ms_show-rtl = abap_true.
         ms_show-position = lv_absolute.
         ms_show-width = lv_absolute.
       WHEN zabaputil_cl_util_pdf_form=>cs_type-repeat.
@@ -3774,17 +3853,17 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     CASE <element>-type.
       WHEN zabaputil_cl_util_pdf_form=>cs_type-text OR zabaputil_cl_util_pdf_form=>cs_type-barcode
           OR zabaputil_cl_util_pdf_form=>cs_type-table OR zabaputil_cl_util_pdf_form=>cs_type-line
-          OR zabaputil_cl_util_pdf_form=>cs_type-rect.
+          OR zabaputil_cl_util_pdf_form=>cs_type-rect OR zabaputil_cl_util_pdf_form=>cs_type-html.
         ms_show-color = abap_true.
     ENDCASE.
     " the fields a text can name, and the placeholders the class could be
     " given an attribute for
-    IF ms_show-text = abap_true OR ms_show-barcode = abap_true.
+    IF ms_show-text = abap_true OR ms_show-barcode = abap_true OR ms_show-html = abap_true.
       insert_list( ).
       ms_show-insert = xsdbool( mt_insert IS NOT INITIAL ).
     ENDIF.
     ms_show-declare = xsdbool( declare_names( ) IS NOT INITIAL ).
-    ms_show-ref = xsdbool( ms_show-text = abap_true AND ms_show-insert = abap_true
+    ms_show-ref = xsdbool( ( ms_show-text = abap_true OR ms_show-html = abap_true ) AND ms_show-insert = abap_true
                            AND ( mv_field_format = `amount` OR mv_field_format = `quantity` ) ).
 
     " what a condition can name - a value that is filled, a table that has
@@ -3799,7 +3878,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     " the groups that have something to show
     ms_show-look = xsdbool( ms_show-color = abap_true OR ms_show-font = abap_true OR ms_show-fill = abap_true
-                            OR ms_show-align = abap_true OR ms_show-markup = abap_true OR ms_show-radius = abap_true ).
+                            OR ms_show-align = abap_true OR ms_show-markup = abap_true OR ms_show-radius = abap_true
+                            OR ms_show-rtl = abap_true ).
     ms_show-place = xsdbool( ms_show-fixed = abap_true OR ms_show-position = abap_true OR ms_show-width = abap_true
                              OR ms_show-height = abap_true OR ms_show-rotate = abap_true ).
     ms_show-more = xsdbool( ms_show-condition = abap_true OR ms_show-block = abap_true OR ms_show-bookmark = abap_true ).
@@ -3847,6 +3927,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ls_element-font = `Helvetica`.
         ls_element-size = 8.
         ls_element-h = 15.
+      WHEN zabaputil_cl_util_pdf_form=>cs_type-html.
+        ls_element-name = `HTML`.
+        ls_element-text = |<h2>Heading</h2>\n<p>A paragraph with a <b>bold</b> and an <i>italic</i> word.</p>\n| &&
+                          |<ul>\n<li>one</li>\n<li>two</li>\n</ul>|.
+        ls_element-font = `Helvetica`.
+        ls_element-size = 10.
+        ls_element-align = `L`.
       WHEN zabaputil_cl_util_pdf_form=>cs_type-repeat.
         " a block per row of the first table of the class: the elements
         " that name it in their block are printed once per row
@@ -3870,6 +3957,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           ls_element-h = 6.
         WHEN zabaputil_cl_util_pdf_form=>cs_type-table.
           ls_element-h = 20.
+        WHEN zabaputil_cl_util_pdf_form=>cs_type-html.
+          ls_element-w = 120.
+          ls_element-h = 30.
         WHEN zabaputil_cl_util_pdf_form=>cs_type-line.
           ls_element-w = 100.
         WHEN zabaputil_cl_util_pdf_form=>cs_type-rect.
@@ -4989,7 +5079,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       READ TABLE mt_element INDEX lv_index ASSIGNING <element>.
       CASE <element>-type.
         WHEN zabaputil_cl_util_pdf_form=>cs_type-text OR zabaputil_cl_util_pdf_form=>cs_type-barcode
-            OR zabaputil_cl_util_pdf_form=>cs_type-table.
+            OR zabaputil_cl_util_pdf_form=>cs_type-table OR zabaputil_cl_util_pdf_form=>cs_type-html.
           <element>-color = ls_from-color.
           IF ls_from-font IS NOT INITIAL.
             <element>-font = ls_from-font.
@@ -5213,7 +5303,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       ENDIF.
       IF <element>-x < 0 OR <element>-y < 0 OR <element>-x + <element>-w > lv_width
           OR ( <element>-y + <element>-h > lv_height AND <element>-type <> zabaputil_cl_util_pdf_form=>cs_type-table
-               AND <element>-type <> zabaputil_cl_util_pdf_form=>cs_type-repeat ).
+               AND <element>-type <> zabaputil_cl_util_pdf_form=>cs_type-repeat
+               AND <element>-type <> zabaputil_cl_util_pdf_form=>cs_type-html ).
         CLEAR ls_problem.
         ls_problem-element = sy-tabix.
         ls_problem-text = |Stands outside the page of { lv_width } x { lv_height } mm|.
@@ -5480,6 +5571,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     result-space_after = ms_head-space_after.
     result-keep_lines = ms_head-keep_lines.
     result-pdfa = ms_head-pdfa.
+    result-rtl = ms_head-rtl.
     result-t_element = mt_element.
 
   ENDMETHOD.
@@ -5525,6 +5617,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ms_head-space_after = val-space_after.
     ms_head-keep_lines = val-keep_lines.
     ms_head-pdfa = val-pdfa.
+    ms_head-rtl = val-rtl.
     ms_form_rest = val.
     CLEAR ms_form_rest-t_element.
     mt_element = val-t_element.
@@ -5723,6 +5816,23 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       WHEN `BACKGROUND_FIRST`.
         ms_form_rest-background_first = lv_bytes.
     ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD html_info.
+
+    result = zabaputil_cl_util_pdf_html=>plain_text( val ).
+    IF result CS |\n|.
+      result = substring_before( val = result
+                                 sub = |\n| ).
+    ENDIF.
+    IF strlen( result ) > 60.
+      result = |{ substring( val = result
+                             len = 60 ) }...|.
+    ENDIF.
+    IF result IS INITIAL.
+      result = `HTML - empty`.
+    ENDIF.
 
   ENDMETHOD.
 

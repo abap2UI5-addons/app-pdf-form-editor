@@ -310,6 +310,17 @@ browser and routes the page's requests into it.
   areas, the fallback font, the background pages - is kept in `ms_form_rest`; `form( )` starts
   from it, `form_set( )` fills it. The files come in through `form_upload( )`, which refuses
   what the engine cannot read before it is in the form.
+- **An HTML element** (`ADD_HTML`, abap-pdf's type `HTML`): its source is `ms_edit-text` in a
+  text area of its own (`ms_show-html`), with a font, a size, a colour, an alignment and a
+  direction; the fields of the class go into it as into a text. Its row of the list says what
+  it says (`html_info`: `zabaputil_cl_util_pdf_html=>plain_text`, the first line). **The canvas
+  has no HTML**: `design_load` hands it a `TEXT` row with that plain text, in the box of the
+  element, and `design_store` takes the place and the size of such a row and never its type
+  or its text - what is typed into it on the canvas is not the HTML. In an absolute form the
+  engine flows it from its y on between x and x + w, like a table.
+- **From right to left**: `ms_head-rtl` is the form's `rtl` (the form pane), `ms_edit-rtl` the
+  `options-rtl` of a table or an HTML element (`ms_show-rtl`, in the group Appearance). The
+  canvas does not mirror; the printout does.
 - **The canvas's rows carry symbology, angle, opacity, radius and block** - the type of
   custom-controls at the commit `.github/upstream.json` pins. abaplint reads custom-controls
   from `main` (and from `702` for the downport): a component added there has to be merged
