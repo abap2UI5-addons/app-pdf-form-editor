@@ -30,7 +30,9 @@ CLASS ltcl_samples IMPLEMENTATION.
       cl_abap_unit_assert=>assert_not_initial( ls_sample-id ).
       cl_abap_unit_assert=>assert_not_initial( ls_sample-title ).
       cl_abap_unit_assert=>assert_not_initial( ls_sample-info ).
-      cl_abap_unit_assert=>assert_true( act = xsdbool( `,Sales,Finance,Logistics,Office,` CS |,{ ls_sample-group },| )
+      DATA temp1 TYPE xsdboolean.
+      temp1 = boolc( `,Sales,Finance,Logistics,Office,` CS |,{ ls_sample-group },| ).
+      cl_abap_unit_assert=>assert_true( act = temp1
                                         msg = ls_sample-group ).
     ENDLOOP.
     " two layouts: forms that flow and forms that are drawn
@@ -50,38 +52,100 @@ CLASS ltcl_samples IMPLEMENTATION.
     DATA ls_order TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA ls_barcode TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
     DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
-    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO ls_sample.
-      IF lt_group IS INITIAL OR lt_group[ lines( lt_group ) ] <> ls_sample-group.
-        cl_abap_unit_assert=>assert_false( act = xsdbool( line_exists( lt_group[ table_line = ls_sample-group ] ) )
+    DATA temp1 TYPE z2ui5_cl_pdf_samples=>ty_t_sample.
+    temp1 = z2ui5_cl_pdf_samples=>list( ).
+    LOOP AT temp1 INTO ls_sample.
+      FIELD-SYMBOLS <temp2> LIKE LINE OF lt_group.
+      DATA temp3 LIKE sy-tabix.
+      IF NOT ( lt_group IS INITIAL ).
+        temp3 = sy-tabix.
+        READ TABLE lt_group INDEX lines( lt_group ) ASSIGNING <temp2>.
+        sy-tabix = temp3.
+        IF sy-subrc <> 0.
+          ASSERT 1 = 0.
+        ENDIF.
+      ENDIF.
+      IF lt_group IS INITIAL OR <temp2> <> ls_sample-group.
+        DATA temp2 TYPE xsdboolean.
+        DATA temp8 LIKE sy-subrc.
+        DATA temp10 LIKE sy-subrc.
+        DATA temp13 LIKE sy-tabix.
+        temp10 = sy-subrc.
+        temp13 = sy-tabix.
+        READ TABLE lt_group WITH KEY table_line = ls_sample-group TRANSPORTING NO FIELDS.
+        temp8 = sy-subrc.
+        sy-subrc = temp10.
+        sy-tabix = temp13.
+        temp2 = boolc( temp8 = 0 ).
+        cl_abap_unit_assert=>assert_false( act = temp2
                                            msg = ls_sample-group ).
         INSERT ls_sample-group INTO TABLE lt_group.
       ENDIF.
     ENDLOOP.
+    DATA temp4 TYPE string_table.
+    CLEAR temp4.
+    INSERT `Sales` INTO TABLE temp4.
+    INSERT `Finance` INTO TABLE temp4.
+    INSERT `Logistics` INTO TABLE temp4.
+    INSERT `Office` INTO TABLE temp4.
     cl_abap_unit_assert=>assert_equals(
-        exp = VALUE string_table( ( `Sales` ) ( `Finance` ) ( `Logistics` ) ( `Office` ) )
+        exp = temp4
         act = lt_group ).
 
     " a dunning letter lists the overdue items and says what is due; the
     " order confirmation carries the barcode of the order
     ls_dunning = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-dunning ).
-    ls_items = ls_dunning-t_element[ name = `Overdue items` ].
-    ls_due = ls_dunning-t_element[ name = `Total due` ].
+    FIELD-SYMBOLS <temp6> LIKE LINE OF ls_dunning-t_element.
+    DATA temp7 LIKE sy-tabix.
+    temp7 = sy-tabix.
+    READ TABLE ls_dunning-t_element WITH KEY name = `Overdue items` ASSIGNING <temp6>.
+    sy-tabix = temp7.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_items = <temp6>.
+    FIELD-SYMBOLS <temp8> LIKE LINE OF ls_dunning-t_element.
+    DATA temp9 LIKE sy-tabix.
+    temp9 = sy-tabix.
+    READ TABLE ls_dunning-t_element WITH KEY name = `Total due` ASSIGNING <temp8>.
+    sy-tabix = temp9.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_due = <temp8>.
     cl_abap_unit_assert=>assert_equals( exp = `T_ITEMS`
                                         act = ls_items-source ).
-    cl_abap_unit_assert=>assert_true( xsdbool( ls_due-text CS `{TOTAL_DUE}` ) ).
+    DATA temp5 TYPE xsdboolean.
+    temp5 = boolc( ls_due-text CS `{TOTAL_DUE}` ).
+    cl_abap_unit_assert=>assert_true( temp5 ).
     ls_order = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-order_confirm ).
-    ls_barcode = ls_order-t_element[ type = zabaputil_cl_util_pdf_form=>cs_type-barcode ].
+    FIELD-SYMBOLS <temp10> LIKE LINE OF ls_order-t_element.
+    DATA temp11 LIKE sy-tabix.
+    temp11 = sy-tabix.
+    READ TABLE ls_order-t_element WITH KEY type = zabaputil_cl_util_pdf_form=>cs_type-barcode ASSIGNING <temp10>.
+    sy-tabix = temp11.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_barcode = <temp10>.
     cl_abap_unit_assert=>assert_equals( exp = `{VBELN}`
                                         act = ls_barcode-text ).
     " every sample of sales and finance carries the logo
-    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO ls_sample
+    DATA temp12 TYPE z2ui5_cl_pdf_samples=>ty_t_sample.
+    temp12 = z2ui5_cl_pdf_samples=>list( ).
+    LOOP AT temp12 INTO ls_sample
          WHERE group = z2ui5_cl_pdf_samples=>cs_group-sales OR group = z2ui5_cl_pdf_samples=>cs_group-finance.
       IF ls_sample-id CP `DELIVERY*`.
         CONTINUE.
       ENDIF.
       " as an element, or in the header of the first page
       ls_form = z2ui5_cl_pdf_samples=>form( ls_sample-id ).
-      cl_abap_unit_assert=>assert_true( act = xsdbool( line_exists( ls_form-t_element[ name = `Logo` ] ) OR ls_form-header_first-image IS NOT INITIAL )
+      DATA temp6 TYPE xsdboolean.
+      DATA temp14 LIKE sy-subrc.
+      READ TABLE ls_form-t_element WITH KEY name = `Logo` TRANSPORTING NO FIELDS.
+      temp14 = sy-subrc.
+      temp6 = boolc( temp14 = 0 OR ls_form-header_first-image IS NOT INITIAL ).
+      cl_abap_unit_assert=>assert_true( act = temp6
                                         msg = ls_sample-id ).
     ENDLOOP.
   ENDMETHOD.
@@ -124,8 +188,9 @@ CLASS ltcl_samples IMPLEMENTATION.
     ENDLOOP.
     lv_content = zabaputil_cl_util_pdf_form=>build( val  = ls_form
                                                data = <data> )->page( 1 )->content( ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_bars > count( val = lv_content
-                                                              sub = ` re f` ) ) ).
+    DATA temp7 TYPE xsdboolean.
+    temp7 = boolc( lv_bars > count( val = lv_content sub = ` re f` ) ).
+    cl_abap_unit_assert=>assert_true( temp7 ).
   ENDMETHOD.
 
   METHOD logistics_scan.
@@ -138,22 +203,56 @@ CLASS ltcl_samples IMPLEMENTATION.
     DATA ls_last TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
     DATA lv_logo TYPE xstring.
     DATA lo_logo TYPE REF TO zabaputil_cl_util_pdf_image.
-    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO ls_sample WHERE group = `Logistics`.
+    DATA temp13 TYPE z2ui5_cl_pdf_samples=>ty_t_sample.
+    temp13 = z2ui5_cl_pdf_samples=>list( ).
+    LOOP AT temp13 INTO ls_sample WHERE group = `Logistics`.
       ls_form = z2ui5_cl_pdf_samples=>form( ls_sample-id ).
+      DATA temp8 TYPE xsdboolean.
+      DATA temp16 LIKE sy-subrc.
+      DATA temp17 LIKE sy-subrc.
+      DATA temp18 LIKE sy-tabix.
+      temp17 = sy-subrc.
+      temp18 = sy-tabix.
+      READ TABLE ls_form-t_element WITH KEY type = zabaputil_cl_util_pdf_form=>cs_type-barcode TRANSPORTING NO FIELDS.
+      temp16 = sy-subrc.
+      sy-subrc = temp17.
+      sy-tabix = temp18.
+      temp8 = boolc( temp16 = 0 ).
       cl_abap_unit_assert=>assert_true(
-          act = xsdbool( line_exists( ls_form-t_element[ type = zabaputil_cl_util_pdf_form=>cs_type-barcode ] ) )
+          act = temp8
           msg = ls_sample-id ).
+      DATA temp9 TYPE xsdboolean.
+      DATA temp19 LIKE sy-subrc.
+      DATA temp20 LIKE sy-subrc.
+      DATA temp21 LIKE sy-tabix.
+      temp20 = sy-subrc.
+      temp21 = sy-tabix.
+      READ TABLE ls_form-t_element WITH KEY type = zabaputil_cl_util_pdf_form=>cs_type-image TRANSPORTING NO FIELDS.
+      temp19 = sy-subrc.
+      sy-subrc = temp20.
+      sy-tabix = temp21.
+      temp9 = boolc( temp19 = 0 ).
       cl_abap_unit_assert=>assert_true(
-          act = xsdbool( line_exists( ls_form-t_element[ type = zabaputil_cl_util_pdf_form=>cs_type-image ] ) )
+          act = temp9
           msg = ls_sample-id ).
       LOOP AT ls_form-t_element TRANSPORTING NO FIELDS WHERE type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
         lv_barcodes = lv_barcodes + 1.
       ENDLOOP.
     ENDLOOP.
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_barcodes >= 6 ) ).
+    DATA temp10 TYPE xsdboolean.
+    temp10 = boolc( lv_barcodes >= 6 ).
+    cl_abap_unit_assert=>assert_true( temp10 ).
 
     ls_label = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-pallet_label ).
-    ls_last = ls_label-t_element[ lines( ls_label-t_element ) ].
+    FIELD-SYMBOLS <temp14> LIKE LINE OF ls_label-t_element.
+    DATA temp15 LIKE sy-tabix.
+    temp15 = sy-tabix.
+    READ TABLE ls_label-t_element INDEX lines( ls_label-t_element ) ASSIGNING <temp14>.
+    sy-tabix = temp15.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_last = <temp14>.
     cl_abap_unit_assert=>assert_equals( exp = `(00){SSCC}`
                                         act = ls_last-text ).
     cl_abap_unit_assert=>assert_equals( exp = `A5`
@@ -162,7 +261,7 @@ CLASS ltcl_samples IMPLEMENTATION.
     lv_logo = z2ui5_cl_pdf_samples=>logo( ).
     cl_abap_unit_assert=>assert_equals( exp = `89504E47`
                                         act = |{ lv_logo(4) }| ).
-    lo_logo = NEW #( content = lv_logo resource = `Im1` ).
+    CREATE OBJECT lo_logo EXPORTING content = lv_logo resource = `Im1`.
     cl_abap_unit_assert=>assert_equals( exp = 160
                                         act = lo_logo->width( ) ).
   ENDMETHOD.
@@ -175,12 +274,19 @@ CLASS ltcl_samples IMPLEMENTATION.
     DATA lv_definition TYPE string.
     DATA lv_name TYPE string.
     DATA lt_line TYPE string_table.
-    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO ls_sample.
+    DATA temp16 TYPE z2ui5_cl_pdf_samples=>ty_t_sample.
+    temp16 = z2ui5_cl_pdf_samples=>list( ).
+    LOOP AT temp16 INTO ls_sample.
       lv_definition = z2ui5_cl_pdf_samples=>definition( ls_sample-id ).
       lv_name = zabaputil_cl_util_pdf_source=>class_name( lv_definition ).
       cl_abap_unit_assert=>assert_not_initial( act = lv_name
                                                msg = ls_sample-id ).
-      cl_abap_unit_assert=>assert_false( act = xsdbool( line_exists( lt_name[ table_line = lv_name ] ) )
+      DATA temp11 TYPE xsdboolean.
+      DATA temp22 LIKE sy-subrc.
+      READ TABLE lt_name WITH KEY table_line = lv_name TRANSPORTING NO FIELDS.
+      temp22 = sy-subrc.
+      temp11 = boolc( temp22 = 0 ).
+      cl_abap_unit_assert=>assert_false( act = temp11
                                          msg = lv_name ).
       INSERT lv_name INTO TABLE lt_name.
       cl_abap_unit_assert=>assert_true( act = zabaputil_cl_util_pdf_source=>has_interface( lv_definition )
@@ -195,8 +301,11 @@ CLASS ltcl_samples IMPLEMENTATION.
                                            msg = ls_sample-id ).
       " no line a source could not hold, nothing a system would trim
       SPLIT lv_definition AT |\n| INTO TABLE lt_line.
-      LOOP AT lt_line INTO DATA(lv_line).
-        cl_abap_unit_assert=>assert_true( act = xsdbool( strlen( lv_line ) <= 100 )
+      DATA lv_line LIKE LINE OF lt_line.
+      LOOP AT lt_line INTO lv_line.
+        DATA temp12 TYPE xsdboolean.
+        temp12 = boolc( strlen( lv_line ) <= 100 ).
+        cl_abap_unit_assert=>assert_true( act = temp12
                                           msg = lv_line ).
       ENDLOOP.
     ENDLOOP.
@@ -217,7 +326,9 @@ CLASS ltcl_samples IMPLEMENTATION.
     FIELD-SYMBOLS <column> LIKE LINE OF <element>-t_column.
     DATA lv_text LIKE LINE OF lt_text.
     DATA lv_resolved TYPE string.
-    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO ls_sample.
+    DATA temp17 TYPE z2ui5_cl_pdf_samples=>ty_t_sample.
+    temp17 = z2ui5_cl_pdf_samples=>list( ).
+    LOOP AT temp17 INTO ls_sample.
       lv_definition = z2ui5_cl_pdf_samples=>definition( ls_sample-id ).
       lt_field = zabaputil_cl_util_pdf_source=>fields( lv_definition ).
       ls_form = z2ui5_cl_pdf_samples=>form( ls_sample-id ).
@@ -227,7 +338,11 @@ CLASS ltcl_samples IMPLEMENTATION.
       ASSIGN lr_data->* TO <data>.
 
 
-      lt_text = VALUE #( ( ls_form-header ) ( ls_form-footer ) ).
+      DATA temp18 TYPE string_table.
+      CLEAR temp18.
+      INSERT ls_form-header INTO TABLE temp18.
+      INSERT ls_form-footer INTO TABLE temp18.
+      lt_text = temp18.
       LOOP AT ls_form-t_element ASSIGNING <element>.
         " a block names the components of a row: check( ) judges it
         IF <element>-block IS NOT INITIAL.
@@ -238,12 +353,24 @@ CLASS ltcl_samples IMPLEMENTATION.
           CONTINUE.
         ENDIF.
         lv_source = to_upper( <element>-source ).
+        DATA temp13 TYPE xsdboolean.
+        DATA temp23 LIKE sy-subrc.
+        READ TABLE lt_field WITH KEY path = lv_source kind = zabaputil_cl_util_pdf_form=>cs_field_kind-table TRANSPORTING NO FIELDS.
+        temp23 = sy-subrc.
+        temp13 = boolc( temp23 = 0 ).
         cl_abap_unit_assert=>assert_true(
-            act = xsdbool( line_exists( lt_field[ path = lv_source kind = zabaputil_cl_util_pdf_form=>cs_field_kind-table ] ) )
+            act = temp13
             msg = |{ ls_sample-id }: { lv_source }| ).
         LOOP AT <element>-t_column ASSIGNING <column>.
+          DATA temp20 TYPE string.
+          temp20 = to_upper( <column>-name ).
+          DATA temp14 TYPE xsdboolean.
+          DATA temp24 LIKE sy-subrc.
+          READ TABLE lt_field WITH KEY path = temp20 kind = zabaputil_cl_util_pdf_form=>cs_field_kind-column parent = lv_source TRANSPORTING NO FIELDS.
+          temp24 = sy-subrc.
+          temp14 = boolc( temp24 = 0 ).
           cl_abap_unit_assert=>assert_true(
-              act = xsdbool( line_exists( lt_field[ path = to_upper( <column>-name ) kind = zabaputil_cl_util_pdf_form=>cs_field_kind-column parent = lv_source ] ) )
+              act = temp14
               msg = |{ ls_sample-id }: { lv_source }-{ <column>-name }| ).
         ENDLOOP.
       ENDLOOP.
@@ -259,7 +386,9 @@ CLASS ltcl_samples IMPLEMENTATION.
                                                         data = <data> ).
         lv_resolved = replace( val = lv_resolved sub = `{page}` with = `` occ = 0 ).
         lv_resolved = replace( val = lv_resolved sub = `{pages}` with = `` occ = 0 ).
-        cl_abap_unit_assert=>assert_false( act = xsdbool( lv_resolved CS `{` )
+        DATA temp15 TYPE xsdboolean.
+        temp15 = boolc( lv_resolved CS `{` ).
+        cl_abap_unit_assert=>assert_false( act = temp15
                                            msg = |{ ls_sample-id }: { lv_resolved }| ).
       ENDLOOP.
     ENDLOOP.
@@ -274,7 +403,9 @@ CLASS ltcl_samples IMPLEMENTATION.
     FIELD-SYMBOLS <data> TYPE data.
     DATA lo_pdf TYPE REF TO zabaputil_cl_util_pdf.
     DATA lv_file TYPE xstring.
-    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO ls_sample.
+    DATA temp21 TYPE z2ui5_cl_pdf_samples=>ty_t_sample.
+    temp21 = z2ui5_cl_pdf_samples=>list( ).
+    LOOP AT temp21 INTO ls_sample.
       ls_form = z2ui5_cl_pdf_samples=>form( ls_sample-id ).
       lr_data = zabaputil_cl_util_pdf_source=>sample_data( z2ui5_cl_pdf_samples=>definition( ls_sample-id ) ).
       ASSIGN lr_data->* TO <data>.
@@ -303,7 +434,9 @@ CLASS ltcl_samples IMPLEMENTATION.
     DATA lv_bottom TYPE p LENGTH 8 DECIMALS 2.
     DATA lv_found TYPE string.
     FIELD-SYMBOLS <element> LIKE LINE OF ls_form-t_element.
-    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO ls_sample.
+    DATA temp22 TYPE z2ui5_cl_pdf_samples=>ty_t_sample.
+    temp22 = z2ui5_cl_pdf_samples=>list( ).
+    LOOP AT temp22 INTO ls_sample.
       ls_form = z2ui5_cl_pdf_samples=>form( ls_sample-id ).
       " the samples are A4 or smaller: what is below this is in the bottom margin
       lv_bottom = 297 - ls_form-margin_bottom.
@@ -334,7 +467,9 @@ CLASS ltcl_samples IMPLEMENTATION.
     DATA lv_digits TYPE string.
     DATA lv_found TYPE string.
     DATA lv_at TYPE i.
-    LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO ls_sample.
+    DATA temp23 TYPE z2ui5_cl_pdf_samples=>ty_t_sample.
+    temp23 = z2ui5_cl_pdf_samples=>list( ).
+    LOOP AT temp23 INTO ls_sample.
       lv_text = zabaputil_cl_util_pdf_form=>stringify( z2ui5_cl_pdf_samples=>form( ls_sample-id ) ).
       lv_at = find( val = lv_text
                     sub = `IBAN DE` ).
@@ -371,28 +506,98 @@ CLASS ltcl_samples IMPLEMENTATION.
     DATA ls_letter TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA ls_body TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
     ls_invoice = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-invoice_totals ).
-    ls_items = ls_invoice-t_element[ name = `Items` ].
-    cl_abap_unit_assert=>assert_equals( exp = VALUE string_table( ( `NETWR` ) ) act = ls_items-options-t_sum ).
+    FIELD-SYMBOLS <temp24> LIKE LINE OF ls_invoice-t_element.
+    DATA temp25 LIKE sy-tabix.
+    temp25 = sy-tabix.
+    READ TABLE ls_invoice-t_element WITH KEY name = `Items` ASSIGNING <temp24>.
+    sy-tabix = temp25.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_items = <temp24>.
+    DATA temp26 TYPE string_table.
+    CLEAR temp26.
+    INSERT `NETWR` INTO TABLE temp26.
+    cl_abap_unit_assert=>assert_equals( exp = temp26 act = ls_items-options-t_sum ).
     cl_abap_unit_assert=>assert_equals( exp = `AUBEL` act = ls_items-options-group ).
     cl_abap_unit_assert=>assert_true( ls_items-options-carry ).
     cl_abap_unit_assert=>assert_true( ls_invoice-first_page ).
-    cl_abap_unit_assert=>assert_true( xsdbool( ls_invoice-footer_area-right CS `{pages}` ) ).
-    ls_discount = ls_invoice-t_element[ name = `Discount` ].
+    DATA temp16 TYPE xsdboolean.
+    temp16 = boolc( ls_invoice-footer_area-right CS `{pages}` ).
+    cl_abap_unit_assert=>assert_true( temp16 ).
+    FIELD-SYMBOLS <temp28> LIKE LINE OF ls_invoice-t_element.
+    DATA temp29 LIKE sy-tabix.
+    temp29 = sy-tabix.
+    READ TABLE ls_invoice-t_element WITH KEY name = `Discount` ASSIGNING <temp28>.
+    sy-tabix = temp29.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_discount = <temp28>.
     cl_abap_unit_assert=>assert_equals( exp = `DISCOUNT` act = ls_discount-condition ).
 
     " a parcel: the three symbologies besides Code 128, and a turned
     " warning that is there only when it applies
     ls_parcel = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-shipping_label ).
-    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( ls_parcel-t_element[ symbology = `QR` ] ) ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( ls_parcel-t_element[ symbology = `DATAMATRIX` ] ) ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( ls_parcel-t_element[ symbology = `EAN13` ] ) ) ).
-    ls_fragile = ls_parcel-t_element[ name = `Fragile` ].
+    DATA temp17 TYPE xsdboolean.
+    DATA temp27 LIKE sy-subrc.
+    DATA temp28 LIKE sy-subrc.
+    DATA temp30 LIKE sy-tabix.
+    temp28 = sy-subrc.
+    temp30 = sy-tabix.
+    READ TABLE ls_parcel-t_element WITH KEY symbology = `QR` TRANSPORTING NO FIELDS.
+    temp27 = sy-subrc.
+    sy-subrc = temp28.
+    sy-tabix = temp30.
+    temp17 = boolc( temp27 = 0 ).
+    cl_abap_unit_assert=>assert_true( temp17 ).
+    DATA temp18 TYPE xsdboolean.
+    DATA temp32 LIKE sy-subrc.
+    DATA temp34 LIKE sy-subrc.
+    DATA temp36 LIKE sy-tabix.
+    temp34 = sy-subrc.
+    temp36 = sy-tabix.
+    READ TABLE ls_parcel-t_element WITH KEY symbology = `DATAMATRIX` TRANSPORTING NO FIELDS.
+    temp32 = sy-subrc.
+    sy-subrc = temp34.
+    sy-tabix = temp36.
+    temp18 = boolc( temp32 = 0 ).
+    cl_abap_unit_assert=>assert_true( temp18 ).
+    DATA temp19 TYPE xsdboolean.
+    DATA temp37 LIKE sy-subrc.
+    DATA temp38 LIKE sy-subrc.
+    DATA temp39 LIKE sy-tabix.
+    temp38 = sy-subrc.
+    temp39 = sy-tabix.
+    READ TABLE ls_parcel-t_element WITH KEY symbology = `EAN13` TRANSPORTING NO FIELDS.
+    temp37 = sy-subrc.
+    sy-subrc = temp38.
+    sy-tabix = temp39.
+    temp19 = boolc( temp37 = 0 ).
+    cl_abap_unit_assert=>assert_true( temp19 ).
+    FIELD-SYMBOLS <temp30> LIKE LINE OF ls_parcel-t_element.
+    DATA temp31 LIKE sy-tabix.
+    temp31 = sy-tabix.
+    READ TABLE ls_parcel-t_element WITH KEY name = `Fragile` ASSIGNING <temp30>.
+    sy-tabix = temp31.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_fragile = <temp30>.
     cl_abap_unit_assert=>assert_equals( exp = 90 act = ls_fragile-angle ).
     cl_abap_unit_assert=>assert_equals( exp = `FRAGILE` act = ls_fragile-condition ).
 
     " a packing list: a block per package
     ls_packing = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-packing_list ).
-    ls_repeat = ls_packing-t_element[ type = zabaputil_cl_util_pdf_form=>cs_type-repeat ].
+    FIELD-SYMBOLS <temp32> LIKE LINE OF ls_packing-t_element.
+    DATA temp33 LIKE sy-tabix.
+    temp33 = sy-tabix.
+    READ TABLE ls_packing-t_element WITH KEY type = zabaputil_cl_util_pdf_form=>cs_type-repeat ASSIGNING <temp32>.
+    sy-tabix = temp33.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_repeat = <temp32>.
     cl_abap_unit_assert=>assert_equals( exp = `T_PACKAGES` act = ls_repeat-source ).
     lv_in_block = 0.
     LOOP AT ls_packing-t_element TRANSPORTING NO FIELDS WHERE block = ls_repeat-name.
@@ -403,7 +608,15 @@ CLASS ltcl_samples IMPLEMENTATION.
     " a letter on its paper - a PDF -, with markup and justified paragraphs
     ls_letter = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-letterhead ).
     cl_abap_unit_assert=>assert_equals( exp = `255044462D` act = |{ ls_letter-background(5) }| ).
-    ls_body = ls_letter-t_element[ name = `Body` ].
+    FIELD-SYMBOLS <temp34> LIKE LINE OF ls_letter-t_element.
+    DATA temp35 LIKE sy-tabix.
+    temp35 = sy-tabix.
+    READ TABLE ls_letter-t_element WITH KEY name = `Body` ASSIGNING <temp34>.
+    sy-tabix = temp35.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_body = <temp34>.
     cl_abap_unit_assert=>assert_true( ls_body-markup ).
     cl_abap_unit_assert=>assert_equals( exp = `J` act = ls_body-align ).
   ENDMETHOD.
