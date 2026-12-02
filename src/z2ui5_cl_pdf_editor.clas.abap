@@ -893,7 +893,14 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         )->tag( `Button`
             )->a( n = `text`  v = `Download PDF`
             )->a( n = `icon`  v = `sap-icon://download`
-            )->a( n = `press` v = client->_event( `DOWNLOAD` ) ).
+            )->a( n = `press` v = client->_event( `DOWNLOAD` )
+        )->tag( `ToolbarSeparator`
+        " the engine that prints the form is a repository of its own
+        )->tag( `Link`
+            )->a( n = `text`    v = `abap-pdf`
+            )->a( n = `href`    v = `https://github.com/abap-util/abap-pdf`
+            )->a( n = `target`  v = `_blank`
+            )->a( n = `tooltip` v = `The PDF engine of the editor on GitHub` ).
 
     " the draft of the last session: read when the first view is drawn, and
     " handed over as the argument of the event. Only then - a view drawn
