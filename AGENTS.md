@@ -134,6 +134,8 @@ browser and routes the page's requests into it.
   compresses its streams) with pako, `app/crypto-shim.mjs` the hash of every roundtrip.
 - From abap2UI5 1.151 on the frontend loads its bundles with a script element
   (`?z2ui5-bundle=...`); `web.mjs` answers those from the backend through the `src` property.
+  Every request goes through the backend one at a time (`backendFetch` queues them): the
+  transpiled ABAP is not reentrant, and the frontend asks for two bundles at once.
   A framework release that changes how the page loads its frontend shows up in
   `npm test` (`scripts/smoke.mjs`), which is why the workflow runs it before it publishes.
 - **custom-controls in the browser**: `transpile.mjs` takes `z2ui5_cl_cci`, the builder of

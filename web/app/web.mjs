@@ -31,7 +31,26 @@ await initializeABAP();
 // Takes the same argument shapes the Fetch API does - (url, init) AND a single
 // Request instance - because that is what actually reaches us, see the
 // FetchInterceptor note at the override below.
-async function backendFetch(input, options = {}) {
+//
+// One request at a time. The transpiled backend is ABAP: it keeps the
+// request it is serving in static state, and its kernel calls are async
+// functions - two requests that overlap interleave at every await and
+// answer with each other's state. The frontend does overlap them: a view
+// that names custom controls makes it ask for the core's bundle
+// (?z2ui5-bundle=cc) and the addon's (?z2ui5-bundle=cci) at the same moment,
+// and in custom-controls' copy of this page the cc script that came back
+// registered nothing - "the custom controls this view uses could not be
+// loaded". A server runs one ABAP session per request; the queue is that,
+// in a tab.
+let backendQueue = Promise.resolve();
+
+function backendFetch(input, options = {}) {
+  const run = backendQueue.then(() => backendRequest(input, options));
+  backendQueue = run.catch(() => {});
+  return run;
+}
+
+async function backendRequest(input, options) {
   const request = await readRequest(input, options);
   const url = request.url;
   let status = 200;
