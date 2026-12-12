@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_pdf_samples DEFINITION
+CLASS /z2ui5/cl_pdf_samples DEFINITION
   PUBLIC
   FINAL
   CREATE PUBLIC.
@@ -161,7 +161,7 @@ CLASS z2ui5_cl_pdf_samples DEFINITION
 ENDCLASS.
 
 
-CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
+CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD list.
 
