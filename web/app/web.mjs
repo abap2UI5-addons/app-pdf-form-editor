@@ -151,7 +151,7 @@ function isRequest(input) {
 const nativeFetch = globalThis.fetch.bind(globalThis);
 
 // The frontend names its endpoint without the trailing slash a project page
-// on GitHub Pages has (/app-pdf-forms/ -> /app-pdf-forms), so the two paths are compared
+// on GitHub Pages has (/app-pdf-form-editor/ -> /app-pdf-form-editor), so the two paths are compared
 // without it.
 const pagePath = (pathname) => pathname.replace(/\/+$/, "");
 

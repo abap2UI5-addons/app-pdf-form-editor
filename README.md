@@ -153,7 +153,7 @@ of a form: write its class on the left, build the form, copy the class out.
 cd web
 npm ci
 npm run build        # abap2UI5 main at its pin as node-runtime, transpile + bundle into web/build
-npm run serve        # http://localhost:8081/app-pdf-forms/
+npm run serve        # http://localhost:8081/app-pdf-form-editor/
 npm test             # the browser smoke
 ```
 
