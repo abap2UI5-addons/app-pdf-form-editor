@@ -4782,7 +4782,6 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           result = result && cl_abap_char_utilities=>horizontal_tab.
         WHEN `r` OR `b` OR `f`.
           " nothing a form prints
-          CONTINUE.
         WHEN `u`.
           " four hex digits: left as a blank, a form of this editor prints
           " what the text itself holds
