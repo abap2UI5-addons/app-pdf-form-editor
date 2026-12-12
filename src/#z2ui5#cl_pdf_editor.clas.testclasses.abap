@@ -1,5 +1,5 @@
 CLASS ltcl_editor DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING RISK LEVEL HARMLESS DURATION MEDIUM.
 
   PRIVATE SECTION.
 
@@ -1002,7 +1002,8 @@ CLASS ltcl_editor IMPLEMENTATION.
     " still the definition of a class, with the attributes in its public section
     cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_pdf_source=>check( lo_app->mv_definition ) ).
     DATA temp26 TYPE xsdboolean.
-    temp26 = boolc( field_index( path = `ROUTE` kind = zabaputil_cl_util_pdf_form=>cs_field_kind-value ) > 0 ).
+    temp26 = boolc( field_index( path = `ROUTE`
+kind = zabaputil_cl_util_pdf_form=>cs_field_kind-value ) > 0 ).
     cl_abap_unit_assert=>assert_true( temp26 ).
     cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/DECLARE` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `None` act = mo_test->model( |/MT_LIST/{ lv_text - 1 }/STATE| ) ).

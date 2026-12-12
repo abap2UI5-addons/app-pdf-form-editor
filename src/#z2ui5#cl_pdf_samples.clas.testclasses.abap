@@ -174,6 +174,9 @@ CLASS ltcl_samples IMPLEMENTATION.
 
     lr_data = zabaputil_cl_util_pdf_source=>sample_data(
                   /z2ui5/cl_pdf_samples=>definition( /z2ui5/cl_pdf_samples=>cs_id-goods_receipt ) ).
+    " without the data there is nothing to print: a failure, not a dump
+    cl_abap_unit_assert=>assert_bound( act = lr_data
+                                       msg = `no sample data of the goods receipt` ).
     ASSIGN lr_data->* TO <data>.
     lv_content = zabaputil_cl_util_pdf_form=>build( val  = ls_form
                                                data = <data> )->page( 1 )->content( ).
@@ -189,7 +192,8 @@ CLASS ltcl_samples IMPLEMENTATION.
     lv_content = zabaputil_cl_util_pdf_form=>build( val  = ls_form
                                                data = <data> )->page( 1 )->content( ).
     DATA temp7 TYPE xsdboolean.
-    temp7 = boolc( lv_bars > count( val = lv_content sub = ` re f` ) ).
+    temp7 = boolc( lv_bars > count( val = lv_content
+sub = ` re f` ) ).
     cl_abap_unit_assert=>assert_true( temp7 ).
   ENDMETHOD.
 
@@ -408,6 +412,8 @@ CLASS ltcl_samples IMPLEMENTATION.
     LOOP AT temp21 INTO ls_sample.
       ls_form = /z2ui5/cl_pdf_samples=>form( ls_sample-id ).
       lr_data = zabaputil_cl_util_pdf_source=>sample_data( /z2ui5/cl_pdf_samples=>definition( ls_sample-id ) ).
+      cl_abap_unit_assert=>assert_bound( act = lr_data
+                                         msg = ls_sample-id ).
       ASSIGN lr_data->* TO <data>.
       lo_pdf = zabaputil_cl_util_pdf_form=>build( val  = ls_form
                                                data = <data> ).

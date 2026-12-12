@@ -3731,7 +3731,8 @@ zabaputil_cl_util_pdf_context=>conv_get_xstring_by_string( mv_code ) ).
       " news, what it says there is not - the HTML stays
       DATA lv_html TYPE abap_bool.
       DATA temp13 TYPE xsdboolean.
-      temp13 = boolc( lv_index > 0 AND ls_element-type = zabaputil_cl_util_pdf_form=>cs_type-html AND <row>-type = zabaputil_cl_util_pdf_form=>cs_type-text ).
+      temp13 = boolc( lv_index > 0 AND ls_element-type = zabaputil_cl_util_pdf_form=>cs_type-html
+AND <row>-type = zabaputil_cl_util_pdf_form=>cs_type-text ).
       lv_html = temp13.
       IF lv_html = abap_false.
         ls_element-type = <row>-type.
@@ -4049,7 +4050,8 @@ DATA lt_line TYPE temp1.
     temp20 = boolc( declare_names( ) IS NOT INITIAL ).
     ms_show-declare = temp20.
     DATA temp21 TYPE xsdboolean.
-    temp21 = boolc( ( ms_show-text = abap_true OR ms_show-html = abap_true ) AND ms_show-insert = abap_true AND ( mv_field_format = `amount` OR mv_field_format = `quantity` ) ).
+    temp21 = boolc( ( ms_show-text = abap_true OR ms_show-html = abap_true ) AND ms_show-insert = abap_true
+AND ( mv_field_format = `amount` OR mv_field_format = `quantity` ) ).
     ms_show-ref = temp21.
 
     " what a condition can name - a value that is filled, a table that has
@@ -4067,10 +4069,13 @@ DATA lt_line TYPE temp1.
 
     " the groups that have something to show
     DATA temp22 TYPE xsdboolean.
-    temp22 = boolc( ms_show-color = abap_true OR ms_show-font = abap_true OR ms_show-fill = abap_true OR ms_show-align = abap_true OR ms_show-markup = abap_true OR ms_show-radius = abap_true OR ms_show-rtl = abap_true ).
+    temp22 = boolc( ms_show-color = abap_true OR ms_show-font = abap_true OR ms_show-fill = abap_true
+OR ms_show-align = abap_true OR ms_show-markup = abap_true OR ms_show-radius = abap_true
+OR ms_show-rtl = abap_true ).
     ms_show-look = temp22.
     DATA temp23 TYPE xsdboolean.
-    temp23 = boolc( ms_show-fixed = abap_true OR ms_show-position = abap_true OR ms_show-width = abap_true OR ms_show-height = abap_true OR ms_show-rotate = abap_true ).
+    temp23 = boolc( ms_show-fixed = abap_true OR ms_show-position = abap_true OR ms_show-width = abap_true
+OR ms_show-height = abap_true OR ms_show-rotate = abap_true ).
     ms_show-place = temp23.
     DATA temp24 TYPE xsdboolean.
     temp24 = boolc( ms_show-condition = abap_true OR ms_show-block = abap_true OR ms_show-bookmark = abap_true ).
@@ -5072,7 +5077,6 @@ DATA lt_part TYPE temp2.
           result = result && cl_abap_char_utilities=>horizontal_tab.
         WHEN `r` OR `b` OR `f`.
           " nothing a form prints
-          CONTINUE.
         WHEN `u`.
           " four hex digits: left as a blank, a form of this editor prints
           " what the text itself holds
@@ -6193,8 +6197,10 @@ DATA lt_part TYPE temp2.
     LOOP AT lt_part INTO lv_part.
       lv_part = to_upper( condense( lv_part ) ).
       DATA temp666 LIKE sy-subrc.
-      READ TABLE result WITH KEY table_line = lv_part TRANSPORTING NO FIELDS.
-      temp666 = sy-subrc.
+      IF lv_part IS NOT INITIAL.
+        READ TABLE result WITH KEY table_line = lv_part TRANSPORTING NO FIELDS.
+        temp666 = sy-subrc.
+      ENDIF.
       IF lv_part IS NOT INITIAL AND NOT temp666 = 0.
         INSERT lv_part INTO TABLE result.
       ENDIF.
