@@ -13,8 +13,8 @@
   },
   "license": "MIT",
   "devDependencies": {
-    "@abap2ui5/node-runtime": "1.152.0",
-    "@abaplint/transpiler-cli": "2.14.41",
+    "@abap2ui5/node-runtime": "1.151.0",
+    "@abaplint/transpiler-cli": "2.14.35",
     "@noble/hashes": "^2.5.0",
     "buffer": "^6.0.3",
     "copy-webpack-plugin": "^14.0.0",
