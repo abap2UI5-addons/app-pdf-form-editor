@@ -4690,7 +4690,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
           lv_found = abap_false.
           EXIT.
         ENDIF.
-        GET REFERENCE OF <next> INTO lr_at.
+        lr_at = REF #( <next> ).
       ENDLOOP.
       IF lv_found = abap_false.
         CONTINUE.
@@ -4863,7 +4863,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
             lv_name = to_upper( lv_name ).
             ASSIGN COMPONENT lv_name OF STRUCTURE <target> TO <child>.
             IF sy-subrc = 0.
-              GET REFERENCE OF <child> INTO lr_child.
+              lr_child = REF #( <child> ).
             ENDIF.
           ENDIF.
           json_value( EXPORTING json   = json
