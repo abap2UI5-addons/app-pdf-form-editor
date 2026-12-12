@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_pdf_samples DEFINITION
+CLASS /z2ui5/cl_pdf_samples DEFINITION
   PUBLIC
   FINAL
   CREATE PUBLIC.
@@ -161,11 +161,11 @@ CLASS z2ui5_cl_pdf_samples DEFINITION
 ENDCLASS.
 
 
-CLASS z2ui5_cl_pdf_samples IMPLEMENTATION.
+CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD list.
 
-    DATA temp36 TYPE z2ui5_cl_pdf_samples=>ty_t_sample.
+    DATA temp36 TYPE /z2ui5/cl_pdf_samples=>ty_t_sample.
     CLEAR temp36.
     DATA temp37 LIKE LINE OF temp36.
     temp37-id = cs_id-delivery.

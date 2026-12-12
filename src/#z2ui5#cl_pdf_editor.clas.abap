@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
+CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
 
   PUBLIC SECTION.
 
@@ -34,7 +34,7 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     " and comes back as source. The browser keeps a draft - the class as
     " Export would show it - and the editor takes it up again when it starts.
 
-    INTERFACES z2ui5_if_app.
+    INTERFACES /z2ui5/if_app.
 
     " a length in mm or a size in points is written out as the packed number
     " zabaputil_cl_util_pdf_form=>ty_length is, so that it reads as a number where
@@ -242,9 +242,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     " an element as the canvas has it: one flat row, the columns of a table
     " as name|title|width|align, a line each - and what a placeholder shows
     " there. The types of the control, PdfDesigner of custom-controls
-    TYPES ty_s_design TYPE z2ui5_cl_cci_pdf_designer=>ty_s_element.
-    TYPES ty_t_design TYPE z2ui5_cl_cci_pdf_designer=>ty_t_element.
-    TYPES ty_t_value TYPE z2ui5_cl_cci_pdf_designer=>ty_t_value.
+    TYPES ty_s_design TYPE /z2ui5/cl_cci_pdf_designer=>ty_s_element.
+    TYPES ty_t_design TYPE /z2ui5/cl_cci_pdf_designer=>ty_t_element.
+    TYPES ty_t_value TYPE /z2ui5/cl_cci_pdf_designer=>ty_t_value.
 
     " the draft in the storage of the browser, as the control z2ui5.cc.Storage
     " reads it and the frontend action STORE_DATA writes it
@@ -358,7 +358,7 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
 
   PROTECTED SECTION.
 
-    DATA client      TYPE REF TO z2ui5_if_client.
+    DATA client      TYPE REF TO /z2ui5/if_client.
     "! the printout as a data URI, what the download hands to the browser
     DATA mv_pdf      TYPE string.
     DATA mt_element  TYPE zabaputil_cl_util_pdf_form=>ty_t_element.
@@ -448,17 +448,17 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     METHODS view_display.
     METHODS view_elements
       IMPORTING
-        parent TYPE REF TO z2ui5_cl_ui5_view_builder.
+        parent TYPE REF TO /z2ui5/cl_ui5_view_builder.
     METHODS view_properties
       IMPORTING
-        parent TYPE REF TO z2ui5_cl_ui5_view_builder.
+        parent TYPE REF TO /z2ui5/cl_ui5_view_builder.
     METHODS view_form_properties
       IMPORTING
-        parent TYPE REF TO z2ui5_cl_ui5_view_builder.
+        parent TYPE REF TO /z2ui5/cl_ui5_view_builder.
     "! The group Table of the properties: sums, stripes, lines and columns
     METHODS view_table
       IMPORTING
-        parent TYPE REF TO z2ui5_cl_ui5_view_builder.
+        parent TYPE REF TO /z2ui5/cl_ui5_view_builder.
     "! A colour to pick, next to the field it goes into
     "! @parameter field | COLOR, FILL, ZEBRA or HEADER_FILL
     METHODS popover_color
@@ -466,13 +466,13 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
         field TYPE string.
     METHODS view_columns
       IMPORTING
-        parent TYPE REF TO z2ui5_cl_ui5_view_builder.
+        parent TYPE REF TO /z2ui5/cl_ui5_view_builder.
     METHODS view_class
       IMPORTING
-        parent TYPE REF TO z2ui5_cl_ui5_view_builder.
+        parent TYPE REF TO /z2ui5/cl_ui5_view_builder.
     METHODS view_fields
       IMPORTING
-        parent TYPE REF TO z2ui5_cl_ui5_view_builder.
+        parent TYPE REF TO /z2ui5/cl_ui5_view_builder.
     METHODS popup_code.
     METHODS popup_paste.
 
@@ -639,13 +639,13 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     "! A group of the properties: a panel with its title and its help
     METHODS view_group
       IMPORTING
-        parent        TYPE REF TO z2ui5_cl_ui5_view_builder
+        parent        TYPE REF TO /z2ui5/cl_ui5_view_builder
         group         TYPE string
         title         TYPE string
         visible       TYPE string
         expanded      TYPE string DEFAULT `true`
       RETURNING
-        VALUE(result) TYPE REF TO z2ui5_cl_ui5_view_builder.
+        VALUE(result) TYPE REF TO /z2ui5/cl_ui5_view_builder.
     "! The colours the elements of the form have, as a palette takes them
     METHODS colors_used
       RETURNING
@@ -777,9 +777,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
 ENDCLASS.
 
 
-CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
+CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
 
-  METHOD z2ui5_if_app~main.
+  METHOD /z2ui5/if_app~main.
 
     me->client = client.
     IF client->check_on_init( ) IS NOT INITIAL.
@@ -796,15 +796,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD view_display.
 
-    DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA view TYPE REF TO /z2ui5/cl_ui5_view_builder.
     DATA lv_canvas TYPE abap_bool.
-    DATA page TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA bar TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA page TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA bar TYPE REF TO /z2ui5/cl_ui5_view_builder.
     DATA lv_view_tip TYPE string.
-    DATA splitter TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA left TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA content TYPE REF TO z2ui5_cl_ui5_view_builder.
-    view = z2ui5_cl_ui5_view_builder=>factory(
+    DATA splitter TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA left TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA content TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    view = /z2ui5/cl_ui5_view_builder=>factory(
         )->ele( n = `View` ns = `mvc`
             )->a( n = `xmlns`        v = `sap.m`
             )->a( n = `xmlns:mvc`    v = `sap.ui.core.mvc`
@@ -824,7 +824,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " the namespace of the controls of custom-controls: the canvas, and the
     " Delete key of the list. The framework that serves them is the one the
     " editor needs anyway - the keys it binds are of the same release
-    z2ui5_cl_cci=>xmlns( view ).
+    /z2ui5/cl_cci=>xmlns( view ).
 
     page = view->ele( `Page`
         )->a( n = `title`           v = client->_bind( mv_title )
@@ -965,10 +965,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     IF lv_canvas = abap_true.
       " the canvas draws mt_design and writes what the user made of it back
       " into it before it raises its event
-      DATA temp589 TYPE z2ui5_if_client=>ty_s_event_control.
+      DATA temp589 TYPE /z2ui5/if_client=>ty_s_event_control.
       CLEAR temp589.
       temp589-check_no_busy = abap_true.
-      z2ui5_cl_cci_pdf_designer=>render( view     = splitter
+      /z2ui5/cl_cci_pdf_designer=>render( view     = splitter
                                          page     = client->_bind( ms_head )
                                          elements = client->_bind( mt_design )
                                          values   = client->_bind( mt_value )
@@ -996,7 +996,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     " what the check of the definition found, above the code: the most
     " severe kind of it, and every message
-    DATA box TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA box TYPE REF TO /z2ui5/cl_ui5_view_builder.
     DATA ls_check LIKE LINE OF mt_check.
     box = parent->ele( `FlexBox`
         )->a( n = `direction`  v = `Column`
@@ -1042,12 +1042,12 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD view_elements.
 
-    DATA area TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA bar TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA menu TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA list TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA item TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA row TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA area TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA bar TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA menu TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA list TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA item TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA row TYPE REF TO /z2ui5/cl_ui5_view_builder.
     DATA lv_row TYPE string.
     area = parent->ele( `ScrollContainer`
         )->a( n = `height`     v = `100%`
@@ -1187,7 +1187,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     " Delete while the focus is in the list - not bound for the page, where
     " it would be taken from every input field
-    z2ui5_cl_cci_key_press=>render( view   = area
+    /z2ui5/cl_cci_key_press=>render( view   = area
                                     keys   = `Delete`
                                     within = `elements`
                                     press  = client->_event( `DELETE_KEY` ) ).
@@ -1291,7 +1291,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     " what the class declares: a click puts a value into the selected text,
     " makes a table the source of the selected table or adds a column
-    DATA area TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA area TYPE REF TO /z2ui5/cl_ui5_view_builder.
     area = parent->ele( `ScrollContainer`
         )->a( n = `height`     v = `100%`
         )->a( n = `vertical`   v = `true`
@@ -1347,11 +1347,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD view_properties.
 
-    DATA pane TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA body TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA area TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA group TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA content TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA pane TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA body TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA area TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA group TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA content TYPE REF TO /z2ui5/cl_ui5_view_builder.
 
     " the middle pane: the properties of the selected element or those of
     " the form - one at a time, and both in the view, so that the switch
@@ -1906,8 +1906,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD view_table.
 
-    DATA group TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA content TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA group TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA content TYPE REF TO /z2ui5/cl_ui5_view_builder.
     group = view_group( parent   = parent
                         group    = `TABLE`
                         title    = `Table`
@@ -2008,8 +2008,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD view_columns.
 
-    DATA table TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA cells TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA table TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA cells TYPE REF TO /z2ui5/cl_ui5_view_builder.
     DATA lv_row TYPE string.
 
     parent->ele( `OverflowToolbar`
@@ -2114,7 +2114,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD view_form_properties.
 
-    DATA content TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA content TYPE REF TO /z2ui5/cl_ui5_view_builder.
     content = parent->ele( `VBox`
         )->a( n = `visible` v = client->_bind( ms_pane-form )
         )->ele( n = `SimpleForm` ns = `f`
@@ -2359,7 +2359,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA lv_hint TYPE string.
     DATA lv_type TYPE string.
     DATA li_data TYPE REF TO zabaputil_if_util_pdf_data.
-    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA popup TYPE REF TO /z2ui5/cl_ui5_view_builder.
     lv_hint = `The whole class: the definition as it is in the editor, and its implementation with the form in get( ). Create the class with it, or replace its source.`.
     lv_type = `Information`.
     IF zabaputil_cl_util_pdf_source=>class_name( mv_definition ) IS INITIAL.
@@ -2372,7 +2372,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     DATA temp2 TYPE xsdboolean.
     temp2 = boolc( mv_unknown_all IS NOT INITIAL ).
-    popup = z2ui5_cl_ui5_view_builder=>factory(
+    popup = /z2ui5/cl_ui5_view_builder=>factory(
         )->ele( n = `FragmentDefinition` ns = `core`
             )->a( n = `xmlns`      v = `sap.m`
             )->a( n = `xmlns:core` v = `sap.ui.core`
@@ -2458,7 +2458,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                         )->a( n = `press`   v = client->_event( `CODE_DOWNLOAD` )
                     )->tag( `Button`
                         )->a( n = `text`  v = `Close`
-                        )->a( n = `press` v = client->follow_up_action( z2ui5_if_client=>cs_event-popup_close ) ).
+                        )->a( n = `press` v = client->follow_up_action( /z2ui5/if_client=>cs_event-popup_close ) ).
 
     client->popup_display( popup->stringify( ) ).
 
@@ -2466,8 +2466,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
   METHOD popup_paste.
 
-    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
-    popup = z2ui5_cl_ui5_view_builder=>factory(
+    DATA popup TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    popup = /z2ui5/cl_ui5_view_builder=>factory(
         )->ele( n = `FragmentDefinition` ns = `core`
             )->a( n = `xmlns`       v = `sap.m`
             )->a( n = `xmlns:core`  v = `sap.ui.core`
@@ -2503,7 +2503,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                 )->ele( `endButton`
                     )->tag( `Button`
                         )->a( n = `text`  v = `Cancel`
-                        )->a( n = `press` v = client->follow_up_action( z2ui5_if_client=>cs_event-popup_close ) ).
+                        )->a( n = `press` v = client->follow_up_action( /z2ui5/if_client=>cs_event-popup_close ) ).
 
     client->popup_display( popup->stringify( ) ).
 
@@ -2881,10 +2881,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         view_display( ).
 
       WHEN `SAMPLES`.
-        DATA temp599 TYPE z2ui5_cl_pdf_editor=>ty_t_gallery.
+        DATA temp599 TYPE /z2ui5/cl_pdf_editor=>ty_t_gallery.
         CLEAR temp599.
-        DATA temp69 TYPE z2ui5_cl_pdf_samples=>ty_t_sample.
-        temp69 = z2ui5_cl_pdf_samples=>list( ).
+        DATA temp69 TYPE /z2ui5/cl_pdf_samples=>ty_t_sample.
+        temp69 = /z2ui5/cl_pdf_samples=>list( ).
         DATA ls_sample LIKE LINE OF temp69.
         LOOP AT temp69 INTO ls_sample.
           DATA temp600 LIKE LINE OF temp599.
@@ -2989,7 +2989,7 @@ zabaputil_cl_util_pdf_context=>conv_get_xstring_by_string( mv_code ) ).
         temp71 = |{ lv_file }.clas.abap|.
         INSERT temp71 INTO TABLE temp605.
         client->follow_up_action(
-            val   = z2ui5_if_client=>cs_event-download_b64_file
+            val   = /z2ui5/if_client=>cs_event-download_b64_file
             t_arg = temp605 ).
 
       WHEN `PASTE_FILE`.
@@ -3041,7 +3041,7 @@ zabaputil_cl_util_pdf_context=>conv_get_xstring_by_string( mv_code ) ).
         DATA temp607 TYPE string_table.
         CLEAR temp607.
         INSERT mv_code INTO TABLE temp607.
-        client->follow_up_action( val   = z2ui5_if_client=>cs_event-clipboard_copy
+        client->follow_up_action( val   = /z2ui5/if_client=>cs_event-clipboard_copy
                                   t_arg = temp607 ).
         client->message_toast_display( `The class is copied` ).
 
@@ -3049,7 +3049,7 @@ zabaputil_cl_util_pdf_context=>conv_get_xstring_by_string( mv_code ) ).
         DATA temp609 TYPE string_table.
         CLEAR temp609.
         INSERT mv_call INTO TABLE temp609.
-        client->follow_up_action( val   = z2ui5_if_client=>cs_event-clipboard_copy
+        client->follow_up_action( val   = /z2ui5/if_client=>cs_event-clipboard_copy
                                   t_arg = temp609 ).
         client->message_toast_display( `The call is copied` ).
 
@@ -3057,7 +3057,7 @@ zabaputil_cl_util_pdf_context=>conv_get_xstring_by_string( mv_code ) ).
         DATA temp611 TYPE string_table.
         CLEAR temp611.
         INSERT mv_call_classic INTO TABLE temp611.
-        client->follow_up_action( val   = z2ui5_if_client=>cs_event-clipboard_copy
+        client->follow_up_action( val   = /z2ui5/if_client=>cs_event-clipboard_copy
                                   t_arg = temp611 ).
         client->message_toast_display( `The 7.02 call is copied` ).
 
@@ -3092,7 +3092,7 @@ zabaputil_cl_util_pdf_context=>conv_get_xstring_by_string( mv_code ) ).
         DATA temp72 LIKE LINE OF temp613.
         temp72 = |{ lv_file }.pdf|.
         INSERT temp72 INTO TABLE temp613.
-        client->follow_up_action( val   = z2ui5_if_client=>cs_event-download_b64_file
+        client->follow_up_action( val   = /z2ui5/if_client=>cs_event-download_b64_file
                                   t_arg = temp613 ).
 
     ENDCASE.
@@ -3125,7 +3125,7 @@ zabaputil_cl_util_pdf_context=>conv_get_xstring_by_string( mv_code ) ).
     DATA temp7 TYPE xsdboolean.
     temp7 = boolc( ms_form_rest-fallback_font IS NOT INITIAL ).
     ms_head-has_font = temp7.
-    DATA temp615 TYPE z2ui5_cl_pdf_editor=>ty_s_head-font_info.
+    DATA temp615 TYPE /z2ui5/cl_pdf_editor=>ty_s_head-font_info.
     IF ms_head-has_font = abap_true.
       temp615 = |A TrueType font, { xstrlen( ms_form_rest-fallback_font ) } bytes|.
     ELSE.
@@ -3388,7 +3388,7 @@ zabaputil_cl_util_pdf_context=>conv_get_xstring_by_string( mv_code ) ).
           " what the canvas shows in the place of the placeholder - without
           " sample data the placeholder itself
           IF <data> IS ASSIGNED.
-            DATA temp620 TYPE z2ui5_cl_cci_pdf_designer=>ty_s_value.
+            DATA temp620 TYPE /z2ui5/cl_cci_pdf_designer=>ty_s_value.
             CLEAR temp620.
             temp620-path = <field>-path.
             temp620-value = zabaputil_cl_util_pdf_form=>resolve( val = ls_field-info data = <data> ).
@@ -4059,7 +4059,7 @@ DATA lt_line TYPE temp1.
       INSERT <field> INTO TABLE mt_choice_cond.
     ENDLOOP.
     LOOP AT mt_element ASSIGNING <block> WHERE type = zabaputil_cl_util_pdf_form=>cs_type-repeat AND name IS NOT INITIAL.
-      DATA temp629 TYPE z2ui5_cl_pdf_editor=>ty_s_field.
+      DATA temp629 TYPE /z2ui5/cl_pdf_editor=>ty_s_field.
       CLEAR temp629.
       temp629-path = <block>-name.
       INSERT temp629 INTO TABLE mt_choice_block.
@@ -4563,7 +4563,7 @@ DATA lt_part TYPE temp2.
       CLEAR temp646.
       INSERT lv_combo INTO TABLE temp646.
       INSERT lv_event INTO TABLE temp646.
-      client->follow_up_action( val   = z2ui5_if_client=>cs_event-keyboard_shortcut
+      client->follow_up_action( val   = /z2ui5/if_client=>cs_event-keyboard_shortcut
                                 t_arg = temp646 ).
     ENDLOOP.
 
@@ -4588,11 +4588,11 @@ DATA lt_part TYPE temp2.
 
   METHOD popover_color.
 
-    DATA popover TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA box TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA popover TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA box TYPE REF TO /z2ui5/cl_ui5_view_builder.
     DATA lv_used TYPE string.
 
-    popover = z2ui5_cl_ui5_view_builder=>factory( ).
+    popover = /z2ui5/cl_ui5_view_builder=>factory( ).
     box = popover->ele( n = `FragmentDefinition` ns = `core`
         )->a( n = `xmlns`      v = `sap.m`
         )->a( n = `xmlns:core` v = `sap.ui.core`
@@ -4857,8 +4857,8 @@ DATA lt_part TYPE temp2.
 
     " the form as it prints with the sample values of its class
     TRY.
-        ls_form = z2ui5_cl_pdf_samples=>form( id ).
-        lr_data = zabaputil_cl_util_pdf_source=>sample_data( z2ui5_cl_pdf_samples=>definition( id ) ).
+        ls_form = /z2ui5/cl_pdf_samples=>form( id ).
+        lr_data = zabaputil_cl_util_pdf_source=>sample_data( /z2ui5/cl_pdf_samples=>definition( id ) ).
         IF lr_data IS BOUND.
           ASSIGN lr_data->* TO <data>.
           lv_file = zabaputil_cl_util_pdf_form=>render( val  = ls_form
@@ -4877,12 +4877,12 @@ DATA lt_part TYPE temp2.
 
   METHOD popup_samples.
 
-    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA box TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA popup TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA box TYPE REF TO /z2ui5/cl_ui5_view_builder.
 
     " the forms on the left, the printout of the selected one next to them:
     " what a form looks like is seen before it replaces the one on screen
-    popup = z2ui5_cl_ui5_view_builder=>factory(
+    popup = /z2ui5/cl_ui5_view_builder=>factory(
         )->ele( n = `FragmentDefinition` ns = `core`
             )->a( n = `xmlns`      v = `sap.m`
             )->a( n = `xmlns:core` v = `sap.ui.core`
@@ -4928,7 +4928,7 @@ DATA lt_part TYPE temp2.
     popup->ele( `endButton`
         )->tag( `Button`
             )->a( n = `text`  v = `Cancel`
-            )->a( n = `press` v = client->follow_up_action( z2ui5_if_client=>cs_event-popup_close ) ).
+            )->a( n = `press` v = client->follow_up_action( /z2ui5/if_client=>cs_event-popup_close ) ).
 
     client->popup_display( popup->stringify( ) ).
 
@@ -5294,7 +5294,7 @@ DATA lt_part TYPE temp2.
         ENDIF.
         ASSIGN COMPONENT ls_field-path OF STRUCTURE <data> TO <table>.
         IF sy-subrc = 0.
-          DATA temp655 TYPE z2ui5_cl_cci_pdf_designer=>ty_s_value.
+          DATA temp655 TYPE /z2ui5/cl_cci_pdf_designer=>ty_s_value.
           CLEAR temp655.
           temp655-path = ls_field-path.
           temp655-value = |{ lines( <table> ) }|.
@@ -5320,8 +5320,8 @@ DATA lt_part TYPE temp2.
 
   METHOD popup_confirm.
 
-    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA dialog TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA popup TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA dialog TYPE REF TO /z2ui5/cl_ui5_view_builder.
     DATA lv_text TYPE string.
 
     mv_confirm = event.
@@ -5331,7 +5331,7 @@ DATA lt_part TYPE temp2.
       lv_text = `The form on screen has changes. The sample replaces it and its class, and Undo does not bring them back - Export first if you want to keep them.`.
     ENDIF.
 
-    popup = z2ui5_cl_ui5_view_builder=>factory( ).
+    popup = /z2ui5/cl_ui5_view_builder=>factory( ).
     dialog = popup->ele( n = `FragmentDefinition` ns = `core`
         )->a( n = `xmlns`      v = `sap.m`
         )->a( n = `xmlns:core` v = `sap.ui.core`
@@ -5351,7 +5351,7 @@ DATA lt_part TYPE temp2.
     dialog->ele( `endButton`
         )->tag( `Button`
             )->a( n = `text`  v = `Keep it`
-            )->a( n = `press` v = client->follow_up_action( z2ui5_if_client=>cs_event-popup_close ) ).
+            )->a( n = `press` v = client->follow_up_action( /z2ui5/if_client=>cs_event-popup_close ) ).
 
     client->popup_display( popup->stringify( ) ).
 
@@ -5442,7 +5442,7 @@ DATA lt_part TYPE temp2.
 
   METHOD popover_help.
 
-    DATA popover TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA popover TYPE REF TO /z2ui5/cl_ui5_view_builder.
     DATA lv_text TYPE string.
 
     CASE group.
@@ -5468,7 +5468,7 @@ DATA lt_part TYPE temp2.
                   `Bookmark level: the text is an entry of the outline of the PDF, 1 the top level.`.
     ENDCASE.
 
-    popover = z2ui5_cl_ui5_view_builder=>factory(
+    popover = /z2ui5/cl_ui5_view_builder=>factory(
         )->ele( n = `FragmentDefinition` ns = `core`
             )->a( n = `xmlns`      v = `sap.m`
             )->a( n = `xmlns:core` v = `sap.ui.core`
@@ -5488,7 +5488,7 @@ DATA lt_part TYPE temp2.
 
   METHOD view_group.
 
-    DATA panel TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA panel TYPE REF TO /z2ui5/cl_ui5_view_builder.
 
     panel = parent->ele( `Panel`
         )->a( n = `expandable` v = `true`
@@ -5562,7 +5562,7 @@ DATA lt_part TYPE temp2.
       ls_problem-icon = `sap-icon://tag`.
       CASE ls_unknown-part.
         WHEN zabaputil_cl_util_pdf_form=>cs_part-source.
-          DATA temp659 TYPE z2ui5_cl_pdf_editor=>ty_s_problem-text.
+          DATA temp659 TYPE /z2ui5/cl_pdf_editor=>ty_s_problem-text.
           IF ls_unknown-name IS INITIAL.
             temp659 = `No table to take the rows from`.
           ELSE.
@@ -5648,10 +5648,10 @@ DATA lt_part TYPE temp2.
 
   METHOD popup_check.
 
-    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA dialog TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA popup TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA dialog TYPE REF TO /z2ui5/cl_ui5_view_builder.
 
-    popup = z2ui5_cl_ui5_view_builder=>factory( ).
+    popup = /z2ui5/cl_ui5_view_builder=>factory( ).
     dialog = popup->ele( n = `FragmentDefinition` ns = `core`
         )->a( n = `xmlns`      v = `sap.m`
         )->a( n = `xmlns:core` v = `sap.ui.core`
@@ -5678,7 +5678,7 @@ DATA lt_part TYPE temp2.
     dialog->ele( `endButton`
         )->tag( `Button`
             )->a( n = `text`  v = `Close`
-            )->a( n = `press` v = client->follow_up_action( z2ui5_if_client=>cs_event-popup_close ) ).
+            )->a( n = `press` v = client->follow_up_action( /z2ui5/if_client=>cs_event-popup_close ) ).
 
     client->popup_display( popup->stringify( ) ).
 
@@ -5686,11 +5686,11 @@ DATA lt_part TYPE temp2.
 
   METHOD popup_sample.
 
-    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA dialog TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA table TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA popup TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA dialog TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA table TYPE REF TO /z2ui5/cl_ui5_view_builder.
 
-    popup = z2ui5_cl_ui5_view_builder=>factory( ).
+    popup = /z2ui5/cl_ui5_view_builder=>factory( ).
     dialog = popup->ele( n = `FragmentDefinition` ns = `core`
         )->a( n = `xmlns`      v = `sap.m`
         )->a( n = `xmlns:core` v = `sap.ui.core`
@@ -5754,7 +5754,7 @@ DATA lt_part TYPE temp2.
             )->a( n = `press`   v = client->_event( `SAMPLE_RESET` )
         )->tag( `Button`
             )->a( n = `text`  v = `Cancel`
-            )->a( n = `press` v = client->follow_up_action( z2ui5_if_client=>cs_event-popup_close ) ).
+            )->a( n = `press` v = client->follow_up_action( /z2ui5/if_client=>cs_event-popup_close ) ).
 
     client->popup_display( popup->stringify( ) ).
 
@@ -5762,9 +5762,9 @@ DATA lt_part TYPE temp2.
 
   METHOD popup_column.
 
-    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA dialog TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA form TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA popup TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA dialog TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA form TYPE REF TO /z2ui5/cl_ui5_view_builder.
     DATA lv_row TYPE string.
 
     IF index < 1 OR index > lines( mt_column ).
@@ -5777,7 +5777,7 @@ DATA lt_part TYPE temp2.
                       sub  = `}`
                       with = |/{ index - 1 }/| ).
 
-    popup = z2ui5_cl_ui5_view_builder=>factory( ).
+    popup = /z2ui5/cl_ui5_view_builder=>factory( ).
     FIELD-SYMBOLS <temp660> LIKE LINE OF mt_column.
     DATA temp661 LIKE sy-tabix.
     temp661 = sy-tabix.
@@ -6009,7 +6009,7 @@ DATA lt_part TYPE temp2.
     DATA temp73 LIKE LINE OF temp664.
     temp73 = |${ client->_bind( ms_draft ) }|.
     INSERT temp73 INTO TABLE temp664.
-    client->follow_up_action( val   = z2ui5_if_client=>cs_event-store_data
+    client->follow_up_action( val   = /z2ui5/if_client=>cs_event-store_data
                               t_arg = temp664 ).
 
   ENDMETHOD.
@@ -6310,7 +6310,7 @@ DATA lt_part TYPE temp2.
 
     mv_tab = `CLASS`.
     pane_set( `ELEMENT` ).
-    sample_set( z2ui5_cl_pdf_samples=>cs_id-delivery ).
+    sample_set( /z2ui5/cl_pdf_samples=>cs_id-delivery ).
 
   ENDMETHOD.
 
@@ -6318,9 +6318,9 @@ DATA lt_part TYPE temp2.
 
     " a sample is the source of a class that exists nowhere: its definition
     " into the editor, its form on screen
-    mv_definition = z2ui5_cl_pdf_samples=>definition( id ).
+    mv_definition = /z2ui5/cl_pdf_samples=>definition( id ).
     CLEAR mv_implementation.
-    form_set( z2ui5_cl_pdf_samples=>form( id ) ).
+    form_set( /z2ui5/cl_pdf_samples=>form( id ) ).
     undo_reset( ).
 
   ENDMETHOD.

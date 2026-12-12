@@ -4,7 +4,7 @@ CLASS ltcl_editor DEFINITION FINAL
   PRIVATE SECTION.
 
     " the editor driven through the real framework, one roundtrip per call
-    DATA mo_test TYPE REF TO z2ui5_cl_ui5_test.
+    DATA mo_test TYPE REF TO /z2ui5/cl_ui5_test.
 
     METHODS setup RAISING cx_static_check.
 
@@ -148,9 +148,9 @@ CLASS ltcl_editor IMPLEMENTATION.
   METHOD setup.
     " the editor opens on the class; the tests work on the elements of the
     " form, so that is the tab they start on
-    DATA temp1 TYPE REF TO z2ui5_cl_pdf_editor.
-    CREATE OBJECT temp1 TYPE z2ui5_cl_pdf_editor.
-    mo_test = z2ui5_cl_ui5_test=>start( temp1 ).
+    DATA temp1 TYPE REF TO /z2ui5/cl_pdf_editor.
+    CREATE OBJECT temp1 TYPE /z2ui5/cl_pdf_editor.
+    mo_test = /z2ui5/cl_ui5_test=>start( temp1 ).
     mo_test->set_model( path = `/MV_TAB`
                         val  = `ELEMENTS` ).
     mo_test->event( `TAB` ).
@@ -158,7 +158,7 @@ CLASS ltcl_editor IMPLEMENTATION.
 
   METHOD form.
     " the instance of the last roundtrip - an older reference is a dead one
-    DATA temp2 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp2 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp2 ?= mo_test->app( ).
     result = temp2->form( ).
   ENDMETHOD.
@@ -517,7 +517,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MV_CAN_UNDO` ) ).
     DATA temp43 TYPE string_table.
     CLEAR temp43.
-    INSERT z2ui5_cl_pdf_samples=>cs_id-delivery INTO TABLE temp43.
+    INSERT /z2ui5/cl_pdf_samples=>cs_id-delivery INTO TABLE temp43.
     mo_test->event( val   = `SAMPLE`
                     t_arg = temp43 ).
     cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_UNDO` ) ).
@@ -525,7 +525,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->event( `NEW` ).
     cl_abap_unit_assert=>assert_initial( form( )-t_element ).
     mo_test->event( `UNDO` ).
-    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-delivery )-t_element
+    cl_abap_unit_assert=>assert_equals( exp = /z2ui5/cl_pdf_samples=>form( /z2ui5/cl_pdf_samples=>cs_id-delivery )-t_element
                                         act = form( )-t_element ).
   ENDMETHOD.
 
@@ -638,12 +638,12 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD keys_are_bound.
-    DATA lo_fresh TYPE REF TO z2ui5_cl_ui5_test.
+    DATA lo_fresh TYPE REF TO /z2ui5/cl_ui5_test.
     DATA lv_response TYPE string.
     " on the class the keys are the code editor's
-    DATA temp61 TYPE REF TO z2ui5_cl_pdf_editor.
-    CREATE OBJECT temp61 TYPE z2ui5_cl_pdf_editor.
-    lo_fresh = z2ui5_cl_ui5_test=>start( temp61 ).
+    DATA temp61 TYPE REF TO /z2ui5/cl_pdf_editor.
+    CREATE OBJECT temp61 TYPE /z2ui5/cl_pdf_editor.
+    lo_fresh = /z2ui5/cl_ui5_test=>start( temp61 ).
     DATA temp10 TYPE xsdboolean.
     temp10 = boolc( lo_fresh->response( ) CS `KEYBOARD_SHORTCUT` ).
     cl_abap_unit_assert=>assert_false( temp10 ).
@@ -682,14 +682,14 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD samples_with_a_printout.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_first TYPE string.
     " the dialog lists every sample and prints the selected one
     mo_test->event( `SAMPLES` ).
-    DATA temp62 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp62 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp62 ?= mo_test->app( ).
     lo_app = temp62.
-    cl_abap_unit_assert=>assert_equals( exp = lines( z2ui5_cl_pdf_samples=>list( ) ) act = lines( lo_app->mt_gallery ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lines( /z2ui5/cl_pdf_samples=>list( ) ) act = lines( lo_app->mt_gallery ) ).
     cl_abap_unit_assert=>assert_equals( exp = 18 act = lines( lo_app->mt_gallery ) ).
     DATA temp18 TYPE xsdboolean.
     temp18 = boolc( mo_test->popup_xml( ) CS `SAMPLE_OPEN` ).
@@ -709,11 +709,11 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MT_GALLERY/0/SELECTED` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_GALLERY/1/SELECTED` ) ).
     cl_abap_unit_assert=>assert_differs( exp = lv_first act = mo_test->model( `/MV_GALLERY` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_pdf_samples=>form( z2ui5_cl_pdf_samples=>cs_id-delivery )-t_element
+    cl_abap_unit_assert=>assert_equals( exp = /z2ui5/cl_pdf_samples=>form( /z2ui5/cl_pdf_samples=>cs_id-delivery )-t_element
                                         act = form( )-t_element ).
 
     " Open takes it
-    DATA temp65 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp65 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp65 ?= mo_test->app( ).
     lo_app = temp65.
     FIELD-SYMBOLS <temp66> LIKE LINE OF lo_app->mt_gallery.
@@ -726,13 +726,13 @@ CLASS ltcl_editor IMPLEMENTATION.
     ENDIF.
     lv_first = <temp66>-id.
     mo_test->event( `SAMPLE_OPEN` ).
-    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_pdf_samples=>form( lv_first )-t_element
+    cl_abap_unit_assert=>assert_equals( exp = /z2ui5/cl_pdf_samples=>form( lv_first )-t_element
                                         act = form( )-t_element ).
     cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_UNDO` ) ).
   ENDMETHOD.
 
   METHOD field_out_of_the_menu.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_text TYPE i.
     DATA lv_before TYPE string.
     DATA lv_path TYPE string.
@@ -746,7 +746,7 @@ CLASS ltcl_editor IMPLEMENTATION.
                     t_arg = temp68 ).
     " a text is offered the values of the class
     cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/INSERT` ) ).
-    DATA temp70 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp70 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp70 ?= mo_test->app( ).
     lo_app = temp70.
     cl_abap_unit_assert=>assert_not_initial( lo_app->mt_insert ).
@@ -828,7 +828,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD block_moves_its_rows_in.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_block TYPE i.
     DATA lv_text TYPE i.
     " a block, and a text printed once per row of it
@@ -843,7 +843,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( |/MT_LIST/{ lv_text - 1 }/INDENT| ) ).
     cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( |/MT_LIST/{ lv_block - 1 }/INDENT| ) ).
     " and it is offered what a row of the block's table has
-    DATA temp77 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp77 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp77 ?= mo_test->app( ).
     lo_app = temp77.
     DATA temp21 TYPE xsdboolean.
@@ -973,7 +973,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD placeholder_is_declared.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_text TYPE i.
     lv_text = first_of( zabaputil_cl_util_pdf_form=>cs_type-text ).
     DATA temp88 TYPE string_table.
@@ -992,7 +992,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/DECLARE` ) ).
 
     mo_test->event( `DECLARE` ).
-    DATA temp90 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp90 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp90 ?= mo_test->app( ).
     lo_app = temp90.
     cl_abap_unit_assert=>assert_equals( exp = 1 act = count( val = lo_app->mv_definition sub = `    DATA route TYPE string.` ) ).
@@ -1013,7 +1013,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     " a drawn form: the canvas says which row was clicked, counted from 0
     DATA temp91 TYPE string_table.
     CLEAR temp91.
-    INSERT z2ui5_cl_pdf_samples=>cs_id-delivery_canvas INTO TABLE temp91.
+    INSERT /z2ui5/cl_pdf_samples=>cs_id-delivery_canvas INTO TABLE temp91.
     mo_test->event( val   = `SAMPLE`
                     t_arg = temp91 ).
     DATA temp27 TYPE xsdboolean.
@@ -1068,7 +1068,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD hidden_for_a_while.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_text TYPE i.
     DATA lv_before TYPE string.
     DATA lv_hidden TYPE string.
@@ -1092,7 +1092,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     lv_hidden = mo_test->model( `/MV_PREVIEW` ).
     cl_abap_unit_assert=>assert_differs( exp = lv_before act = lv_hidden ).
     " the form says so, and so does the class that is exported
-    DATA temp105 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp105 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp105 ?= mo_test->app( ).
     lo_app = temp105.
     DATA temp30 TYPE xsdboolean.
@@ -1114,16 +1114,16 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD hidden_on_the_canvas.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA ls_before TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA temp108 TYPE string_table.
     CLEAR temp108.
-    INSERT z2ui5_cl_pdf_samples=>cs_id-delivery_canvas INTO TABLE temp108.
+    INSERT /z2ui5/cl_pdf_samples=>cs_id-delivery_canvas INTO TABLE temp108.
     mo_test->event( val   = `SAMPLE`
                     t_arg = temp108 ).
     ls_before = form( ).
-    DATA temp110 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp110 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp110 ?= mo_test->app( ).
     lo_app = temp110.
     cl_abap_unit_assert=>assert_equals( exp = lines( ls_before-t_element ) act = lines( lo_app->mt_design ) ).
@@ -1141,7 +1141,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     INSERT temp24 INTO TABLE temp113.
     mo_test->event( val   = `HIDE`
                     t_arg = temp113 ).
-    DATA temp115 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp115 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp115 ?= mo_test->app( ).
     lo_app = temp115.
     cl_abap_unit_assert=>assert_equals( exp = lines( ls_before-t_element ) - 2 act = lines( lo_app->mt_design ) ).
@@ -1246,10 +1246,10 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MT_LIST/2/SELECTED` ) ).
 
     " an element removed on the canvas is gone, a hidden one is not
-    DATA temp134 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp134 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp134 ?= mo_test->app( ).
     lo_app = temp134.
-    DATA temp135 TYPE z2ui5_cl_pdf_editor=>ty_t_design.
+    DATA temp135 TYPE /z2ui5/cl_pdf_editor=>ty_t_design.
     CLEAR temp135.
     FIELD-SYMBOLS <temp29> LIKE LINE OF lo_app->mt_design.
     DATA temp30 LIKE sy-tabix.
@@ -1343,7 +1343,7 @@ CLASS ltcl_editor IMPLEMENTATION.
 
   METHOD sample_values_of_the_user.
     DATA lv_before TYPE string.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     lv_before = mo_test->model( `/MV_PREVIEW` ).
     mo_test->event( `SAMPLE_EDIT` ).
     DATA temp32 TYPE xsdboolean.
@@ -1356,7 +1356,7 @@ CLASS ltcl_editor IMPLEMENTATION.
                         val  = `A very long delivery number` ).
     mo_test->event( `SAMPLE_APPLY` ).
     cl_abap_unit_assert=>assert_differs( exp = lv_before act = mo_test->model( `/MV_PREVIEW` ) ).
-    DATA temp147 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp147 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp147 ?= mo_test->app( ).
     lo_app = temp147.
     FIELD-SYMBOLS <temp148> LIKE LINE OF lo_app->mt_value.
@@ -1372,7 +1372,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_UNDO` ) ).
     " and it stays over other events
     mo_test->event( `ADD_LINE` ).
-    DATA temp150 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp150 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp150 ?= mo_test->app( ).
     lo_app = temp150.
     FIELD-SYMBOLS <temp151> LIKE LINE OF lo_app->mt_value.
@@ -1392,7 +1392,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD field_as_an_amount.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_text TYPE i.
     DATA lv_path TYPE string.
     lv_text = first_of( zabaputil_cl_util_pdf_form=>cs_type-text ).
@@ -1409,7 +1409,7 @@ CLASS ltcl_editor IMPLEMENTATION.
                         val  = `amount` ).
     mo_test->event( `APPLY` ).
     cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/REF` ) ).
-    DATA temp155 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp155 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp155 ?= mo_test->app( ).
     lo_app = temp155.
     FIELD-SYMBOLS <temp156> LIKE LINE OF lo_app->mt_insert.
@@ -1457,10 +1457,10 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD choices_of_a_condition.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_block TYPE i.
     " a condition names a value or a table of the class
-    DATA temp164 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp164 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp164 ?= mo_test->app( ).
     lo_app = temp164.
     DATA temp36 TYPE xsdboolean.
@@ -1506,7 +1506,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     " and an element is in one of the blocks the form has
     mo_test->event( `ADD_REPEAT` ).
     lv_block = first_of( zabaputil_cl_util_pdf_form=>cs_type-repeat ).
-    DATA temp165 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp165 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp165 ?= mo_test->app( ).
     lo_app = temp165.
     FIELD-SYMBOLS <temp166> LIKE LINE OF lo_app->mt_choice_block.
@@ -1656,10 +1656,10 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD check_lists_what_is_wrong.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_text TYPE i.
     " the sample names only what its class has
-    DATA temp186 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp186 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp186 ?= mo_test->app( ).
     lo_app = temp186.
     cl_abap_unit_assert=>assert_initial( lo_app->mt_problem ).
@@ -1683,7 +1683,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->event( val   = `HIDE`
                     t_arg = temp189 ).
     cl_abap_unit_assert=>assert_equals( exp = `Check (2)` act = mo_test->model( `/MV_PROBLEM_TEXT` ) ).
-    DATA temp191 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp191 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp191 ?= mo_test->app( ).
     lo_app = temp191.
     FIELD-SYMBOLS <temp192> LIKE LINE OF lo_app->mt_problem.
@@ -1763,13 +1763,13 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD rows_of_a_sample_table.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_before TYPE string.
     DATA lv_row TYPE i.
     lv_before = mo_test->model( `/MV_PREVIEW` ).
     " the dialog lists the table of the class with the rows it has
     mo_test->event( `SAMPLE_EDIT` ).
-    DATA temp200 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp200 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp200 ?= mo_test->app( ).
     lo_app = temp200.
     DATA temp201 LIKE sy-subrc.
@@ -1802,7 +1802,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( temp51 ).
     cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
     mo_test->event( `SAMPLE_EDIT` ).
-    DATA temp204 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp204 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp204 ?= mo_test->app( ).
     lo_app = temp204.
     FIELD-SYMBOLS <temp205> LIKE LINE OF lo_app->mt_sample.
@@ -1929,17 +1929,17 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD outside_the_page.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     " a box is always at its place: beyond the right edge of an A4 page
     mo_test->event( `ADD_RECT` ).
-    DATA temp213 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp213 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp213 ?= mo_test->app( ).
     lo_app = temp213.
     cl_abap_unit_assert=>assert_initial( lo_app->mt_problem ).
     mo_test->set_model( path = `/MS_EDIT/X`
                         val  = 180 ).
     mo_test->event( `APPLY` ).
-    DATA temp214 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp214 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp214 ?= mo_test->app( ).
     lo_app = temp214.
     cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( lo_app->mt_problem ) ).
@@ -2018,7 +2018,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD data_of_a_real_document.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_before TYPE string.
     DATA lv_json TYPE string.
     DATA lv_row TYPE i.
@@ -2041,7 +2041,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_differs( exp = lv_before act = mo_test->model( `/MV_PREVIEW` ) ).
 
     " the values of the printout are the document's
-    DATA temp227 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp227 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp227 ?= mo_test->app( ).
     lo_app = temp227.
     FIELD-SYMBOLS <temp228> LIKE LINE OF lo_app->mt_value.
@@ -2073,7 +2073,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `London` act = <temp232>-value ).
     " and its table has the rows of the document
     mo_test->event( `SAMPLE_EDIT` ).
-    DATA temp234 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp234 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp234 ?= mo_test->app( ).
     lo_app = temp234.
     DATA temp235 LIKE sy-subrc.
@@ -2099,7 +2099,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->set_model( path = `/MT_SAMPLE/0/VALUE`
                         val  = `90000001` ).
     mo_test->event( `SAMPLE_APPLY` ).
-    DATA temp238 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp238 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp238 ?= mo_test->app( ).
     lo_app = temp238.
     FIELD-SYMBOLS <temp239> LIKE LINE OF lo_app->mt_value.
@@ -2136,7 +2136,7 @@ CLASS ltcl_editor IMPLEMENTATION.
 
     " Reset takes all of it back
     mo_test->event( `SAMPLE_RESET` ).
-    DATA temp243 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp243 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp243 ?= mo_test->app( ).
     lo_app = temp243.
     FIELD-SYMBOLS <temp244> LIKE LINE OF lo_app->mt_value.
@@ -2278,7 +2278,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   METHOD starts_with_the_sample.
     DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA lv_definition TYPE string.
-    DATA lo_fresh TYPE REF TO z2ui5_cl_ui5_test.
+    DATA lo_fresh TYPE REF TO /z2ui5/cl_ui5_test.
     DATA lv_view TYPE string.
     ls_form = form( ).
     cl_abap_unit_assert=>assert_equals( exp = 11 act = lines( ls_form-t_element ) ).
@@ -2286,15 +2286,15 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `ZCL_DELIVERY_NOTE` act = ls_form-data_class ).
     cl_abap_unit_assert=>assert_equals( exp = `PDF Form Editor: zcl_delivery_note` act = mo_test->model( `/MV_TITLE` ) ).
     " the class of the form is on screen as source, in the first tab
-    DATA temp255 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp255 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp255 ?= mo_test->app( ).
     lv_definition = temp255->mv_definition.
     cl_abap_unit_assert=>assert_equals( exp = 0
                                         act = find( val = lv_definition
                                                     sub = `CLASS zcl_delivery_note DEFINITION` ) ).
-    DATA temp256 TYPE REF TO z2ui5_cl_pdf_editor.
-    CREATE OBJECT temp256 TYPE z2ui5_cl_pdf_editor.
-    lo_fresh = z2ui5_cl_ui5_test=>start( temp256 ).
+    DATA temp256 TYPE REF TO /z2ui5/cl_pdf_editor.
+    CREATE OBJECT temp256 TYPE /z2ui5/cl_pdf_editor.
+    lo_fresh = /z2ui5/cl_ui5_test=>start( temp256 ).
     cl_abap_unit_assert=>assert_equals( exp = `CLASS` act = lo_fresh->model( `/MV_TAB` ) ).
     DATA temp68 TYPE xsdboolean.
     temp68 = boolc( lo_fresh->view_xml( ) CS `<code:CodeEditor` ).
@@ -2780,7 +2780,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     " a colour that is none: the form does not print, the user is told and
     " the last printout stays
     DATA lv_before TYPE string.
-    DATA lt_message TYPE z2ui5_cl_ui5_test=>ty_t_message.
+    DATA lt_message TYPE /z2ui5/cl_ui5_test=>ty_t_message.
     lv_before = mo_test->model( `/MV_PREVIEW` ).
     mo_test->set_model( path = `/MS_EDIT/COLOR`
                         val  = `red` ).
@@ -2808,7 +2808,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD download_hands_over_pdf.
-    DATA lt_action TYPE z2ui5_cl_ui5_test=>ty_t_action.
+    DATA lt_action TYPE /z2ui5/cl_ui5_test=>ty_t_action.
     DATA lv_response TYPE string.
     mo_test->event( `DOWNLOAD` ).
     lt_action = mo_test->actions( ).
@@ -2823,9 +2823,9 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD field_index.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     FIELD-SYMBOLS <field> LIKE LINE OF lo_app->mt_field.
-    DATA temp321 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp321 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp321 ?= mo_test->app( ).
     lo_app = temp321.
     LOOP AT lo_app->mt_field ASSIGNING <field>.
@@ -2880,12 +2880,12 @@ CLASS ltcl_editor IMPLEMENTATION.
   METHOD data_class_fills_preview.
     " the definition is the model: an attribute typed into it is a field
     " of the form at once, and the printout has a value for it
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_before LIKE lo_app->mv_preview.
     DATA lv_definition TYPE string.
     DATA lv_text TYPE i.
     DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
-    DATA temp322 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp322 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp322 ?= mo_test->app( ).
     lo_app = temp322.
     lv_before = lo_app->mv_preview.
@@ -2917,7 +2917,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     INSERT temp50 INTO TABLE temp325.
     mo_test->event( val   = `FIELD`
                     t_arg = temp325 ).
-    DATA temp327 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp327 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp327 ?= mo_test->app( ).
     lo_app = temp327.
     cl_abap_unit_assert=>assert_differs( exp = lv_before act = lo_app->mv_preview ).
@@ -2965,14 +2965,14 @@ CLASS ltcl_editor IMPLEMENTATION.
                           val  = lv_source ).
       mo_test->event( `MODEL` ).
       cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
-      DATA temp332 TYPE REF TO z2ui5_cl_pdf_editor.
+      DATA temp332 TYPE REF TO /z2ui5/cl_pdf_editor.
       temp332 ?= mo_test->app( ).
       DATA temp93 TYPE xsdboolean.
       temp93 = boolc( temp332->mv_preview CS `data:application/pdf;base64,` ).
       cl_abap_unit_assert=>assert_true(
           temp93 ).
     ENDLOOP.
-    DATA temp333 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp333 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp333 ?= mo_test->app( ).
     cl_abap_unit_assert=>assert_initial( temp333->mt_field ).
     cl_abap_unit_assert=>assert_equals( exp = `PDF Form Editor` act = mo_test->model( `/MV_TITLE` ) ).
@@ -3186,7 +3186,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   METHOD canvas_rows_of_the_form.
     DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA lv_table TYPE i.
-    DATA lt_value TYPE z2ui5_cl_pdf_editor=>ty_t_value.
+    DATA lt_value TYPE /z2ui5/cl_pdf_editor=>ty_t_value.
     DATA temp364 TYPE string_table.
     CLEAR temp364.
     INSERT `DELIVERY_CANVAS` INTO TABLE temp364.
@@ -3204,12 +3204,12 @@ CLASS ltcl_editor IMPLEMENTATION.
         exp = |POSNR\|Item\|15.00\|R\nMATNR\|Material\|35.00\|L\nARKTX\|Description\|0.00\|L\n| &&
               |LFIMG\|Quantity\|25.00\|R\nMEINS\|Unit\|15.00\|L|
         act = mo_test->model( |/MT_DESIGN/{ lv_table - 1 }/COLUMNS| ) ).
-    DATA temp366 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp366 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp366 ?= mo_test->app( ).
     cl_abap_unit_assert=>assert_equals( exp = lines( ls_form-t_element )
                                         act = lines( temp366->mt_design ) ).
     " what the placeholders show on the canvas
-    DATA temp367 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp367 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp367 ?= mo_test->app( ).
     lt_value = temp367->mt_value.
     " - the sample values: the class sets none, so a text shows its name
@@ -3241,7 +3241,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     INSERT `DELIVERY_CANVAS` INTO TABLE temp372.
     mo_test->event( val   = `SAMPLE`
                     t_arg = temp372 ).
-    DATA temp374 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp374 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp374 ?= mo_test->app( ).
     lv_before = temp374->mv_preview.
     mo_test->set_model( path = `/MT_DESIGN/7/X`
@@ -3297,14 +3297,14 @@ CLASS ltcl_editor IMPLEMENTATION.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 5 act = lines( <temp383>-t_column ) ).
     " a drag needs no file: the printout is made when somebody looks at it
-    DATA temp385 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp385 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp385 ?= mo_test->app( ).
     cl_abap_unit_assert=>assert_equals( exp = lv_before
                                         act = temp385->mv_preview ).
     mo_test->set_model( path = `/MV_VIEW`
                         val  = `PDF` ).
     mo_test->event( `VIEW` ).
-    DATA temp386 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp386 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp386 ?= mo_test->app( ).
     cl_abap_unit_assert=>assert_differs( exp = lv_before
                                          act = temp386->mv_preview ).
@@ -3312,7 +3312,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->set_model( path = `/MV_VIEW`
                         val  = `CANVAS` ).
     mo_test->event( `VIEW` ).
-    DATA temp387 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp387 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp387 ?= mo_test->app( ).
     lv_before = temp387->mv_preview.
     mo_test->set_model( path = `/MT_DESIGN/7/X`
@@ -3322,14 +3322,14 @@ CLASS ltcl_editor IMPLEMENTATION.
     DATA temp99 TYPE xsdboolean.
     temp99 = boolc( mo_test->response( ) CS `DOWNLOAD_B64_FILE` ).
     cl_abap_unit_assert=>assert_true( temp99 ).
-    DATA temp388 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp388 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp388 ?= mo_test->app( ).
     cl_abap_unit_assert=>assert_differs( exp = lv_before
                                          act = temp388->mv_preview ).
   ENDMETHOD.
 
   METHOD canvas_removes_and_adds.
-    DATA lt_design TYPE z2ui5_cl_pdf_editor=>ty_t_design.
+    DATA lt_design TYPE /z2ui5/cl_pdf_editor=>ty_t_design.
     DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA temp389 TYPE string_table.
     CLEAR temp389.
@@ -3343,11 +3343,11 @@ CLASS ltcl_editor IMPLEMENTATION.
     INSERT `3` INTO TABLE temp391.
     mo_test->event( val   = `SELECT`
                     t_arg = temp391 ).
-    DATA temp393 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp393 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp393 ?= mo_test->app( ).
     lt_design = temp393->mt_design.
     DELETE lt_design INDEX 2.
-    DATA temp394 TYPE z2ui5_cl_cci_pdf_designer=>ty_s_element.
+    DATA temp394 TYPE /z2ui5/cl_cci_pdf_designer=>ty_s_element.
     CLEAR temp394.
     temp394-type = zabaputil_cl_util_pdf_form=>cs_type-text.
     temp394-name = `field1`.
@@ -3614,7 +3614,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     DATA temp101 TYPE xsdboolean.
     temp101 = boolc( lv_view CS `<z2ui5_cci:PdfDesigner` ).
     cl_abap_unit_assert=>assert_false( temp101 ).
-    DATA temp439 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp439 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp439 ?= mo_test->app( ).
     DATA temp102 TYPE xsdboolean.
     temp102 = boolc( temp439->mv_preview CS `data:application/pdf;base64,` ).
@@ -3646,7 +3646,7 @@ CLASS ltcl_editor IMPLEMENTATION.
 
   METHOD view_stays_with_the_sample.
     DATA lv_view TYPE string.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
 
     " the printout of a drawn form, chosen with the switch
     DATA temp442 TYPE string_table.
@@ -3708,7 +3708,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     DATA temp108 TYPE xsdboolean.
     temp108 = boolc( mo_test->view_xml( ) CS `<z2ui5_cci:PdfDesigner` ).
     cl_abap_unit_assert=>assert_true( temp108 ).
-    DATA temp448 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp448 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp448 ?= mo_test->app( ).
     cl_abap_unit_assert=>assert_equals( exp = lines( ls_form-t_element )
                                         act = lines( temp448->mt_design ) ).
@@ -3783,7 +3783,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD code_is_the_method_get.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_code LIKE lo_app->mv_code.
     DATA lt_line TYPE string_table.
     DATA lv_call LIKE lo_app->mv_call.
@@ -3791,7 +3791,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     " Export shows the whole class: the definition as it is in the editor,
     " and an implementation with the form in its get( ) - and how to print
     mo_test->event( `CODE` ).
-    DATA temp461 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp461 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp461 ?= mo_test->app( ).
     lo_app = temp461.
     lv_code = lo_app->mv_code.
@@ -3853,14 +3853,14 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD code_reads_as_the_form.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA ls_read TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     " a text with everything a literal and XML have a meaning for
     mo_test->set_model( path = `/MS_EDIT/TEXT`
                         val  = |a `tick` and ``two``, <b> & "c" 'd'\nnext line \{VBELN\} `| ).
     mo_test->event( `APPLY` ).
-    DATA temp462 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp462 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp462 ?= mo_test->app( ).
     lo_app = temp462.
     ls_form = lo_app->form( ).
@@ -3871,7 +3871,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD code_in_statements.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_code TYPE string.
     DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA ls_read TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
@@ -3881,7 +3881,7 @@ CLASS ltcl_editor IMPLEMENTATION.
                         val  = repeat( val = `0123456789 `
                                        occ = 2500 ) ).
     mo_test->event( `APPLY` ).
-    DATA temp463 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp463 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp463 ?= mo_test->app( ).
     lo_app = temp463.
     lv_code = lo_app->code( ).
@@ -3988,7 +3988,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   METHOD class_in_class_out.
     DATA lv_definition TYPE string.
     DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_code LIKE lo_app->mv_code.
     DATA ls_read TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     " a class the system does not have is pasted: its name, its form, and
@@ -4000,7 +4000,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
     cl_abap_unit_assert=>assert_equals( exp = `PDF Form Editor: zcl_not_here` act = mo_test->model( `/MV_TITLE` ) ).
     " its definition is the model in the editor - without the implementation
-    DATA temp468 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp468 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp468 ?= mo_test->app( ).
     lv_definition = temp468->mv_definition.
     cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_pdf_source=>definition( a_class( ) ) act = lv_definition ).
@@ -4028,7 +4028,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     temp131 = boolc( field_index( path = `ARKTX` kind = `COLUMN` ) > 0 ).
     cl_abap_unit_assert=>assert_true( temp131 ).
     " nothing can be created of it: the printout shows the placeholders
-    DATA temp471 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp471 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp471 ?= mo_test->app( ).
     DATA temp132 TYPE xsdboolean.
     temp132 = boolc( temp471->mv_preview CS `data:application/pdf;base64,` ).
@@ -4046,7 +4046,7 @@ CLASS ltcl_editor IMPLEMENTATION.
                         val  = `Delivery {VBELN}` ).
     mo_test->event( `CODE` ).
     cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
-    DATA temp474 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp474 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp474 ?= mo_test->app( ).
     lo_app = temp474.
     lv_code = lo_app->mv_code.
@@ -4104,7 +4104,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     " start on, its fields to click, and a class with a get( ) at the end
     DATA lv_class TYPE string.
     DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
-    DATA lt_field TYPE z2ui5_cl_pdf_editor=>ty_t_field.
+    DATA lt_field TYPE /z2ui5/cl_pdf_editor=>ty_t_field.
     DATA lv_code TYPE string.
     DATA ls_read TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     lv_class = |class zcl_new_form definition public.\n  public section.\n| &&
@@ -4117,7 +4117,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     ls_form = form( ).
     cl_abap_unit_assert=>assert_initial( ls_form-t_element ).
     cl_abap_unit_assert=>assert_equals( exp = `A4` act = ls_form-format ).
-    DATA temp479 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp479 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp479 ?= mo_test->app( ).
     lt_field = temp479->mt_field.
     FIELD-SYMBOLS <temp480> LIKE LINE OF lt_field.
@@ -4131,7 +4131,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `NAME` act = <temp480>-path ).
 
     mo_test->event( `ADD_TEXT` ).
-    DATA temp482 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp482 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp482 ?= mo_test->app( ).
     lv_code = temp482->code( ).
     DATA temp138 TYPE xsdboolean.
@@ -4142,7 +4142,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD class_for_a_form_alone.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_code LIKE lo_app->mv_code.
     DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     " no class in the editor: Export makes one whose attributes are the
@@ -4154,7 +4154,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->set_model( path = `/MS_EDIT/TEXT`
                         val  = `Order {ORDER_ID} for {CUSTOMER-NAME}` ).
     mo_test->event( `CODE` ).
-    DATA temp483 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp483 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp483 ?= mo_test->app( ).
     lo_app = temp483.
     lv_code = lo_app->mv_code.
@@ -4200,14 +4200,14 @@ CLASS ltcl_editor IMPLEMENTATION.
   METHOD every_sample_opens.
     " each sample of the menu: its class into the editor, its form on
     " screen, a printout, and a class to export that reads as the form
-    DATA ls_sample TYPE z2ui5_cl_pdf_samples=>ty_s_sample.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA ls_sample TYPE /z2ui5/cl_pdf_samples=>ty_s_sample.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA ls_sample_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA lv_view TYPE string.
     DATA ls_read TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
-    DATA temp486 TYPE z2ui5_cl_pdf_samples=>ty_t_sample.
-    temp486 = z2ui5_cl_pdf_samples=>list( ).
+    DATA temp486 TYPE /z2ui5/cl_pdf_samples=>ty_t_sample.
+    temp486 = /z2ui5/cl_pdf_samples=>list( ).
     LOOP AT temp486 INTO ls_sample.
       DATA temp487 TYPE string_table.
       CLEAR temp487.
@@ -4216,14 +4216,14 @@ CLASS ltcl_editor IMPLEMENTATION.
                       t_arg = temp487 ).
       cl_abap_unit_assert=>assert_initial( act = mo_test->messages( )
                                            msg = ls_sample-id ).
-      DATA temp489 TYPE REF TO z2ui5_cl_pdf_editor.
+      DATA temp489 TYPE REF TO /z2ui5/cl_pdf_editor.
       temp489 ?= mo_test->app( ).
       lo_app = temp489.
-      cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_pdf_samples=>definition( ls_sample-id )
+      cl_abap_unit_assert=>assert_equals( exp = /z2ui5/cl_pdf_samples=>definition( ls_sample-id )
                                           act = lo_app->mv_definition
                                           msg = ls_sample-id ).
       ls_form = lo_app->form( ).
-      ls_sample_form = z2ui5_cl_pdf_samples=>form( ls_sample-id ).
+      ls_sample_form = /z2ui5/cl_pdf_samples=>form( ls_sample-id ).
       cl_abap_unit_assert=>assert_equals( exp = ls_sample_form-t_element
                                           act = ls_form-t_element
                                           msg = ls_sample-id ).
@@ -4250,9 +4250,9 @@ CLASS ltcl_editor IMPLEMENTATION.
   METHOD export_warns_of_interface.
     " a class that does not name the interface of a form would not compile
     " with a get( ) of it: Export says so
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_popup TYPE string.
-    DATA temp490 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp490 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp490 ?= mo_test->app( ).
     lo_app = temp490.
     mo_test->set_model( path = `/MV_DEFINITION`
@@ -4270,7 +4270,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD import_keeps_other_methods.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_code TYPE string.
     " the implementation of an imported class is not on screen, and comes
     " back with the export: its other methods, around the new form - also
@@ -4279,7 +4279,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->set_model( path = `/MV_PASTE`
                         val  = a_class( ) ).
     mo_test->event( `PASTE_OPEN` ).
-    DATA temp491 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp491 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp491 ?= mo_test->app( ).
     lo_app = temp491.
     mo_test->set_model( path = `/MV_DEFINITION`
@@ -4287,7 +4287,7 @@ CLASS ltcl_editor IMPLEMENTATION.
                                         sub  = |    DATA vbeln   TYPE string.\n|
                                         with = |    DATA vbeln   TYPE string.\n    DATA added   TYPE i.\n| ) ).
     mo_test->event( `MODEL` ).
-    DATA temp492 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp492 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp492 ?= mo_test->app( ).
     lo_app = temp492.
     lv_code = lo_app->code( ).
@@ -4309,7 +4309,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     INSERT `LETTER` INTO TABLE temp493.
     mo_test->event( val   = `SAMPLE`
                     t_arg = temp493 ).
-    DATA temp495 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp495 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp495 ?= mo_test->app( ).
     lv_code = temp495->code( ).
     DATA temp152 TYPE xsdboolean.
@@ -4381,7 +4381,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     DATA lv_logo TYPE xstring.
     DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     DATA ls_image TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
-    lv_logo = z2ui5_cl_pdf_samples=>logo( ).
+    lv_logo = /z2ui5/cl_pdf_samples=>logo( ).
     mo_test->event( `NEW` ).
     mo_test->event( `ADD_IMAGE` ).
     mo_test->set_model( path = `/MV_UPLOAD`
@@ -4532,7 +4532,7 @@ CLASS ltcl_editor IMPLEMENTATION.
   METHOD definition_is_checked.
     " a definition that is not closed is said so above the code
     DATA lv_definition TYPE string.
-    DATA temp514 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp514 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp514 ?= mo_test->app( ).
     lv_definition = temp514->mv_definition.
     mo_test->set_model( path = `/MV_TAB`
@@ -4559,7 +4559,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     DATA lv_call TYPE string.
     " the call for a release before 7.40: no NEW, no VALUE, a work area
     mo_test->event( `CODE` ).
-    DATA temp515 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp515 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp515 ?= mo_test->app( ).
     lv_call = temp515->mv_call_classic.
     DATA temp165 TYPE xsdboolean.
@@ -4590,22 +4590,22 @@ CLASS ltcl_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD draft_is_stored.
-    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
-    DATA lo_fresh TYPE REF TO z2ui5_cl_ui5_test.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
+    DATA lo_fresh TYPE REF TO /z2ui5/cl_ui5_test.
     " after a change the class goes into the storage of the browser
     mo_test->event( `ADD_TEXT` ).
     DATA temp173 TYPE xsdboolean.
     temp173 = boolc( mo_test->response( ) CS `STORE_DATA` ).
     cl_abap_unit_assert=>assert_true( temp173 ).
-    DATA temp516 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp516 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp516 ?= mo_test->app( ).
     lo_app = temp516.
     cl_abap_unit_assert=>assert_equals( exp = lo_app->code( ) act = lo_app->ms_draft-value ).
     cl_abap_unit_assert=>assert_equals( exp = `local` act = lo_app->ms_draft-type ).
     " the first view reads the draft, a view drawn again does not
-    DATA temp517 TYPE REF TO z2ui5_cl_pdf_editor.
-    CREATE OBJECT temp517 TYPE z2ui5_cl_pdf_editor.
-    lo_fresh = z2ui5_cl_ui5_test=>start( temp517 ).
+    DATA temp517 TYPE REF TO /z2ui5/cl_pdf_editor.
+    CREATE OBJECT temp517 TYPE /z2ui5/cl_pdf_editor.
+    lo_fresh = /z2ui5/cl_ui5_test=>start( temp517 ).
     DATA temp174 TYPE xsdboolean.
     temp174 = boolc( lo_fresh->view_xml( ) CS `<z2ui5:Storage` ).
     cl_abap_unit_assert=>assert_true( temp174 ).
@@ -4850,7 +4850,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 2 act = ls_form-keep_lines ).
     cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
     " the export reads them again
-    DATA temp542 TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA temp542 TYPE REF TO /z2ui5/cl_pdf_editor.
     temp542 ?= mo_test->app( ).
     ls_read = zabaputil_cl_util_pdf_form=>parse( zabaputil_cl_util_pdf_source=>form_text(
                         temp542->code( ) ) ).
