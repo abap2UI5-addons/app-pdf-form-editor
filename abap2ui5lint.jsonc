@@ -45,7 +45,14 @@
     // The lifecycle checks are written IF client->check_on_init( ) IS NOT
     // INITIAL - the predicative method call came with 7.40, and the branch
     // 702 is this source downported
-    "lifecycle-is-initial": false
+    "lifecycle-is-initial": false,
+    // Opt-in rules of the linter, on since 2026-12-12 (0.13.2) where they report
+    // nothing here: a list bound to a table seeded past the model's 100-entry
+    // size limit, a timer tick that sets state from a value that differs on
+    // every call, a raw view whose indentation does not follow its tree
+    "bound-aggregation-over-size-limit": "error",
+    "timer-tick-changes-state": "error",
+    "xml-indentation": { "severity": "warning" }
   },
 
   // Lowest severity that fails the run: error | warning | hint | never.

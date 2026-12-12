@@ -194,6 +194,15 @@
       "patternKind": "required",
       "clas": "^Z2UI5_C(L|X)_PDF",
       "intf": "^Z2UI5_IF_PDF"
-    }
+    },
+    // rules abap2UI5 runs on its own code that report nothing here, switched on
+    // 2026-12-12 with @abaplint/cli 2.120.144. unnecessary_continue had findings, fixed in the same change. Those whose default
+    // severity is Warning are written as errors
+    "abapdoc_empty": true,
+    "invalid_date_literal": true,
+    "literal_exceeds_target": true,
+    "sy_tabix_after_read": true,
+    "try_cast_empty_catch": true,
+    "unnecessary_continue": true
   }
 }
